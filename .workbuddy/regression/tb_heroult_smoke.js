@@ -33515,6 +33515,63 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return (done && life0 > 0 && life1 < life0) || JSON.stringify({ done, life0, life1 });
   });
 
+
+  // U10001–U10003: 完美占领
+  await senseCheck("U10001 无争夺完占领得双倍赏金", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.zoneForceNow('radar');
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let z = null;
+    for (let i = 0; i < 25 && !z; i++) { await Z(90); z = T.zoneNow(); }
+    if (!z) { T.quit(); T.zoneForceNow(null); return 'no capZone spawned'; }
+    T.tp(z.x - 11, z.y - 11); T.invul(99999);
+    const c0 = T.coinsNow();
+    let done = false;
+    for (let i = 0; i < 150 && !done; i++) { await Z(100); const zz = T.zoneNow(); done = !!(zz && zz.done); }
+    const dc = T.coinsNow() - c0;
+    const ft = (T.floatTextsNow() || []).join('|');
+    T.quit(); T.zoneForceNow(null);
+    return (done && dc >= 70 && /完美占领/.test(ft)) || JSON.stringify({ done, dc, ft: ft.slice(0, 120) });
+  });
+  await senseCheck("U10002 敌踏入即失完美资格", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.zoneForceNow('radar');
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let z = null;
+    for (let i = 0; i < 25 && !z; i++) { await Z(90); z = T.zoneNow(); }
+    if (!z) { T.quit(); T.zoneForceNow(null); return 'no capZone spawned'; }
+    T.tp(z.x - 11, z.y - 11); T.invul(99999);
+    T.spawnFoeNow(z.x - 11, z.y - 11, 'normal');
+    const foe = T.r18enNow().filter(x => !x.dead).pop();
+    if (foe) foe.freezeT = 1e9;
+    let cl = true;
+    for (let i = 0; i < 30 && cl !== false; i++) { await Z(100); const zz = T.zoneNow(); cl = zz ? zz.clean : true; }
+    if (foe) foe.dead = true;
+    T.quit(); T.zoneForceNow(null);
+    return (cl === false) || JSON.stringify({ cl });
+  });
+  await senseCheck("U10003 争夺后完成无完美播报", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.zoneForceNow('radar');
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let z = null;
+    for (let i = 0; i < 25 && !z; i++) { await Z(90); z = T.zoneNow(); }
+    if (!z) { T.quit(); T.zoneForceNow(null); return 'no capZone spawned'; }
+    T.tp(z.x - 11, z.y - 11); T.invul(99999);
+    T.spawnFoeNow(z.x - 11, z.y - 11, 'normal');
+    const foe = T.r18enNow().filter(x => !x.dead).pop();
+    if (foe) foe.freezeT = 1e9;
+    await Z(600);
+    if (foe) foe.dead = true;
+    const c0 = T.coinsNow();
+    let done = false;
+    for (let i = 0; i < 170 && !done; i++) { await Z(100); const zz = T.zoneNow(); done = !!(zz && zz.done); }
+    const dc = T.coinsNow() - c0;
+    const ft = (T.floatTextsNow() || []).join('|');
+    T.quit(); T.zoneForceNow(null);
+    return (done && !/完美占领/.test(ft) && dc < 80) || JSON.stringify({ done, dc, ft: ft.slice(0, 120) });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
