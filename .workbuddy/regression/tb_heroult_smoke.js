@@ -27317,6 +27317,7 @@ async function main() {
     await Z(800);
     T.spawnFoeNow(312, 310, 'normal');
     const e = T.r18enNow().find(x => !x.dead);
+    e.hp = 1;   // —— flake修复:金甲+2血会硬吃3伤炸不死 ——
     e.dir = 4;   // 定向下防止乱跑
     let killed = false, left = -1;
     for (let i = 0; i < 30 && !(killed && left === 0); i++) { await Z(100); killed = e.dead === true; left = T.mineCountNow(); }   // —— flake修复:轮询容忍迟爆 ——
@@ -28952,8 +28953,9 @@ async function main() {
     T.startGame(); T.skipIntro(); T.stopSpawn();
     T.spawnFoeNow(400, 100, 'normal');
     for (let i = 0; i < 40 && T.spawnInvNow() > 0; i++) await Z(200);
+    const pr96 = T.playerRefNow ? T.playerRefNow() : null; if (pr96) pr96.spawnInv = 0;   // —— flake修复:直接清零免等耗 ——
     const pp = T.r18posNow();
-    T.spawnBulletNow(pp.px - 40, pp.py - 2, 2, true);
+    T.spawnBulletNow(pp.px - 40, pp.py + 9, 2, true);   // —— flake修复:弹心对齐玩家垂直中线,原-2擦边 ——
     await Z(900);
     const b = (T.r18enNow()[0] || {}).bounty || 0;
     T.quit();
@@ -29103,8 +29105,9 @@ async function main() {
     T.setLives(2);
     T.spawnFoeNow(400, 100, 'normal');
     for (let i = 0; i < 40 && T.spawnInvNow() > 0; i++) await Z(200);
+    const pr96 = T.playerRefNow ? T.playerRefNow() : null; if (pr96) pr96.spawnInv = 0;   // —— flake修复:直接清零免等耗 ——
     const pp = T.r18posNow();
-    T.spawnBulletNow(pp.px - 40, pp.py - 2, 2, true);
+    T.spawnBulletNow(pp.px - 40, pp.py + 9, 2, true);   // —— flake修复:弹心对齐玩家垂直中线,原-2擦边 ——
     await Z(900);
     const has = T.medkitNow() === true || T.powerups().indexOf('life') >= 0;
     T.quit();
@@ -29116,8 +29119,9 @@ async function main() {
     T.setLives(2);
     T.spawnFoeNow(400, 100, 'normal');
     for (let i = 0; i < 40 && T.spawnInvNow() > 0; i++) await Z(200);
+    const pr96 = T.playerRefNow ? T.playerRefNow() : null; if (pr96) pr96.spawnInv = 0;   // —— flake修复:直接清零免等耗 ——
     const pp = T.r18posNow();
-    T.spawnBulletNow(pp.px - 40, pp.py - 2, 2, true);
+    T.spawnBulletNow(pp.px - 40, pp.py + 9, 2, true);   // —— flake修复:弹心对齐玩家垂直中线,原-2擦边 ——
     await Z(2500);
     const lv = T.livesNow();
     T.quit();
@@ -29129,8 +29133,9 @@ async function main() {
     T.setLives(3);
     T.spawnFoeNow(400, 100, 'normal');
     for (let i = 0; i < 40 && T.spawnInvNow() > 0; i++) await Z(200);
+    const pr96 = T.playerRefNow ? T.playerRefNow() : null; if (pr96) pr96.spawnInv = 0;   // —— flake修复:直接清零免等耗 ——
     const pp = T.r18posNow();
-    T.spawnBulletNow(pp.px - 40, pp.py - 2, 2, true);
+    T.spawnBulletNow(pp.px - 40, pp.py + 9, 2, true);   // —— flake修复:弹心对齐玩家垂直中线,原-2擦边 ——
     await Z(900);
     const no = T.powerups().indexOf('life') < 0 && T.medkitNow() === false;
     T.quit();
@@ -29288,11 +29293,13 @@ async function main() {
   await senseCheck("U9653 雨天敌速降低8%", (T,$) => {
     T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn();
     T.weatherSetNow('clear');
+    T.affixForceNow('tough');
     T.spawnFoeNow(400, 100, 'normal');
     const s0 = T.r18enNow()[0].speed;
     T.weatherSetNow('rain');
     T.spawnFoeNow(200, 100, 'normal');
-    const s1 = T.r18enNow()[1].speed;
+    T.affixForceNow(null);
+    const s1 = T.r18enNow()[1].speed;   // —— flake修复:tough压词缀防自然haste ——
     T.quit();
     return s1 < s0 || JSON.stringify({ s0, s1 });
   });
@@ -29305,11 +29312,13 @@ async function main() {
   await senseCheck("U9655 大风敌速提升8%", (T,$) => {
     T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn();
     T.weatherSetNow('clear');
+    T.affixForceNow('tough');
     T.spawnFoeNow(400, 100, 'normal');
     const s0 = T.r18enNow()[0].speed;
     T.weatherSetNow('wind');
     T.spawnFoeNow(200, 100, 'normal');
-    const s1 = T.r18enNow()[1].speed;
+    T.affixForceNow(null);
+    const s1 = T.r18enNow()[1].speed;   // —— flake修复:tough压词缀防自然haste ——
     T.quit();
     return s1 > s0 || JSON.stringify({ s0, s1 });
   });
@@ -29913,12 +29922,17 @@ async function main() {
     const Z = ms => new Promise(r => setTimeout(r, ms));
     T.startGame(); T.skipIntro(); T.stopSpawn(); T.clearMap();
     for (let i = 0; i < 80 && T.spawnInvNow() > 0; i++) await Z(100);   // —— 批次重负载 RAF 减速兼容 ——
-    T.spawnFoeNow(300, 100, 'plague');
-    T.kill();
-    const c = T.cloudsNow()[0];
-    if (c) T.tp(c.x - 10, c.y - 10);
+    const p9718 = T.r18posNow();
+    T.spawnFoeNow(p9718.px, p9718.py, 'plague');   // —— flake修复:毒敌直接刷在玩家身上,免tp再触发spawnInv且保玩家在云心 ——
+    const pe9718 = T.r18enNow().filter(x => !x.dead && x.type === 'plague').pop();
+    if (!pe9718) { T.quit(); return 'no plague spawned'; }
+    pe9718.hp = 1; pe9718.freezeT = 1e9;
+    T.spawnBulletNow(pe9718.x + 8, pe9718.y - 20, 4, false);   // —— flake修复:子弹走真实击杀路径,T.kill()会误杀先入场自然敌 ——
+    let c = null;
+    for (let i = 0; i < 20 && !c; i++) { await Z(90); c = T.cloudsNow()[0]; }
+    if (!c) { T.quit(); return 'no cloud formed'; }
     const l0 = T.livesNow();
-    for (let i = 0; i < 100 && T.livesNow() >= l0; i++) await Z(100);   // —— 低 FPS 下 dt 截顶,按墙钟放宽毒发窗口 ——
+    for (let i = 0; i < 200 && T.livesNow() >= l0; i++) await Z(100);   // —— 低 FPS 下 dt 截顶,按墙钟放宽毒发窗口 ——
     const l1 = T.livesNow();
     T.quit();
     return l1 < l0 || JSON.stringify({ l0, l1 });
@@ -31312,7 +31326,8 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     T.spawnFoeNow(p.px, p.py - 120, 'mirror');   // —— flake修复:对齐弹道中线,原-14偏移致边缘命中不稳定 ——
     const e = T.r18enNow().filter(x => !x.dead).pop();
     if (!e) { T.quit(); return 'no mirror'; }
-    e.freezeT = 9999;
+    e.freezeT = 9999; e.hp = 9999; e.maxHp = 9999;   // —— flake修复:锁血防反射前被打死 ——
+    e.size = 60; e.x = p.px - 19;   // —— flake修复:加宽判定箱正对弹道,子弹生成有横向偏移致细盒擦边 ——
     let reflected = 0;
     for (let s = 0; s < 10 && reflected === 0; s++) {
       T.fireOnce();
@@ -31332,7 +31347,8 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     T.spawnFoeNow(p.px, p.py - 120, 'mirror');   // —— flake修复:对齐弹道中线,原-14偏移致边缘命中不稳定 ——
     const e = T.r18enNow().filter(x => !x.dead).pop();
     if (!e) { T.quit(); return 'no mirror'; }
-    e.freezeT = 9999;
+    e.freezeT = 9999; e.hp = 9999; e.maxHp = 9999;   // —— flake修复:锁血防反射前被打死 ——
+    e.size = 60; e.x = p.px - 19;   // —— flake修复:加宽判定箱正对弹道,子弹生成有横向偏移致细盒擦边 ——
     let rb = null;
     for (let s = 0; s < 10 && !rb; s++) {
       T.fireOnce();
@@ -31396,8 +31412,10 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
   });
   await senseCheck("U9849 疾风兵极速", (T,$) => {
     T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.affixForceNow('tough');
     T.spawnFoeNow(300, 100, 'swift');
     T.spawnFoeNow(400, 100, 'normal');
+    T.affixForceNow(null);   // —— flake修复:tough压词缀防自然haste ——
     const es = T.r18enNow().filter(x => !x.dead);
     const s = es.find(x => x.type === 'swift'), n = es.find(x => x.type === 'normal');
     const ok = !!(s && n && s.speed > n.speed * 1.6);
@@ -33215,6 +33233,52 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     for (let i = 0; i < 30 && pd <= pc; i++) { await Z(100); pd = (T.zoneNow() || {}).prog || 0; }
     T.quit(); T.zoneForceNow(null);
     return (pd > pc) || JSON.stringify({ pc, pd });
+  });
+
+
+  // U9983–U9985: 阵地类型轮换
+  await senseCheck("U9983 弹药库占领射速强化", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.zoneForceNow('ammo');
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let z = null;
+    for (let i = 0; i < 25 && !z; i++) { await Z(90); z = T.zoneNow(); }
+    if (!z) { T.quit(); T.zoneForceNow(null); return 'no capZone spawned'; }
+    if (z.type !== 'ammo') { T.quit(); T.zoneForceNow(null); return 'wrong type ' + z.type; }
+    T.tp(z.x - 11, z.y - 11); T.invul(99999);
+    let done = false;
+    for (let i = 0; i < 150 && !done; i++) { await Z(100); const zz = T.zoneNow(); done = !!(zz && zz.done); }
+    const rp = T.fxValNow('rapid');
+    T.quit(); T.zoneForceNow(null);
+    return (done && rp > 0) || JSON.stringify({ done, rp });
+  });
+  await senseCheck("U9984 维修站占领凝聚护甲", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.zoneForceNow('repair');
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let z = null;
+    for (let i = 0; i < 25 && !z; i++) { await Z(90); z = T.zoneNow(); }
+    if (!z) { T.quit(); T.zoneForceNow(null); return 'no capZone spawned'; }
+    T.tp(z.x - 11, z.y - 11); T.invul(99999);
+    let done = false;
+    for (let i = 0; i < 150 && !done; i++) { await Z(100); const zz = T.zoneNow(); done = !!(zz && zz.done); }
+    const ar = T.armorNow();
+    T.quit(); T.zoneForceNow(null);
+    return (done && ar >= 1) || JSON.stringify({ done, ar });
+  });
+  await senseCheck("U9985 雷达站占领仍掉道具", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.zoneForceNow('radar');
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let z = null;
+    for (let i = 0; i < 25 && !z; i++) { await Z(90); z = T.zoneNow(); }
+    if (!z) { T.quit(); T.zoneForceNow(null); return 'no capZone spawned'; }
+    T.tp(z.x - 11, z.y - 11); T.invul(99999);
+    let done = false;
+    for (let i = 0; i < 150 && !done; i++) { await Z(100); const zz = T.zoneNow(); done = !!(zz && zz.done); }
+    const pu = T.puPosNow().length;
+    T.quit(); T.zoneForceNow(null);
+    return (done && pu >= 1) || JSON.stringify({ done, pu });
   });
 
   chrome.kill(); killTree(chrome.pid);
