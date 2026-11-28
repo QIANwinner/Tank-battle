@@ -33464,6 +33464,57 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return (pb > pa && cont === false) || JSON.stringify({ pa, pb, cont });
   });
 
+
+  // U9998–U10000: 占领留防
+  await senseCheck("U9998 占领完成部署炮台", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.zoneForceNow('radar');
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let z = null;
+    for (let i = 0; i < 25 && !z; i++) { await Z(90); z = T.zoneNow(); }
+    if (!z) { T.quit(); T.zoneForceNow(null); return 'no capZone spawned'; }
+    T.tp(z.x - 11, z.y - 11); T.invul(99999);
+    let done = false;
+    for (let i = 0; i < 150 && !done; i++) { await Z(100); const zz = T.zoneNow(); done = !!(zz && zz.done); }
+    const sn = T.sentriesNow().length;
+    T.quit(); T.zoneForceNow(null);
+    return (done && sn >= 1) || JSON.stringify({ done, sn });
+  });
+  await senseCheck("U9999 留防炮台位于阵地中心", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.zoneForceNow('radar');
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let z = null;
+    for (let i = 0; i < 25 && !z; i++) { await Z(90); z = T.zoneNow(); }
+    if (!z) { T.quit(); T.zoneForceNow(null); return 'no capZone spawned'; }
+    T.tp(z.x - 11, z.y - 11); T.invul(99999);
+    let done = false;
+    for (let i = 0; i < 150 && !done; i++) { await Z(100); const zz = T.zoneNow(); done = !!(zz && zz.done); }
+    const ss = T.sentriesNow();
+    const s0 = ss[0];
+    const near = !!(s0 && Math.abs(s0.x - z.x) <= 12 && Math.abs(s0.y - z.y) <= 12);
+    T.quit(); T.zoneForceNow(null);
+    return (done && near) || JSON.stringify({ done, s0, zx: z.x, zy: z.y });
+  });
+  await senseCheck("U10000 留防炮台寿命倒计时", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.zoneForceNow('radar');
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let z = null;
+    for (let i = 0; i < 25 && !z; i++) { await Z(90); z = T.zoneNow(); }
+    if (!z) { T.quit(); T.zoneForceNow(null); return 'no capZone spawned'; }
+    T.tp(z.x - 11, z.y - 11); T.invul(99999);
+    let done = false;
+    for (let i = 0; i < 150 && !done; i++) { await Z(100); const zz = T.zoneNow(); done = !!(zz && zz.done); }
+    const s0 = T.sentriesNow()[0];
+    const life0 = s0 ? s0.life : -1;
+    for (let i = 0; i < 10; i++) await Z(90);
+    const s1 = T.sentriesNow()[0];
+    const life1 = s1 ? s1.life : -2;
+    T.quit(); T.zoneForceNow(null);
+    return (done && life0 > 0 && life1 < life0) || JSON.stringify({ done, life0, life1 });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;

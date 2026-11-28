@@ -1879,7 +1879,7 @@
       <button id="errReload">立即刷新</button>
     </div>
   </div>
-  <div id="mark">DESIGNED BY QIAN · V1.3.8</div>
+  <div id="mark">DESIGNED BY QIAN · V1.3.9</div>
 
   <div id="upgradeBox">
     <div class="upTitle">关卡完成 · 强化三选一</div>
@@ -5939,6 +5939,7 @@
     const gz = addGold(30, capZone.x, capZone.y - 20);
     addText(capZone.x, capZone.y - 34, zt2.label + '占领 +' + gz + '🪙', zt2.color);
     spawnParticles(capZone.x, capZone.y, zt2.color, 22);   // —— v1.3.6 占领粒子 ——
+    sentries.push({ x: capZone.x, y: capZone.y, life: 1200, cd: 0 });   // —— v1.3.9 占领留防炮台 ——
     sfxPickup();
   }
   // —— v1.3.5 阵地HUD文本(纯函数可测) ——
@@ -28898,7 +28899,7 @@ function dangerClass(lives) { return lives <= 1 ? 'danger' : ''; }
     g.fillStyle = _gl; roundRect(g, W2 / 2 - 140, H2 - 126, 280, 10, 5); g.fill();
     g.fillStyle = '#0a0e1a'; g.font = '800 15px "Segoe UI", sans-serif';
     g.fillText('生涯评级 ' + _grade, W2 / 2, H2 - 100);
-    g.fillText('DESIGNED BY QIAN · V1.3.8', W2 / 2, H2 - 78);
+    g.fillText('DESIGNED BY QIAN · V1.3.9', W2 / 2, H2 - 78);
     const d = new Date(S.date || Date.now());
     const ds = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     g.fillStyle = 'rgba(90, 106, 138, 0.7)';
