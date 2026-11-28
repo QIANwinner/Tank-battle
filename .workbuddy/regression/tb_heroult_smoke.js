@@ -33320,6 +33320,35 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return (/^弹药库 · /.test(txt)) || JSON.stringify({ txt });
   });
 
+
+  // U9989–U9991: 阵地可视化
+  await senseCheck("U9989 三类阵地配色互异", async (T,$) => {
+    const a = T.zoneTypeDefNow('radar'), b = T.zoneTypeDefNow('ammo'), c = T.zoneTypeDefNow('repair');
+    const ok = !!(a && b && c) && a.color !== b.color && b.color !== c.color && a.color !== c.color;
+    return ok || JSON.stringify({ a, b, c });
+  });
+  await senseCheck("U9990 充能越满填充越亮", async (T,$) => {
+    const f0 = T.zoneFillAlphaNow({ done: false, prog: 0, max: 300 });
+    const f1 = T.zoneFillAlphaNow({ done: false, prog: 150, max: 300 });
+    const f2 = T.zoneFillAlphaNow({ done: false, prog: 290, max: 300 });
+    const fd = T.zoneFillAlphaNow({ done: true, prog: 300, max: 300 });
+    return (f0 < f1 && f1 < f2 && fd === 0.10) || JSON.stringify({ f0, f1, f2, fd });
+  });
+  await senseCheck("U9991 占领完成浮字提示", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.zoneForceNow('radar');
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let z = null;
+    for (let i = 0; i < 25 && !z; i++) { await Z(90); z = T.zoneNow(); }
+    if (!z) { T.quit(); T.zoneForceNow(null); return 'no capZone spawned'; }
+    T.tp(z.x - 11, z.y - 11); T.invul(99999);
+    let done = false;
+    for (let i = 0; i < 150 && !done; i++) { await Z(100); const zz = T.zoneNow(); done = !!(zz && zz.done); }
+    const ft = (T.floatTextsNow() || []).join('|');
+    T.quit(); T.zoneForceNow(null);
+    return (done && /占领/.test(ft)) || JSON.stringify({ done, ft: ft.slice(0, 120) });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
