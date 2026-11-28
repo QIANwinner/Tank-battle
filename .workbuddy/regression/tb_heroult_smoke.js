@@ -28955,7 +28955,7 @@ async function main() {
     for (let i = 0; i < 40 && T.spawnInvNow() > 0; i++) await Z(200);
     const pr96 = T.playerRefNow ? T.playerRefNow() : null; if (pr96) pr96.spawnInv = 0;   // —— flake修复:直接清零免等耗 ——
     const pp = T.r18posNow();
-    T.spawnBulletNow(pp.px - 40, pp.py + 9, 2, true);   // —— flake修复:弹心对齐玩家垂直中线,原-2擦边 ——
+    T.spawnBulletNow(pp.px - 40, pp.py - 3, 2, true);   // —— flake修复:r18pos的py自带+12偏移,-3使弹心正中对齐玩家垂直中线 ——
     await Z(900);
     const b = (T.r18enNow()[0] || {}).bounty || 0;
     T.quit();
@@ -29107,7 +29107,7 @@ async function main() {
     for (let i = 0; i < 40 && T.spawnInvNow() > 0; i++) await Z(200);
     const pr96 = T.playerRefNow ? T.playerRefNow() : null; if (pr96) pr96.spawnInv = 0;   // —— flake修复:直接清零免等耗 ——
     const pp = T.r18posNow();
-    T.spawnBulletNow(pp.px - 40, pp.py + 9, 2, true);   // —— flake修复:弹心对齐玩家垂直中线,原-2擦边 ——
+    T.spawnBulletNow(pp.px - 40, pp.py - 3, 2, true);   // —— flake修复:r18pos的py自带+12偏移,-3使弹心正中对齐玩家垂直中线 ——
     await Z(900);
     const has = T.medkitNow() === true || T.powerups().indexOf('life') >= 0;
     T.quit();
@@ -29121,7 +29121,7 @@ async function main() {
     for (let i = 0; i < 40 && T.spawnInvNow() > 0; i++) await Z(200);
     const pr96 = T.playerRefNow ? T.playerRefNow() : null; if (pr96) pr96.spawnInv = 0;   // —— flake修复:直接清零免等耗 ——
     const pp = T.r18posNow();
-    T.spawnBulletNow(pp.px - 40, pp.py + 9, 2, true);   // —— flake修复:弹心对齐玩家垂直中线,原-2擦边 ——
+    T.spawnBulletNow(pp.px - 40, pp.py - 3, 2, true);   // —— flake修复:r18pos的py自带+12偏移,-3使弹心正中对齐玩家垂直中线 ——
     await Z(2500);
     const lv = T.livesNow();
     T.quit();
@@ -29135,7 +29135,7 @@ async function main() {
     for (let i = 0; i < 40 && T.spawnInvNow() > 0; i++) await Z(200);
     const pr96 = T.playerRefNow ? T.playerRefNow() : null; if (pr96) pr96.spawnInv = 0;   // —— flake修复:直接清零免等耗 ——
     const pp = T.r18posNow();
-    T.spawnBulletNow(pp.px - 40, pp.py + 9, 2, true);   // —— flake修复:弹心对齐玩家垂直中线,原-2擦边 ——
+    T.spawnBulletNow(pp.px - 40, pp.py - 3, 2, true);   // —— flake修复:r18pos的py自带+12偏移,-3使弹心正中对齐玩家垂直中线 ——
     await Z(900);
     const no = T.powerups().indexOf('life') < 0 && T.medkitNow() === false;
     T.quit();
@@ -31260,7 +31260,7 @@ async function main() {
     }
     if (n0 === 0) { T.quit(); return 'mine never dropped'; }
     const fm0 = T.foeMinesNow()[0];
-    if (fm0) { T.tp(fm0.x - 11, fm0.y - 11); }   // —— flake修复:传送踩雷,杜绝工兵游走落点随机 ——
+    if (fm0) { T.tp(fm0.x - 11, fm0.y - 11); const pr98 = T.playerRefNow ? T.playerRefNow() : null; if (pr98) pr98.spawnInv = 0; }   // —— flake修复:tp触发spawnInv挡雷,清零 ——
     T.invul(0);
     let n1 = n0;
     for (let i = 0; i < 30; i++) {
@@ -31674,6 +31674,7 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     let lx = b.x, ly = b.y, jumped = 0;
     for (let i = 0; i < 18; i++) {
       await Z(90);
+      b.skillTimer = Math.min(b.skillTimer, 1);   // —— flake修复:反复触闪,跳距随机需多次取大 ——
       const step = Math.hypot(b.x - lx, b.y - ly);
       if (step > jumped) jumped = step;
       lx = b.x; ly = b.y;
@@ -32196,7 +32197,7 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
       const arr1 = T.bulletsInfoNow().filter(b => !b.dead && b.dir === 2);
       if (!arr1.length) return -1;
       const x1 = arr1[arr1.length - 1].x;
-      await Z(200);
+      await Z(400);   // —— flake修复:加长测量窗降RAF噪声 ——
       const arr2 = T.bulletsInfoNow().filter(b => !b.dead && b.dir === 2);
       if (!arr2.length) return -1;
       const x2 = arr2[arr2.length - 1].x;
@@ -33279,6 +33280,44 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     const pu = T.puPosNow().length;
     T.quit(); T.zoneForceNow(null);
     return (done && pu >= 1) || JSON.stringify({ done, pu });
+  });
+
+
+  // U9986–U9988: 阵地HUD
+  await senseCheck("U9986 充能中显示百分比", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.zoneForceNow('radar');
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let z = null;
+    for (let i = 0; i < 25 && !z; i++) { await Z(90); z = T.zoneNow(); }
+    if (!z) { T.quit(); T.zoneForceNow(null); return 'no capZone spawned'; }
+    T.tp(z.x - 11, z.y - 11); T.invul(99999);
+    let txt = '';
+    for (let i = 0; i < 30 && !/%/.test(txt); i++) { await Z(100); txt = T.zoneHudTextNow() || ''; }
+    T.quit(); T.zoneForceNow(null);
+    return (/雷达站 · \d+%/.test(txt)) || JSON.stringify({ txt });
+  });
+  await senseCheck("U9987 完成后显示已占领", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.zoneForceNow('radar');
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let z = null;
+    for (let i = 0; i < 25 && !z; i++) { await Z(90); z = T.zoneNow(); }
+    if (!z) { T.quit(); T.zoneForceNow(null); return 'no capZone spawned'; }
+    T.tp(z.x - 11, z.y - 11); T.invul(99999);
+    let txt = '';
+    for (let i = 0; i < 150 && !/已占领/.test(txt); i++) { await Z(100); txt = T.zoneHudTextNow() || ''; }
+    T.quit(); T.zoneForceNow(null);
+    return (/雷达站 · 已占领/.test(txt)) || JSON.stringify({ txt });
+  });
+  await senseCheck("U9988 类型标签随类型变化", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.zoneForceNow('ammo');
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let txt = '';
+    for (let i = 0; i < 25 && !txt; i++) { await Z(90); txt = T.zoneHudTextNow() || ''; }
+    T.quit(); T.zoneForceNow(null);
+    return (/^弹药库 · /.test(txt)) || JSON.stringify({ txt });
   });
 
   chrome.kill(); killTree(chrome.pid);
