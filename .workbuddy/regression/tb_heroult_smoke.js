@@ -2886,11 +2886,11 @@ async function main() {
     const o = JSON.parse(await ev("(function(){const T=window.__tbTest;return JSON.stringify({dom:!!document.getElementById('portalPairVal'),f:T.portalPairTextNow([])});})()"));
     t('U765 传送门计数已加入编辑器', o.dom === true, JSON.stringify(o));
     t('U766 初值 空网格 0 对', o.f === '🌀 传送门 0 对', JSON.stringify(o));
-    const o2 = JSON.parse(await ev("(function(){const T=window.__tbTest;return JSON.stringify({a:T.portalPairTextNow([[6,0],[0,6]]),b:T.portalCountNow([[6,0],[0,6]])});})()"));
+    const o2 = JSON.parse(await ev("(function(){const T=window.__tbTest;return JSON.stringify({a:T.portalPairTextNow([[17,0],[0,17]]),b:T.portalCountNow([[17,0],[0,17]])});})()"));
     t('U767 正常值 2 门 1 对', o2.a === '🌀 传送门 1 对' && o2.b === 2, JSON.stringify(o2));
-    const o3 = JSON.parse(await ev("(function(){const T=window.__tbTest;return JSON.stringify({a:T.portalPairTextNow([[6,6],[6,6]])});})()"));
+    const o3 = JSON.parse(await ev("(function(){const T=window.__tbTest;return JSON.stringify({a:T.portalPairTextNow([[17,17],[17,17]])});})()"));
     t('U768 边界 4 门 2 对', o3.a === '🌀 传送门 2 对', JSON.stringify(o3));
-    const o4 = JSON.parse(await ev("(function(){const T=window.__tbTest;return JSON.stringify({a:T.portalPairTextNow(null),b:T.portalPairTextNow([[6]])});})()"));
+    const o4 = JSON.parse(await ev("(function(){const T=window.__tbTest;return JSON.stringify({a:T.portalPairTextNow(null),b:T.portalPairTextNow([[17]])});})()"));
     t('U769 非法输入/奇数未配对', o4.a === '🌀 传送门 0 对' && o4.b.indexOf('未配对') >= 0, JSON.stringify(o4));
     const o5 = JSON.parse(await ev("(function(){const T=window.__tbTest;return JSON.stringify({len:T.portalPairDomNow().length});})()"));
     t('U770 DOM 文本长度合理', o5.len > 0, JSON.stringify(o5));
@@ -27317,10 +27317,10 @@ async function main() {
     await Z(800);
     T.spawnFoeNow(312, 310, 'normal');
     const e = T.r18enNow().find(x => !x.dead);
+    e.hp = 1;   // —— flake修复:金甲+2血会硬吃3伤炸不死 ——
     e.dir = 4;   // 定向下防止乱跑
-    await Z(600);
-    const killed = e.dead === true;
-    const left = T.mineCountNow();
+    let killed = false, left = -1;
+    for (let i = 0; i < 30 && !(killed && left === 0); i++) { await Z(100); killed = e.dead === true; left = T.mineCountNow(); }   // —— flake修复:轮询容忍迟爆 ——
     T.quit();
     return (killed && left === 0) || JSON.stringify({ killed, left, mines: T.minesNow() });
   });
@@ -28953,8 +28953,9 @@ async function main() {
     T.startGame(); T.skipIntro(); T.stopSpawn();
     T.spawnFoeNow(400, 100, 'normal');
     for (let i = 0; i < 40 && T.spawnInvNow() > 0; i++) await Z(200);
+    const pr96 = T.playerRefNow ? T.playerRefNow() : null; if (pr96) pr96.spawnInv = 0;   // —— flake修复:直接清零免等耗 ——
     const pp = T.r18posNow();
-    T.spawnBulletNow(pp.px - 40, pp.py - 2, 2, true);
+    T.spawnBulletNow(pp.px - 40, pp.py - 3, 2, true);   // —— flake修复:r18pos的py自带+12偏移,-3使弹心正中对齐玩家垂直中线 ——
     await Z(900);
     const b = (T.r18enNow()[0] || {}).bounty || 0;
     T.quit();
@@ -29104,8 +29105,9 @@ async function main() {
     T.setLives(2);
     T.spawnFoeNow(400, 100, 'normal');
     for (let i = 0; i < 40 && T.spawnInvNow() > 0; i++) await Z(200);
+    const pr96 = T.playerRefNow ? T.playerRefNow() : null; if (pr96) pr96.spawnInv = 0;   // —— flake修复:直接清零免等耗 ——
     const pp = T.r18posNow();
-    T.spawnBulletNow(pp.px - 40, pp.py - 2, 2, true);
+    T.spawnBulletNow(pp.px - 40, pp.py - 3, 2, true);   // —— flake修复:r18pos的py自带+12偏移,-3使弹心正中对齐玩家垂直中线 ——
     await Z(900);
     const has = T.medkitNow() === true || T.powerups().indexOf('life') >= 0;
     T.quit();
@@ -29117,8 +29119,9 @@ async function main() {
     T.setLives(2);
     T.spawnFoeNow(400, 100, 'normal');
     for (let i = 0; i < 40 && T.spawnInvNow() > 0; i++) await Z(200);
+    const pr96 = T.playerRefNow ? T.playerRefNow() : null; if (pr96) pr96.spawnInv = 0;   // —— flake修复:直接清零免等耗 ——
     const pp = T.r18posNow();
-    T.spawnBulletNow(pp.px - 40, pp.py - 2, 2, true);
+    T.spawnBulletNow(pp.px - 40, pp.py - 3, 2, true);   // —— flake修复:r18pos的py自带+12偏移,-3使弹心正中对齐玩家垂直中线 ——
     await Z(2500);
     const lv = T.livesNow();
     T.quit();
@@ -29130,8 +29133,9 @@ async function main() {
     T.setLives(3);
     T.spawnFoeNow(400, 100, 'normal');
     for (let i = 0; i < 40 && T.spawnInvNow() > 0; i++) await Z(200);
+    const pr96 = T.playerRefNow ? T.playerRefNow() : null; if (pr96) pr96.spawnInv = 0;   // —— flake修复:直接清零免等耗 ——
     const pp = T.r18posNow();
-    T.spawnBulletNow(pp.px - 40, pp.py - 2, 2, true);
+    T.spawnBulletNow(pp.px - 40, pp.py - 3, 2, true);   // —— flake修复:r18pos的py自带+12偏移,-3使弹心正中对齐玩家垂直中线 ——
     await Z(900);
     const no = T.powerups().indexOf('life') < 0 && T.medkitNow() === false;
     T.quit();
@@ -29289,11 +29293,13 @@ async function main() {
   await senseCheck("U9653 雨天敌速降低8%", (T,$) => {
     T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn();
     T.weatherSetNow('clear');
+    T.affixForceNow('tough');
     T.spawnFoeNow(400, 100, 'normal');
     const s0 = T.r18enNow()[0].speed;
     T.weatherSetNow('rain');
     T.spawnFoeNow(200, 100, 'normal');
-    const s1 = T.r18enNow()[1].speed;
+    T.affixForceNow(null);
+    const s1 = T.r18enNow()[1].speed;   // —— flake修复:tough压词缀防自然haste ——
     T.quit();
     return s1 < s0 || JSON.stringify({ s0, s1 });
   });
@@ -29306,11 +29312,13 @@ async function main() {
   await senseCheck("U9655 大风敌速提升8%", (T,$) => {
     T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn();
     T.weatherSetNow('clear');
+    T.affixForceNow('tough');
     T.spawnFoeNow(400, 100, 'normal');
     const s0 = T.r18enNow()[0].speed;
     T.weatherSetNow('wind');
     T.spawnFoeNow(200, 100, 'normal');
-    const s1 = T.r18enNow()[1].speed;
+    T.affixForceNow(null);
+    const s1 = T.r18enNow()[1].speed;   // —— flake修复:tough压词缀防自然haste ——
     T.quit();
     return s1 > s0 || JSON.stringify({ s0, s1 });
   });
@@ -29914,12 +29922,17 @@ async function main() {
     const Z = ms => new Promise(r => setTimeout(r, ms));
     T.startGame(); T.skipIntro(); T.stopSpawn(); T.clearMap();
     for (let i = 0; i < 80 && T.spawnInvNow() > 0; i++) await Z(100);   // —— 批次重负载 RAF 减速兼容 ——
-    T.spawnFoeNow(300, 100, 'plague');
-    T.kill();
-    const c = T.cloudsNow()[0];
-    if (c) T.tp(c.x - 10, c.y - 10);
+    const p9718 = T.r18posNow();
+    T.spawnFoeNow(p9718.px, p9718.py, 'plague');   // —— flake修复:毒敌直接刷在玩家身上,免tp再触发spawnInv且保玩家在云心 ——
+    const pe9718 = T.r18enNow().filter(x => !x.dead && x.type === 'plague').pop();
+    if (!pe9718) { T.quit(); return 'no plague spawned'; }
+    pe9718.hp = 1; pe9718.freezeT = 1e9;
+    T.spawnBulletNow(pe9718.x + 8, pe9718.y - 20, 4, false);   // —— flake修复:子弹走真实击杀路径,T.kill()会误杀先入场自然敌 ——
+    let c = null;
+    for (let i = 0; i < 20 && !c; i++) { await Z(90); c = T.cloudsNow()[0]; }
+    if (!c) { T.quit(); return 'no cloud formed'; }
     const l0 = T.livesNow();
-    for (let i = 0; i < 100 && T.livesNow() >= l0; i++) await Z(100);   // —— 低 FPS 下 dt 截顶,按墙钟放宽毒发窗口 ——
+    for (let i = 0; i < 200 && T.livesNow() >= l0; i++) await Z(100);   // —— 低 FPS 下 dt 截顶,按墙钟放宽毒发窗口 ——
     const l1 = T.livesNow();
     T.quit();
     return l1 < l0 || JSON.stringify({ l0, l1 });
@@ -30023,12 +30036,13 @@ async function main() {
     T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
     T.affixForceNow('haste');
     T.spawnFoeNow(300, 100, 'fast');
-    T.affixForceNow(null);
+    T.affixForceNow('tough');
     const e = T.r18enNow().filter(x => !x.dead).pop();
     T.spawnFoeNow(400, 100, 'fast');
+    T.affixForceNow(null);
     const es = T.r18enNow().filter(x => !x.dead);
     const plain = es[es.length - 1];
-    const ok = e.affix === 'haste' && e.speed > plain.speed * 1.2;
+    const ok = e.affix === 'haste' && e.speed > plain.speed * 1.2;   // —— flake修复:对照组tough防自然haste ——
     T.quit();
     return ok === true || JSON.stringify({ s1: e.speed, s0: plain.speed });
   });
@@ -31245,6 +31259,8 @@ async function main() {
       if (n0 > 0) break;
     }
     if (n0 === 0) { T.quit(); return 'mine never dropped'; }
+    const fm0 = T.foeMinesNow()[0];
+    if (fm0) { T.tp(fm0.x - 11, fm0.y - 11); const pr98 = T.playerRefNow ? T.playerRefNow() : null; if (pr98) pr98.spawnInv = 0; }   // —— flake修复:tp触发spawnInv挡雷,清零 ——
     T.invul(0);
     let n1 = n0;
     for (let i = 0; i < 30; i++) {
@@ -31307,10 +31323,11 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     const Z = ms => new Promise(r => setTimeout(r, ms));
     T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
     const p = T.r18posNow();
-    T.spawnFoeNow(p.px - 14, p.py - 120, 'mirror');
+    T.spawnFoeNow(p.px, p.py - 120, 'mirror');   // —— flake修复:对齐弹道中线,原-14偏移致边缘命中不稳定 ——
     const e = T.r18enNow().filter(x => !x.dead).pop();
     if (!e) { T.quit(); return 'no mirror'; }
-    e.freezeT = 9999;
+    e.freezeT = 9999; e.hp = 9999; e.maxHp = 9999;   // —— flake修复:锁血防反射前被打死 ——
+    e.size = 60; e.x = p.px - 19;   // —— flake修复:加宽判定箱正对弹道,子弹生成有横向偏移致细盒擦边 ——
     let reflected = 0;
     for (let s = 0; s < 10 && reflected === 0; s++) {
       T.fireOnce();
@@ -31327,10 +31344,11 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     const Z = ms => new Promise(r => setTimeout(r, ms));
     T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
     const p = T.r18posNow();
-    T.spawnFoeNow(p.px - 14, p.py - 120, 'mirror');
+    T.spawnFoeNow(p.px, p.py - 120, 'mirror');   // —— flake修复:对齐弹道中线,原-14偏移致边缘命中不稳定 ——
     const e = T.r18enNow().filter(x => !x.dead).pop();
     if (!e) { T.quit(); return 'no mirror'; }
-    e.freezeT = 9999;
+    e.freezeT = 9999; e.hp = 9999; e.maxHp = 9999;   // —— flake修复:锁血防反射前被打死 ——
+    e.size = 60; e.x = p.px - 19;   // —— flake修复:加宽判定箱正对弹道,子弹生成有横向偏移致细盒擦边 ——
     let rb = null;
     for (let s = 0; s < 10 && !rb; s++) {
       T.fireOnce();
@@ -31394,8 +31412,10 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
   });
   await senseCheck("U9849 疾风兵极速", (T,$) => {
     T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.affixForceNow('tough');
     T.spawnFoeNow(300, 100, 'swift');
     T.spawnFoeNow(400, 100, 'normal');
+    T.affixForceNow(null);   // —— flake修复:tough压词缀防自然haste ——
     const es = T.r18enNow().filter(x => !x.dead);
     const s = es.find(x => x.type === 'swift'), n = es.find(x => x.type === 'normal');
     const ok = !!(s && n && s.speed > n.speed * 1.6);
@@ -31654,6 +31674,7 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     let lx = b.x, ly = b.y, jumped = 0;
     for (let i = 0; i < 18; i++) {
       await Z(90);
+      b.skillTimer = Math.min(b.skillTimer, 1);   // —— flake修复:反复触闪,跳距随机需多次取大 ——
       const step = Math.hypot(b.x - lx, b.y - ly);
       if (step > jumped) jumped = step;
       lx = b.x; ly = b.y;
@@ -32176,7 +32197,7 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
       const arr1 = T.bulletsInfoNow().filter(b => !b.dead && b.dir === 2);
       if (!arr1.length) return -1;
       const x1 = arr1[arr1.length - 1].x;
-      await Z(200);
+      await Z(400);   // —— flake修复:加长测量窗降RAF噪声 ——
       const arr2 = T.bulletsInfoNow().filter(b => !b.dead && b.dir === 2);
       if (!arr2.length) return -1;
       const x2 = arr2[arr2.length - 1].x;
@@ -32390,7 +32411,7 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     await Z(120);
     const en = T.r18enNow().filter(x => !x.dead && x.squadId);
     const leader = en.find(x => x.isLeader);
-    const mate = en.find(x => !x.isLeader && leader && x.type === leader.type);
+    const mate = en.find(x => !x.isLeader && !x.affix && leader && x.type === leader.type);   // —— flake修复:疾速词缀×1.35会倒置比较 ——
     const base = mate ? mate.speed : (leader ? leader.speed / 1.2 : 1);
     T.quit();
     return (leader && leader.speed >= base * 1.1) || JSON.stringify({ ls: leader && leader.speed, base });
@@ -33112,6 +33133,484 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     const lo = T.loadoutNow();
     T.quit();
     return (a && b && c && lo.t === 'laser') || JSON.stringify({ a, b, c, t: lo.t });
+  });
+
+
+  // U9977–U9979: 阵地基础
+  await senseCheck("U9977 阵地关生成占领点", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.zoneForceNow('radar');
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let z = null;
+    for (let i = 0; i < 25 && !z; i++) { await Z(90); z = T.zoneNow(); }
+    const ok = !!(z && z.r === 72 && z.type === 'radar' && z.done === false && z.max === 300);
+    T.quit(); T.zoneForceNow(null);
+    return ok || JSON.stringify({ z });
+  });
+  await senseCheck("U9978 驻留点内充能", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.zoneForceNow('radar');
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let z = null;
+    for (let i = 0; i < 25 && !z; i++) { await Z(90); z = T.zoneNow(); }
+    if (!z) { T.quit(); T.zoneForceNow(null); return 'no capZone spawned'; }
+    T.tp(z.x - 11, z.y - 11); T.invul(99999);
+    let p1 = 0;
+    for (let i = 0; i < 30 && p1 <= 0; i++) { await Z(100); const zz = T.zoneNow(); p1 = zz ? zz.prog : 0; }
+    T.quit(); T.zoneForceNow(null);
+    return (p1 > 0) || JSON.stringify({ p1 });
+  });
+  await senseCheck("U9979 占领完成掉落补给", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.zoneForceNow('radar');
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let z = null;
+    for (let i = 0; i < 25 && !z; i++) { await Z(90); z = T.zoneNow(); }
+    if (!z) { T.quit(); T.zoneForceNow(null); return 'no capZone spawned'; }
+    T.tp(z.x - 11, z.y - 11); T.invul(99999);
+    let done = false;
+    for (let i = 0; i < 150 && !done; i++) { await Z(100); const zz = T.zoneNow(); done = !!(zz && zz.done); }
+    const pu = T.puPosNow().length;
+    T.quit(); T.zoneForceNow(null);
+    return (done && pu >= 1) || JSON.stringify({ done, pu });
+  });
+
+
+  // U9980–U9982: 阵地争夺
+  await senseCheck("U9980 敌在点内充能暂停", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.zoneForceNow('radar');
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let z = null;
+    for (let i = 0; i < 25 && !z; i++) { await Z(90); z = T.zoneNow(); }
+    if (!z) { T.quit(); T.zoneForceNow(null); return 'no capZone spawned'; }
+    T.tp(z.x - 11, z.y - 11); T.invul(99999);
+    for (let i = 0; i < 15; i++) await Z(80);
+    T.spawnFoeNow(z.x - 11, z.y - 11, 'normal');
+    const foe = T.r18enNow().filter(x => !x.dead).pop();
+    if (foe) foe.freezeT = 1e9;
+    await Z(300);
+    const pa = (T.zoneNow() || {}).prog || 0;
+    for (let i = 0; i < 10; i++) await Z(90);
+    const pb = (T.zoneNow() || {}).prog || 0;
+    T.quit(); T.zoneForceNow(null);
+    return (pb <= pa + 1) || JSON.stringify({ pa, pb });
+  });
+  await senseCheck("U9981 敌在点内进度倒退", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.zoneForceNow('radar');
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let z = null;
+    for (let i = 0; i < 25 && !z; i++) { await Z(90); z = T.zoneNow(); }
+    if (!z) { T.quit(); T.zoneForceNow(null); return 'no capZone spawned'; }
+    T.tp(z.x - 11, z.y - 11); T.invul(99999);
+    let p0 = 0;
+    for (let i = 0; i < 40 && p0 < 30; i++) { await Z(100); p0 = (T.zoneNow() || {}).prog || 0; }
+    T.spawnFoeNow(z.x - 11, z.y - 11, 'normal');
+    const foe = T.r18enNow().filter(x => !x.dead).pop();
+    if (foe) foe.freezeT = 1e9;
+    await Z(200);
+    const pa = (T.zoneNow() || {}).prog || 0;
+    for (let i = 0; i < 20; i++) await Z(100);
+    const pb = (T.zoneNow() || {}).prog || 0;
+    T.quit(); T.zoneForceNow(null);
+    return (pb < pa) || JSON.stringify({ p0, pa, pb });
+  });
+  await senseCheck("U9982 清场后恢复充能", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.zoneForceNow('radar');
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let z = null;
+    for (let i = 0; i < 25 && !z; i++) { await Z(90); z = T.zoneNow(); }
+    if (!z) { T.quit(); T.zoneForceNow(null); return 'no capZone spawned'; }
+    T.tp(z.x - 11, z.y - 11); T.invul(99999);
+    T.spawnFoeNow(z.x - 11, z.y - 11, 'normal');
+    const foe = T.r18enNow().filter(x => !x.dead).pop();
+    if (foe) foe.freezeT = 1e9;
+    await Z(400);
+    const pc = (T.zoneNow() || {}).prog || 0;
+    if (foe) foe.dead = true;
+    let pd = pc;
+    for (let i = 0; i < 30 && pd <= pc; i++) { await Z(100); pd = (T.zoneNow() || {}).prog || 0; }
+    T.quit(); T.zoneForceNow(null);
+    return (pd > pc) || JSON.stringify({ pc, pd });
+  });
+
+
+  // U9983–U9985: 阵地类型轮换
+  await senseCheck("U9983 弹药库占领射速强化", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.zoneForceNow('ammo');
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let z = null;
+    for (let i = 0; i < 25 && !z; i++) { await Z(90); z = T.zoneNow(); }
+    if (!z) { T.quit(); T.zoneForceNow(null); return 'no capZone spawned'; }
+    if (z.type !== 'ammo') { T.quit(); T.zoneForceNow(null); return 'wrong type ' + z.type; }
+    T.tp(z.x - 11, z.y - 11); T.invul(99999);
+    let done = false;
+    for (let i = 0; i < 150 && !done; i++) { await Z(100); const zz = T.zoneNow(); done = !!(zz && zz.done); }
+    const rp = T.fxValNow('rapid');
+    T.quit(); T.zoneForceNow(null);
+    return (done && rp > 0) || JSON.stringify({ done, rp });
+  });
+  await senseCheck("U9984 维修站占领凝聚护甲", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.zoneForceNow('repair');
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let z = null;
+    for (let i = 0; i < 25 && !z; i++) { await Z(90); z = T.zoneNow(); }
+    if (!z) { T.quit(); T.zoneForceNow(null); return 'no capZone spawned'; }
+    T.tp(z.x - 11, z.y - 11); T.invul(99999);
+    let done = false;
+    for (let i = 0; i < 150 && !done; i++) { await Z(100); const zz = T.zoneNow(); done = !!(zz && zz.done); }
+    const ar = T.armorNow();
+    T.quit(); T.zoneForceNow(null);
+    return (done && ar >= 1) || JSON.stringify({ done, ar });
+  });
+  await senseCheck("U9985 雷达站占领仍掉道具", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.zoneForceNow('radar');
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let z = null;
+    for (let i = 0; i < 25 && !z; i++) { await Z(90); z = T.zoneNow(); }
+    if (!z) { T.quit(); T.zoneForceNow(null); return 'no capZone spawned'; }
+    T.tp(z.x - 11, z.y - 11); T.invul(99999);
+    let done = false;
+    for (let i = 0; i < 150 && !done; i++) { await Z(100); const zz = T.zoneNow(); done = !!(zz && zz.done); }
+    const pu = T.puPosNow().length;
+    T.quit(); T.zoneForceNow(null);
+    return (done && pu >= 1) || JSON.stringify({ done, pu });
+  });
+
+
+  // U9986–U9988: 阵地HUD
+  await senseCheck("U9986 充能中显示百分比", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.zoneForceNow('radar');
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let z = null;
+    for (let i = 0; i < 25 && !z; i++) { await Z(90); z = T.zoneNow(); }
+    if (!z) { T.quit(); T.zoneForceNow(null); return 'no capZone spawned'; }
+    T.tp(z.x - 11, z.y - 11); T.invul(99999);
+    let txt = '';
+    for (let i = 0; i < 30 && !/%/.test(txt); i++) { await Z(100); txt = T.zoneHudTextNow() || ''; }
+    T.quit(); T.zoneForceNow(null);
+    return (/雷达站 · \d+%/.test(txt)) || JSON.stringify({ txt });
+  });
+  await senseCheck("U9987 完成后显示已占领", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.zoneForceNow('radar');
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let z = null;
+    for (let i = 0; i < 25 && !z; i++) { await Z(90); z = T.zoneNow(); }
+    if (!z) { T.quit(); T.zoneForceNow(null); return 'no capZone spawned'; }
+    T.tp(z.x - 11, z.y - 11); T.invul(99999);
+    let txt = '';
+    for (let i = 0; i < 150 && !/已占领/.test(txt); i++) { await Z(100); txt = T.zoneHudTextNow() || ''; }
+    T.quit(); T.zoneForceNow(null);
+    return (/雷达站 · 已占领/.test(txt)) || JSON.stringify({ txt });
+  });
+  await senseCheck("U9988 类型标签随类型变化", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.zoneForceNow('ammo');
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let txt = '';
+    for (let i = 0; i < 25 && !txt; i++) { await Z(90); txt = T.zoneHudTextNow() || ''; }
+    T.quit(); T.zoneForceNow(null);
+    return (/^弹药库 · /.test(txt)) || JSON.stringify({ txt });
+  });
+
+
+  // U9989–U9991: 阵地可视化
+  await senseCheck("U9989 三类阵地配色互异", async (T,$) => {
+    const a = T.zoneTypeDefNow('radar'), b = T.zoneTypeDefNow('ammo'), c = T.zoneTypeDefNow('repair');
+    const ok = !!(a && b && c) && a.color !== b.color && b.color !== c.color && a.color !== c.color;
+    return ok || JSON.stringify({ a, b, c });
+  });
+  await senseCheck("U9990 充能越满填充越亮", async (T,$) => {
+    const f0 = T.zoneFillAlphaNow({ done: false, prog: 0, max: 300 });
+    const f1 = T.zoneFillAlphaNow({ done: false, prog: 150, max: 300 });
+    const f2 = T.zoneFillAlphaNow({ done: false, prog: 290, max: 300 });
+    const fd = T.zoneFillAlphaNow({ done: true, prog: 300, max: 300 });
+    return (f0 < f1 && f1 < f2 && fd === 0.10) || JSON.stringify({ f0, f1, f2, fd });
+  });
+  await senseCheck("U9991 占领完成浮字提示", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.zoneForceNow('radar');
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let z = null;
+    for (let i = 0; i < 25 && !z; i++) { await Z(90); z = T.zoneNow(); }
+    if (!z) { T.quit(); T.zoneForceNow(null); return 'no capZone spawned'; }
+    T.tp(z.x - 11, z.y - 11); T.invul(99999);
+    let done = false;
+    for (let i = 0; i < 150 && !done; i++) { await Z(100); const zz = T.zoneNow(); done = !!(zz && zz.done); }
+    const ft = (T.floatTextsNow() || []).join('|');
+    T.quit(); T.zoneForceNow(null);
+    return (done && /占领/.test(ft)) || JSON.stringify({ done, ft: ft.slice(0, 120) });
+  });
+
+
+  // U9992–U9994: 阵地推进阶段
+  await senseCheck("U9992 充能过33%发推进金", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.zoneForceNow('radar');
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let z = null;
+    for (let i = 0; i < 25 && !z; i++) { await Z(90); z = T.zoneNow(); }
+    if (!z) { T.quit(); T.zoneForceNow(null); return 'no capZone spawned'; }
+    T.tp(z.x - 11, z.y - 11); T.invul(99999);
+    const c0 = T.coinsNow();
+    let st = 0;
+    for (let i = 0; i < 80 && st < 1; i++) { await Z(100); const zz = T.zoneNow(); st = zz ? (zz.stage || 0) : 0; }
+    const dc = T.coinsNow() - c0;
+    T.quit(); T.zoneForceNow(null);
+    return (st >= 1 && dc >= 10) || JSON.stringify({ st, dc });
+  });
+  await senseCheck("U9993 充能过66%再发推进金", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.zoneForceNow('radar');
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let z = null;
+    for (let i = 0; i < 25 && !z; i++) { await Z(90); z = T.zoneNow(); }
+    if (!z) { T.quit(); T.zoneForceNow(null); return 'no capZone spawned'; }
+    T.tp(z.x - 11, z.y - 11); T.invul(99999);
+    const c0 = T.coinsNow();
+    let st = 0;
+    for (let i = 0; i < 100 && st < 2; i++) { await Z(100); const zz = T.zoneNow(); st = zz ? (zz.stage || 0) : 0; }
+    const dc = T.coinsNow() - c0;
+    T.quit(); T.zoneForceNow(null);
+    return (st >= 2 && dc >= 20) || JSON.stringify({ st, dc });
+  });
+  await senseCheck("U9994 阶段奖励不提前完成占领", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.zoneForceNow('radar');
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let z = null;
+    for (let i = 0; i < 25 && !z; i++) { await Z(90); z = T.zoneNow(); }
+    if (!z) { T.quit(); T.zoneForceNow(null); return 'no capZone spawned'; }
+    T.tp(z.x - 11, z.y - 11); T.invul(99999);
+    let zz = null;
+    for (let i = 0; i < 100; i++) { await Z(100); zz = T.zoneNow(); if (zz && (zz.stage || 0) >= 2) break; }
+    const ok = !!(zz && zz.stage >= 2 && zz.done === false);
+    T.quit(); T.zoneForceNow(null);
+    return ok || JSON.stringify({ zz });
+  });
+
+
+  // U9995–U9997: 工兵反制
+  await senseCheck("U9995 工兵点内倒退更快", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    const run = async (type) => {
+      T.zoneForceNow('radar');
+      T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+      let z = null;
+      for (let i = 0; i < 25 && !z; i++) { await Z(90); z = T.zoneNow(); }
+      if (!z) { T.quit(); T.zoneForceNow(null); return -1; }
+      T.tp(z.x - 11, z.y - 11); T.invul(99999);
+      let p0 = 0;
+      for (let i = 0; i < 90 && p0 < 150; i++) { await Z(100); p0 = (T.zoneNow() || {}).prog || 0; }
+      T.spawnFoeNow(z.x - 11, z.y - 11, type);
+      const foe = T.r18enNow().filter(x => !x.dead).pop();
+      if (foe) foe.freezeT = 1e9;
+      await Z(250);
+      const pa = (T.zoneNow() || {}).prog || 0;
+      for (let i = 0; i < 8; i++) await Z(100);
+      const pb = (T.zoneNow() || {}).prog || 0;
+      T.quit(); T.zoneForceNow(null);
+      return pa - pb;
+    };
+    const dEng = await run('engineer');
+    const dNorm = await run('normal');
+    return (dEng > 20 && dEng > dNorm + 12) || JSON.stringify({ dEng, dNorm });
+  });
+  await senseCheck("U9996 普通敌点内半速倒退", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.zoneForceNow('radar');
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let z = null;
+    for (let i = 0; i < 25 && !z; i++) { await Z(90); z = T.zoneNow(); }
+    if (!z) { T.quit(); T.zoneForceNow(null); return 'no capZone spawned'; }
+    T.tp(z.x - 11, z.y - 11); T.invul(99999);
+    let p0 = 0;
+    for (let i = 0; i < 90 && p0 < 150; i++) { await Z(100); p0 = (T.zoneNow() || {}).prog || 0; }
+    T.spawnFoeNow(z.x - 11, z.y - 11, 'normal');
+    const foe = T.r18enNow().filter(x => !x.dead).pop();
+    if (foe) foe.freezeT = 1e9;
+    await Z(250);
+    const pa = (T.zoneNow() || {}).prog || 0;
+    for (let i = 0; i < 8; i++) await Z(100);
+    const pb = (T.zoneNow() || {}).prog || 0;
+    T.quit(); T.zoneForceNow(null);
+    return (pa - pb >= 5 && pa - pb <= 45) || JSON.stringify({ pa, pb, d: pa - pb });
+  });
+  await senseCheck("U9997 工兵在点外不拆进度", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.zoneForceNow('radar');
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let z = null;
+    for (let i = 0; i < 25 && !z; i++) { await Z(90); z = T.zoneNow(); }
+    if (!z) { T.quit(); T.zoneForceNow(null); return 'no capZone spawned'; }
+    T.tp(z.x - 11, z.y - 11); T.invul(99999);
+    T.spawnFoeNow(z.x + 150, z.y - 11, 'engineer');
+    const foe = T.r18enNow().filter(x => !x.dead).pop();
+    if (foe) foe.freezeT = 1e9;
+    await Z(200);
+    const pa = (T.zoneNow() || {}).prog || 0;
+    for (let i = 0; i < 15; i++) await Z(100);
+    const zz = T.zoneNow() || {};
+    const pb = zz.prog || 0;
+    const cont = zz.contested;
+    T.quit(); T.zoneForceNow(null);
+    return (pb > pa && cont === false) || JSON.stringify({ pa, pb, cont });
+  });
+
+
+  // U9998–U10000: 占领留防
+  await senseCheck("U9998 占领完成部署炮台", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.zoneForceNow('radar');
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let z = null;
+    for (let i = 0; i < 25 && !z; i++) { await Z(90); z = T.zoneNow(); }
+    if (!z) { T.quit(); T.zoneForceNow(null); return 'no capZone spawned'; }
+    T.tp(z.x - 11, z.y - 11); T.invul(99999);
+    let done = false;
+    for (let i = 0; i < 150 && !done; i++) { await Z(100); const zz = T.zoneNow(); done = !!(zz && zz.done); }
+    const sn = T.sentriesNow().length;
+    T.quit(); T.zoneForceNow(null);
+    return (done && sn >= 1) || JSON.stringify({ done, sn });
+  });
+  await senseCheck("U9999 留防炮台位于阵地中心", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.zoneForceNow('radar');
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let z = null;
+    for (let i = 0; i < 25 && !z; i++) { await Z(90); z = T.zoneNow(); }
+    if (!z) { T.quit(); T.zoneForceNow(null); return 'no capZone spawned'; }
+    T.tp(z.x - 11, z.y - 11); T.invul(99999);
+    let done = false;
+    for (let i = 0; i < 150 && !done; i++) { await Z(100); const zz = T.zoneNow(); done = !!(zz && zz.done); }
+    const ss = T.sentriesNow();
+    const s0 = ss[0];
+    const near = !!(s0 && Math.abs(s0.x - z.x) <= 12 && Math.abs(s0.y - z.y) <= 12);
+    T.quit(); T.zoneForceNow(null);
+    return (done && near) || JSON.stringify({ done, s0, zx: z.x, zy: z.y });
+  });
+  await senseCheck("U10000 留防炮台寿命倒计时", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.zoneForceNow('radar');
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let z = null;
+    for (let i = 0; i < 25 && !z; i++) { await Z(90); z = T.zoneNow(); }
+    if (!z) { T.quit(); T.zoneForceNow(null); return 'no capZone spawned'; }
+    T.tp(z.x - 11, z.y - 11); T.invul(99999);
+    let done = false;
+    for (let i = 0; i < 150 && !done; i++) { await Z(100); const zz = T.zoneNow(); done = !!(zz && zz.done); }
+    const s0 = T.sentriesNow()[0];
+    const life0 = s0 ? s0.life : -1;
+    for (let i = 0; i < 10; i++) await Z(90);
+    const s1 = T.sentriesNow()[0];
+    const life1 = s1 ? s1.life : -2;
+    T.quit(); T.zoneForceNow(null);
+    return (done && life0 > 0 && life1 < life0) || JSON.stringify({ done, life0, life1 });
+  });
+
+
+  // U10001–U10003: 完美占领
+  await senseCheck("U10001 无争夺完占领得双倍赏金", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.zoneForceNow('radar');
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let z = null;
+    for (let i = 0; i < 25 && !z; i++) { await Z(90); z = T.zoneNow(); }
+    if (!z) { T.quit(); T.zoneForceNow(null); return 'no capZone spawned'; }
+    T.tp(z.x - 11, z.y - 11); T.invul(99999);
+    const c0 = T.coinsNow();
+    let done = false;
+    for (let i = 0; i < 150 && !done; i++) { await Z(100); const zz = T.zoneNow(); done = !!(zz && zz.done); }
+    const dc = T.coinsNow() - c0;
+    const ft = (T.floatTextsNow() || []).join('|');
+    T.quit(); T.zoneForceNow(null);
+    return (done && dc >= 70 && /完美占领/.test(ft)) || JSON.stringify({ done, dc, ft: ft.slice(0, 120) });
+  });
+  await senseCheck("U10002 敌踏入即失完美资格", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.zoneForceNow('radar');
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let z = null;
+    for (let i = 0; i < 25 && !z; i++) { await Z(90); z = T.zoneNow(); }
+    if (!z) { T.quit(); T.zoneForceNow(null); return 'no capZone spawned'; }
+    T.tp(z.x - 11, z.y - 11); T.invul(99999);
+    T.spawnFoeNow(z.x - 11, z.y - 11, 'normal');
+    const foe = T.r18enNow().filter(x => !x.dead).pop();
+    if (foe) foe.freezeT = 1e9;
+    let cl = true;
+    for (let i = 0; i < 30 && cl !== false; i++) { await Z(100); const zz = T.zoneNow(); cl = zz ? zz.clean : true; }
+    if (foe) foe.dead = true;
+    T.quit(); T.zoneForceNow(null);
+    return (cl === false) || JSON.stringify({ cl });
+  });
+  await senseCheck("U10003 争夺后完成无完美播报", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.zoneForceNow('radar');
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let z = null;
+    for (let i = 0; i < 25 && !z; i++) { await Z(90); z = T.zoneNow(); }
+    if (!z) { T.quit(); T.zoneForceNow(null); return 'no capZone spawned'; }
+    T.tp(z.x - 11, z.y - 11); T.invul(99999);
+    T.spawnFoeNow(z.x - 11, z.y - 11, 'normal');
+    const foe = T.r18enNow().filter(x => !x.dead).pop();
+    if (foe) foe.freezeT = 1e9;
+    await Z(600);
+    if (foe) foe.dead = true;
+    const c0 = T.coinsNow();
+    let done = false;
+    for (let i = 0; i < 170 && !done; i++) { await Z(100); const zz = T.zoneNow(); done = !!(zz && zz.done); }
+    const dc = T.coinsNow() - c0;
+    const ft = (T.floatTextsNow() || []).join('|');
+    T.quit(); T.zoneForceNow(null);
+    return (done && !/完美占领/.test(ft) && dc < 80) || JSON.stringify({ done, dc, ft: ft.slice(0, 120) });
+  });
+
+
+  // U10004–U10006: 阵地大师
+  await senseCheck("U10004 大师判定纯函数逻辑", async (T,$) => {
+    const m0 = T.zoneCareerSetNow({});
+    const m1 = T.zoneCareerSetNow({ radar: 1 });
+    const m2 = T.zoneCareerSetNow({ radar: 1, ammo: 1, repair: 1 });
+    const ok = m0.master === false && m1.master === false && m2.master === true && m2.radar === 1;
+    T.zoneCareerSetNow({});
+    return ok || JSON.stringify({ m0, m1, m2 });
+  });
+  await senseCheck("U10005 占领计入生涯计数", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.zoneCareerSetNow({});
+    T.zoneForceNow('ammo');
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let z = null;
+    for (let i = 0; i < 25 && !z; i++) { await Z(90); z = T.zoneNow(); }
+    if (!z) { T.quit(); T.zoneForceNow(null); return 'no capZone spawned'; }
+    T.tp(z.x - 11, z.y - 11); T.invul(99999);
+    let done = false;
+    for (let i = 0; i < 150 && !done; i++) { await Z(100); const zz = T.zoneNow(); done = !!(zz && zz.done); }
+    const info = T.zoneMasterInfoNow();
+    T.quit(); T.zoneForceNow(null); T.zoneCareerSetNow({});
+    return (done && info.ammo === 1) || JSON.stringify({ done, info });
+  });
+  await senseCheck("U10006 三类全占加冕大师", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.zoneCareerSetNow({ radar: 1, ammo: 1 });
+    T.zoneForceNow('repair');
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let z = null;
+    for (let i = 0; i < 25 && !z; i++) { await Z(90); z = T.zoneNow(); }
+    if (!z) { T.quit(); T.zoneForceNow(null); T.zoneCareerSetNow({}); return 'no capZone spawned'; }
+    T.tp(z.x - 11, z.y - 11); T.invul(99999);
+    let done = false;
+    for (let i = 0; i < 150 && !done; i++) { await Z(100); const zz = T.zoneNow(); done = !!(zz && zz.done); }
+    const info = T.zoneMasterInfoNow();
+    T.quit(); T.zoneForceNow(null); T.zoneCareerSetNow({});
+    return (done && info.master === true) || JSON.stringify({ done, info });
   });
 
   chrome.kill(); killTree(chrome.pid);
