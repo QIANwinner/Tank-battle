@@ -33572,6 +33572,47 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return (done && !/完美占领/.test(ft) && dc < 80) || JSON.stringify({ done, dc, ft: ft.slice(0, 120) });
   });
 
+
+  // U10004–U10006: 阵地大师
+  await senseCheck("U10004 大师判定纯函数逻辑", async (T,$) => {
+    const m0 = T.zoneCareerSetNow({});
+    const m1 = T.zoneCareerSetNow({ radar: 1 });
+    const m2 = T.zoneCareerSetNow({ radar: 1, ammo: 1, repair: 1 });
+    const ok = m0.master === false && m1.master === false && m2.master === true && m2.radar === 1;
+    T.zoneCareerSetNow({});
+    return ok || JSON.stringify({ m0, m1, m2 });
+  });
+  await senseCheck("U10005 占领计入生涯计数", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.zoneCareerSetNow({});
+    T.zoneForceNow('ammo');
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let z = null;
+    for (let i = 0; i < 25 && !z; i++) { await Z(90); z = T.zoneNow(); }
+    if (!z) { T.quit(); T.zoneForceNow(null); return 'no capZone spawned'; }
+    T.tp(z.x - 11, z.y - 11); T.invul(99999);
+    let done = false;
+    for (let i = 0; i < 150 && !done; i++) { await Z(100); const zz = T.zoneNow(); done = !!(zz && zz.done); }
+    const info = T.zoneMasterInfoNow();
+    T.quit(); T.zoneForceNow(null); T.zoneCareerSetNow({});
+    return (done && info.ammo === 1) || JSON.stringify({ done, info });
+  });
+  await senseCheck("U10006 三类全占加冕大师", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.zoneCareerSetNow({ radar: 1, ammo: 1 });
+    T.zoneForceNow('repair');
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let z = null;
+    for (let i = 0; i < 25 && !z; i++) { await Z(90); z = T.zoneNow(); }
+    if (!z) { T.quit(); T.zoneForceNow(null); T.zoneCareerSetNow({}); return 'no capZone spawned'; }
+    T.tp(z.x - 11, z.y - 11); T.invul(99999);
+    let done = false;
+    for (let i = 0; i < 150 && !done; i++) { await Z(100); const zz = T.zoneNow(); done = !!(zz && zz.done); }
+    const info = T.zoneMasterInfoNow();
+    T.quit(); T.zoneForceNow(null); T.zoneCareerSetNow({});
+    return (done && info.master === true) || JSON.stringify({ done, info });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
