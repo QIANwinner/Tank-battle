@@ -33349,6 +33349,53 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return (done && /占领/.test(ft)) || JSON.stringify({ done, ft: ft.slice(0, 120) });
   });
 
+
+  // U9992–U9994: 阵地推进阶段
+  await senseCheck("U9992 充能过33%发推进金", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.zoneForceNow('radar');
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let z = null;
+    for (let i = 0; i < 25 && !z; i++) { await Z(90); z = T.zoneNow(); }
+    if (!z) { T.quit(); T.zoneForceNow(null); return 'no capZone spawned'; }
+    T.tp(z.x - 11, z.y - 11); T.invul(99999);
+    const c0 = T.coinsNow();
+    let st = 0;
+    for (let i = 0; i < 80 && st < 1; i++) { await Z(100); const zz = T.zoneNow(); st = zz ? (zz.stage || 0) : 0; }
+    const dc = T.coinsNow() - c0;
+    T.quit(); T.zoneForceNow(null);
+    return (st >= 1 && dc >= 10) || JSON.stringify({ st, dc });
+  });
+  await senseCheck("U9993 充能过66%再发推进金", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.zoneForceNow('radar');
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let z = null;
+    for (let i = 0; i < 25 && !z; i++) { await Z(90); z = T.zoneNow(); }
+    if (!z) { T.quit(); T.zoneForceNow(null); return 'no capZone spawned'; }
+    T.tp(z.x - 11, z.y - 11); T.invul(99999);
+    const c0 = T.coinsNow();
+    let st = 0;
+    for (let i = 0; i < 100 && st < 2; i++) { await Z(100); const zz = T.zoneNow(); st = zz ? (zz.stage || 0) : 0; }
+    const dc = T.coinsNow() - c0;
+    T.quit(); T.zoneForceNow(null);
+    return (st >= 2 && dc >= 20) || JSON.stringify({ st, dc });
+  });
+  await senseCheck("U9994 阶段奖励不提前完成占领", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.zoneForceNow('radar');
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let z = null;
+    for (let i = 0; i < 25 && !z; i++) { await Z(90); z = T.zoneNow(); }
+    if (!z) { T.quit(); T.zoneForceNow(null); return 'no capZone spawned'; }
+    T.tp(z.x - 11, z.y - 11); T.invul(99999);
+    let zz = null;
+    for (let i = 0; i < 100; i++) { await Z(100); zz = T.zoneNow(); if (zz && (zz.stage || 0) >= 2) break; }
+    const ok = !!(zz && zz.stage >= 2 && zz.done === false);
+    T.quit(); T.zoneForceNow(null);
+    return ok || JSON.stringify({ zz });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
