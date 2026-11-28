@@ -33671,6 +33671,59 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return (dNorm > 8 && dBt > dNorm * 0.22 && dBt < dNorm * 0.76) || JSON.stringify({ dNorm, dBt, ratio: dNorm > 0 ? dBt / dNorm : -1 });
   });
 
+
+  // U10010–U10012: 玩家免疫与HUD
+  await senseCheck("U10010 玩家在子弹时间中不减移速", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    const run = async (bt) => {
+      T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+      T.tp(240, 300); T.invul(99999);
+      if (bt) T.btActivateNow();
+      const pr = T.playerRefNow();
+      await Z(120);
+      const x0 = pr.x;
+      T.keySet('ArrowRight', true);
+      await Z(450);
+      T.keySet('ArrowRight', false);
+      const d = pr.x - x0;
+      T.quit();
+      return d;
+    };
+    const dNorm = await run(false);
+    const dBt = await run(true);
+    T.keySet('ArrowRight', false);
+    return (dNorm > 5 && dBt > dNorm * 0.80 && dBt < dNorm * 1.25) || JSON.stringify({ dNorm, dBt, ratio: dNorm > 0 ? dBt / dNorm : -1 });
+  });
+  await senseCheck("U10011 HUD时空读数显示剩余秒数", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.btActivateNow();
+    let txt = '';
+    for (let i = 0; i < 20 && txt.indexOf('⏱') !== 0; i++) { await Z(80); txt = T.btPillNow() || ''; }
+    T.quit();
+    return (/^⏱ [0-9]/.test(txt) && txt.indexOf('s') > 0) || JSON.stringify({ txt });
+  });
+  await senseCheck("U10012 我方子弹不受子弹时间减速", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    const run = async (bt) => {
+      T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+      if (bt) T.btActivateNow();
+      T.liveBulletsNow().length = 0;
+      T.spawnBulletNow(100, 100, 2, false);
+      const arr = T.liveBulletsNow(), b = arr[arr.length - 1];
+      if (!b) { T.quit(); return -1; }
+      await Z(80);
+      const x0 = b.x;
+      await Z(300);
+      const d = b.x - x0;
+      T.quit();
+      return d;
+    };
+    const dNorm = await run(false);
+    const dBt = await run(true);
+    return (dNorm > 8 && dBt > dNorm * 0.80 && dBt < dNorm * 1.25) || JSON.stringify({ dNorm, dBt, ratio: dNorm > 0 ? dBt / dNorm : -1 });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
