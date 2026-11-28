@@ -33396,6 +33396,74 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || JSON.stringify({ zz });
   });
 
+
+  // U9995–U9997: 工兵反制
+  await senseCheck("U9995 工兵点内倒退更快", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    const run = async (type) => {
+      T.zoneForceNow('radar');
+      T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+      let z = null;
+      for (let i = 0; i < 25 && !z; i++) { await Z(90); z = T.zoneNow(); }
+      if (!z) { T.quit(); T.zoneForceNow(null); return -1; }
+      T.tp(z.x - 11, z.y - 11); T.invul(99999);
+      let p0 = 0;
+      for (let i = 0; i < 90 && p0 < 150; i++) { await Z(100); p0 = (T.zoneNow() || {}).prog || 0; }
+      T.spawnFoeNow(z.x - 11, z.y - 11, type);
+      const foe = T.r18enNow().filter(x => !x.dead).pop();
+      if (foe) foe.freezeT = 1e9;
+      await Z(250);
+      const pa = (T.zoneNow() || {}).prog || 0;
+      for (let i = 0; i < 8; i++) await Z(100);
+      const pb = (T.zoneNow() || {}).prog || 0;
+      T.quit(); T.zoneForceNow(null);
+      return pa - pb;
+    };
+    const dEng = await run('engineer');
+    const dNorm = await run('normal');
+    return (dEng > 20 && dEng > dNorm + 12) || JSON.stringify({ dEng, dNorm });
+  });
+  await senseCheck("U9996 普通敌点内半速倒退", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.zoneForceNow('radar');
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let z = null;
+    for (let i = 0; i < 25 && !z; i++) { await Z(90); z = T.zoneNow(); }
+    if (!z) { T.quit(); T.zoneForceNow(null); return 'no capZone spawned'; }
+    T.tp(z.x - 11, z.y - 11); T.invul(99999);
+    let p0 = 0;
+    for (let i = 0; i < 90 && p0 < 150; i++) { await Z(100); p0 = (T.zoneNow() || {}).prog || 0; }
+    T.spawnFoeNow(z.x - 11, z.y - 11, 'normal');
+    const foe = T.r18enNow().filter(x => !x.dead).pop();
+    if (foe) foe.freezeT = 1e9;
+    await Z(250);
+    const pa = (T.zoneNow() || {}).prog || 0;
+    for (let i = 0; i < 8; i++) await Z(100);
+    const pb = (T.zoneNow() || {}).prog || 0;
+    T.quit(); T.zoneForceNow(null);
+    return (pa - pb >= 5 && pa - pb <= 45) || JSON.stringify({ pa, pb, d: pa - pb });
+  });
+  await senseCheck("U9997 工兵在点外不拆进度", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.zoneForceNow('radar');
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let z = null;
+    for (let i = 0; i < 25 && !z; i++) { await Z(90); z = T.zoneNow(); }
+    if (!z) { T.quit(); T.zoneForceNow(null); return 'no capZone spawned'; }
+    T.tp(z.x - 11, z.y - 11); T.invul(99999);
+    T.spawnFoeNow(z.x + 150, z.y - 11, 'engineer');
+    const foe = T.r18enNow().filter(x => !x.dead).pop();
+    if (foe) foe.freezeT = 1e9;
+    await Z(200);
+    const pa = (T.zoneNow() || {}).prog || 0;
+    for (let i = 0; i < 15; i++) await Z(100);
+    const zz = T.zoneNow() || {};
+    const pb = zz.prog || 0;
+    const cont = zz.contested;
+    T.quit(); T.zoneForceNow(null);
+    return (pb > pa && cont === false) || JSON.stringify({ pa, pb, cont });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
