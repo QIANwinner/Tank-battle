@@ -33613,6 +33613,64 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return (done && info.master === true) || JSON.stringify({ done, info });
   });
 
+
+  // U10007–U10009: 子弹时间核心
+  await senseCheck("U10007 T键激活子弹时间并进入冷却", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const b0 = T.btNow();
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 't' }));
+    await Z(180);
+    const b1 = T.btNow();
+    const dup = T.btActivateNow();
+    T.quit();
+    return (b0.t === 0 && b0.cd === 0 && b1.t > 3.5 && b1.t <= 5 && b1.cd > 15 && dup === false) || JSON.stringify({ b0, b1, dup });
+  });
+  await senseCheck("U10008 子弹时间敌移速减半", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    const run = async (bt) => {
+      T.affixForceNow('tough');
+      T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+      if (bt) T.btActivateNow();
+      T.spawnFoeNow(300, 420, 'normal');
+      const e = T.r18enNow().filter(x => !x.dead).pop();
+      if (!e) { T.quit(); T.affixForceNow(null); return -1; }
+      e.retreatT = 99999; e.changeTimer = 99999; e.shootTimer = 99999;
+      await Z(160);
+      const x0 = e.x, y0 = e.y;
+      await Z(500);
+      const d = Math.hypot(e.x - x0, e.y - y0);
+      T.quit(); T.affixForceNow(null);
+      return d;
+    };
+    const dNorm = await run(false);
+    const dBt = await run(true);
+    return (dNorm > 8 && dBt > dNorm * 0.22 && dBt < dNorm * 0.76) || JSON.stringify({ dNorm, dBt, ratio: dNorm > 0 ? dBt / dNorm : -1 });
+  });
+  await senseCheck("U10009 子弹时间敌弹减半", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    const run = async (bt) => {
+      T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+      T.spawnFoeNow(600, 100, 'normal');
+      const foe = T.r18enNow().filter(x => !x.dead).pop();
+      if (foe) foe.freezeT = 1e9;
+      if (bt) T.btActivateNow();
+      T.liveBulletsNow().length = 0;
+      T.spawnBulletNow(100, 100, 2, true);
+      const arr = T.liveBulletsNow(), b = arr[arr.length - 1];
+      if (!b) { T.quit(); return -1; }
+      await Z(80);
+      const x0 = b.x;
+      await Z(300);
+      const d = b.x - x0;
+      T.quit();
+      return d;
+    };
+    const dNorm = await run(false);
+    const dBt = await run(true);
+    return (dNorm > 8 && dBt > dNorm * 0.22 && dBt < dNorm * 0.76) || JSON.stringify({ dNorm, dBt, ratio: dNorm > 0 ? dBt / dNorm : -1 });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
