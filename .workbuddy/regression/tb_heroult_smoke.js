@@ -33613,6 +33613,432 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return (done && info.master === true) || JSON.stringify({ done, info });
   });
 
+
+  // U10007–U10009: 子弹时间核心
+  await senseCheck("U10007 T键激活子弹时间并进入冷却", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const b0 = T.btNow();
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 't' }));
+    await Z(180);
+    const b1 = T.btNow();
+    const dup = T.btActivateNow();
+    T.quit();
+    return (b0.t === 0 && b0.cd === 0 && b1.t > 3.5 && b1.t <= 5 && b1.cd > 15 && dup === false) || JSON.stringify({ b0, b1, dup });
+  });
+  await senseCheck("U10008 子弹时间敌移速减半", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    const run = async (bt) => {
+      T.affixForceNow('tough');
+      T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+      if (bt) T.btActivateNow();
+      T.spawnFoeNow(300, 420, 'normal');
+      const e = T.r18enNow().filter(x => !x.dead).pop();
+      if (!e) { T.quit(); T.affixForceNow(null); return -1; }
+      e.retreatT = 99999; e.changeTimer = 99999; e.shootTimer = 99999;
+      await Z(160);
+      const x0 = e.x, y0 = e.y;
+      await Z(500);
+      const d = Math.hypot(e.x - x0, e.y - y0);
+      T.quit(); T.affixForceNow(null);
+      return d;
+    };
+    const dNorm = await run(false);
+    const dBt = await run(true);
+    return (dNorm > 8 && dBt > dNorm * 0.22 && dBt < dNorm * 0.76) || JSON.stringify({ dNorm, dBt, ratio: dNorm > 0 ? dBt / dNorm : -1 });
+  });
+  await senseCheck("U10009 子弹时间敌弹减半", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    const run = async (bt) => {
+      T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+      T.spawnFoeNow(600, 100, 'normal');
+      const foe = T.r18enNow().filter(x => !x.dead).pop();
+      if (foe) foe.freezeT = 1e9;
+      if (bt) T.btActivateNow();
+      T.liveBulletsNow().length = 0;
+      T.spawnBulletNow(100, 100, 2, true);
+      const arr = T.liveBulletsNow(), b = arr[arr.length - 1];
+      if (!b) { T.quit(); return -1; }
+      await Z(80);
+      const x0 = b.x;
+      await Z(300);
+      const d = b.x - x0;
+      T.quit();
+      return d;
+    };
+    const dNorm = await run(false);
+    const dBt = await run(true);
+    return (dNorm > 8 && dBt > dNorm * 0.22 && dBt < dNorm * 0.76) || JSON.stringify({ dNorm, dBt, ratio: dNorm > 0 ? dBt / dNorm : -1 });
+  });
+
+
+  // U10010–U10012: 玩家免疫与HUD
+  await senseCheck("U10010 玩家在子弹时间中不减移速", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    const run = async (bt) => {
+      T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+      T.tp(240, 300); T.invul(99999);
+      if (bt) T.btActivateNow();
+      const pr = T.playerRefNow();
+      await Z(120);
+      const x0 = pr.x;
+      T.keySet('ArrowRight', true);
+      await Z(450);
+      T.keySet('ArrowRight', false);
+      const d = pr.x - x0;
+      T.quit();
+      return d;
+    };
+    const dNorm = await run(false);
+    const dBt = await run(true);
+    T.keySet('ArrowRight', false);
+    return (dNorm > 5 && dBt > dNorm * 0.80 && dBt < dNorm * 1.25) || JSON.stringify({ dNorm, dBt, ratio: dNorm > 0 ? dBt / dNorm : -1 });
+  });
+  await senseCheck("U10011 HUD时空读数显示剩余秒数", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.btActivateNow();
+    let txt = '';
+    for (let i = 0; i < 20 && txt.indexOf('⏱') !== 0; i++) { await Z(80); txt = T.btPillNow() || ''; }
+    T.quit();
+    return (/^⏱ [0-9]/.test(txt) && txt.indexOf('s') > 0) || JSON.stringify({ txt });
+  });
+  await senseCheck("U10012 我方子弹不受子弹时间减速", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    const run = async (bt) => {
+      T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+      if (bt) T.btActivateNow();
+      T.liveBulletsNow().length = 0;
+      T.spawnBulletNow(100, 100, 2, false);
+      const arr = T.liveBulletsNow(), b = arr[arr.length - 1];
+      if (!b) { T.quit(); return -1; }
+      await Z(80);
+      const x0 = b.x;
+      await Z(300);
+      const d = b.x - x0;
+      T.quit();
+      return d;
+    };
+    const dNorm = await run(false);
+    const dBt = await run(true);
+    return (dNorm > 8 && dBt > dNorm * 0.80 && dBt < dNorm * 1.25) || JSON.stringify({ dNorm, dBt, ratio: dNorm > 0 ? dBt / dNorm : -1 });
+  });
+
+
+  // U10013–U10015: 时中击杀冷却缩减
+  await senseCheck("U10013 时中击杀冷却立减2秒", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.btActivateNow();
+    await Z(120);
+    const c0 = T.btNow();
+    T.kill();
+    const c1 = T.btNow();
+    T.quit();
+    return (c0.cd - c1.cd >= 1.9) || JSON.stringify({ c0, c1, drop: c0.cd - c1.cd });
+  });
+  await senseCheck("U10014 时中击杀计数递增", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.btActivateNow();
+    T.kill(); T.kill();
+    const st = T.btNow();
+    T.quit();
+    return (st.kills === 2) || JSON.stringify({ st });
+  });
+  await senseCheck("U10015 非子弹时间击杀不减冷却计数", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.kill();
+    const st = T.btNow();
+    T.quit();
+    return (st.t === 0 && st.cd === 0 && st.kills === 0) || JSON.stringify({ st });
+  });
+
+
+  // U10016–U10018: 激活冲击波
+  await senseCheck("U10016 半径内敌弹激活即湮灭", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.tp(300, 300); T.invul(99999);
+    T.spawnFoeNow(80, 80, 'normal');
+    const foe = T.r18enNow().filter(x => !x.dead).pop(); if (foe) foe.freezeT = 1e9;
+    const pr = T.playerRefNow(), pcx = pr.x + 11, pcy = pr.y + 11;
+    T.liveBulletsNow().length = 0;
+    T.spawnBulletNow(pcx + 48 - 2, pcy - 2, 2, true);
+    T.btActivateNow();
+    await Z(180);
+    const n = T.liveBulletsNow().filter(b => !b.dead && b.owner && !b.owner.isPlayer).length;
+    T.quit();
+    return (n === 0) || JSON.stringify({ n });
+  });
+  await senseCheck("U10017 半径外敌弹不受冲击波影响", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.tp(300, 300); T.invul(99999);
+    T.spawnFoeNow(80, 80, 'normal');
+    const foe = T.r18enNow().filter(x => !x.dead).pop(); if (foe) foe.freezeT = 1e9;
+    const pr = T.playerRefNow(), pcx = pr.x + 11, pcy = pr.y + 11;
+    T.liveBulletsNow().length = 0;
+    T.spawnBulletNow(pcx + 170 - 2, pcy - 2, 2, true);
+    T.btActivateNow();
+    await Z(180);
+    const n = T.liveBulletsNow().filter(b => !b.dead && b.owner && !b.owner.isPlayer).length;
+    T.quit();
+    return (n === 1) || JSON.stringify({ n });
+  });
+  await senseCheck("U10018 半径内我方子弹不被湮灭", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.tp(300, 300); T.invul(99999);
+    T.spawnFoeNow(80, 80, 'normal');
+    const foe = T.r18enNow().filter(x => !x.dead).pop(); if (foe) foe.freezeT = 1e9;
+    const pr = T.playerRefNow(), pcx = pr.x + 11, pcy = pr.y + 11;
+    T.liveBulletsNow().length = 0;
+    T.spawnBulletNow(pcx + 48 - 2, pcy - 2, 2, false);
+    T.btActivateNow();
+    await Z(180);
+    const n = T.liveBulletsNow().filter(b => !b.dead && b.owner && b.owner.isPlayer).length;
+    T.quit();
+    return (n === 1) || JSON.stringify({ n });
+  });
+
+
+  // U10019–U10021: 时中我方增伤
+  await senseCheck("U10019 无子弹时间伤害保持基线", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.loadoutResetNow(); T.critForceNow(true);
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); T.critForceNow(false); return 'no foe'; }
+    e.hp = 20; e.maxHp = 20; e.freezeT = 1e9;
+    T.spawnBulletNow(240, e.y + 9, 2, false);
+    for (let i = 0; i < 50 && e.hp === 20; i++) await Z(50);
+    const dmg = 20 - e.hp;
+    T.quit(); T.critForceNow(false);
+    return (dmg > 0 && dmg < 8) || JSON.stringify({ dmg });
+  });
+  await senseCheck("U10020 时中伤害为基线1.5倍向上取整", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    const run = async (bt) => {
+      T.loadoutResetNow(); T.critForceNow(true);
+      T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+      T.spawnFoeNow(300, 200, 'normal');
+      const e = T.r18enNow().filter(x => !x.dead).pop();
+      if (!e) { T.quit(); T.critForceNow(false); return -1; }
+      e.hp = 30; e.maxHp = 30; e.freezeT = 1e9;
+      if (bt) T.btActivateNow();
+      T.spawnBulletNow(240, e.y + 9, 2, false);
+      for (let i = 0; i < 60 && e.hp === 30; i++) await Z(50);
+      const dmg = 30 - e.hp;
+      T.quit(); T.critForceNow(false);
+      return dmg;
+    };
+    const d0 = await run(false);
+    const d1 = await run(true);
+    return (d0 > 0 && d1 === Math.ceil(d0 * 1.5)) || JSON.stringify({ d0, d1, want: Math.ceil(d0 * 1.5) });
+  });
+  await senseCheck("U10021 时中增伤真实体现为更高血量损失", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    const run = async (bt) => {
+      T.loadoutResetNow(); T.critForceNow(true);
+      T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+      T.spawnFoeNow(300, 200, 'normal');
+      const e = T.r18enNow().filter(x => !x.dead).pop();
+      if (!e) { T.quit(); T.critForceNow(false); return -1; }
+      e.hp = 30; e.maxHp = 30; e.freezeT = 1e9;
+      if (bt) T.btActivateNow();
+      T.spawnBulletNow(240, e.y + 9, 2, false);
+      for (let i = 0; i < 60 && e.hp === 30; i++) await Z(50);
+      const dmg = 30 - e.hp;
+      T.quit(); T.critForceNow(false);
+      return dmg;
+    };
+    const d0 = await run(false);
+    const d1 = await run(true);
+    return (d0 > 0 && d1 > d0) || JSON.stringify({ d0, d1 });
+  });
+
+
+  // U10022–U10024: 时中敌人停火
+  await senseCheck("U10022 普通敌时中无法开火", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 120, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'no foe'; }
+    e.changeTimer = 99999; e.shootTimer = 1;
+    T.btActivateNow();
+    T.liveBulletsNow().length = 0;
+    await Z(600);
+    const n = T.liveBulletsNow().filter(b => !b.dead && b.owner && !b.owner.isPlayer).length;
+    T.quit();
+    return (n === 0) || JSON.stringify({ n });
+  });
+  await senseCheck("U10023 狙击敌时中无法开火", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 120, 'sniper');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'no sniper'; }
+    e.shootTimer = 1;
+    T.btActivateNow();
+    T.liveBulletsNow().length = 0;
+    await Z(600);
+    const n = T.liveBulletsNow().filter(b => !b.dead && b.owner && !b.owner.isPlayer).length;
+    T.quit();
+    return (n === 0) || JSON.stringify({ n });
+  });
+  await senseCheck("U10024 Boss时中常规炮击停火", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnBossAsNow('bastion');
+    const b = T.bossNow();
+    if (!b) { T.quit(); return 'no boss'; }
+    b.enterT = 0; b.x = 300; b.y = 140; b.shootTimer = 1; b.skillTimer = 99999; b.state = 'idle'; b.chargeT = 0;
+    T.btActivateNow();
+    T.liveBulletsNow().length = 0;
+    await Z(650);
+    const n = T.liveBulletsNow().filter(x => !x.dead && x.owner && !x.owner.isPlayer).length;
+    T.quit();
+    return (n === 0) || JSON.stringify({ n });
+  });
+
+
+  // U10025–U10027: 能量拾取加时
+  await senseCheck("U10025 时中拾取道具持续立增0.8秒", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.btActivateNow();
+    await Z(120);
+    const s0 = T.btNow();
+    const ok = T.applyPowerupNow('rapid');
+    const s1 = T.btNow();
+    T.quit();
+    return (ok === true && s1.t - s0.t >= 0.72) || JSON.stringify({ ok, s0, s1, dt: s1.t - s0.t });
+  });
+  await senseCheck("U10026 能量拾取加时上限8秒", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.btSetNow({ t: 7.9, cd: 20 });
+    T.applyPowerupNow('rapid');
+    const st = T.btNow();
+    T.quit();
+    return (st.t === 8) || JSON.stringify({ st });
+  });
+  await senseCheck("U10027 非子弹时间拾取道具不加时", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('rapid');
+    const st = T.btNow();
+    T.quit();
+    return (ok === true && st.t === 0) || JSON.stringify({ ok, st });
+  });
+
+
+  // U10028–U10030: 完美时机
+  await senseCheck("U10028 冷却恢复3秒内激活得额外赏金", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.btSetNow({ t: 0, cd: 0, readyAgo: 1.2 });
+    const c0 = T.coinsNow();
+    const ok = T.btActivateNow();
+    const dc = T.coinsNow() - c0;
+    T.quit();
+    return (ok === true && dc >= 10) || JSON.stringify({ ok, dc });
+  });
+  await senseCheck("U10029 超过3秒激活无完美赏金", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.btSetNow({ t: 0, cd: 0, readyAgo: 4.5 });
+    const c0 = T.coinsNow();
+    const ok = T.btActivateNow();
+    const dc = T.coinsNow() - c0;
+    T.quit();
+    return (ok === true && dc === 0) || JSON.stringify({ ok, dc });
+  });
+  await senseCheck("U10030 首次激活不算完美时机", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const c0 = T.coinsNow();
+    const ok = T.btActivateNow();
+    const dc = T.coinsNow() - c0;
+    T.quit();
+    return (ok === true && dc === 0) || JSON.stringify({ ok, dc });
+  });
+
+
+  // U10031–U10033: Boss时空抗性
+  await senseCheck("U10031 Boss移速乘数0.75普通敌0.5", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.btActivateNow();
+    const normal = T.btMoveMulNow({ isPlayer: false });
+    const boss = T.btMoveMulNow({ isPlayer: false, isBoss: true });
+    const playerMul = T.btMoveMulNow({ isPlayer: true });
+    T.quit();
+    return (normal === 0.5 && boss === 0.75 && playerMul === 1) || JSON.stringify({ normal, boss, playerMul });
+  });
+  await senseCheck("U10032 Boss弹乘数0.75普通敌弹0.5", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.btActivateNow();
+    const normal = T.btBulletMulNow({ owner: { isPlayer: false } });
+    const boss = T.btBulletMulNow({ owner: { isPlayer: false, isBoss: true } });
+    const playerMul = T.btBulletMulNow({ owner: { isPlayer: true } });
+    const nullOwner = T.btBulletMulNow({});
+    T.quit();
+    return (normal === 0.5 && boss === 0.75 && playerMul === 1 && nullOwner === 1) || JSON.stringify({ normal, boss, playerMul, nullOwner });
+  });
+  await senseCheck("U10033 时中Boss弹实测快于普通敌弹", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    const run = async (bossKind) => {
+      T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+      if (bossKind) {
+        T.spawnBossAsNow('bastion');
+        const bo = T.bossNow(); if (bo) { bo.enterT = 0; bo.freezeT = 1e9; }
+      } else {
+        T.spawnFoeNow(600, 100, 'normal');
+        const fo = T.r18enNow().filter(x => !x.dead).pop(); if (fo) fo.freezeT = 1e9;
+      }
+      T.btActivateNow();
+      T.liveBulletsNow().length = 0;
+      T.spawnBulletNow(100, 100, 2, true);
+      const arr = T.liveBulletsNow(), b = arr[arr.length - 1];
+      if (!b) { T.quit(); return -1; }
+      await Z(80);
+      const x0 = b.x;
+      await Z(300);
+      const d = b.x - x0;
+      T.quit();
+      return d;
+    };
+    const dNorm = await run(false);
+    const dBoss = await run(true);
+    const ratio = dNorm > 0 ? dBoss / dNorm : -1;
+    return (dNorm > 4 && ratio > 1.2 && ratio < 1.9) || JSON.stringify({ dNorm, dBoss, ratio });
+  });
+
+
+  // U10034–U10036: 时间大师
+  await senseCheck("U10034 时间大师30次阈值判定", async (T,$) => {
+    const m0 = T.btCareerSetNow(0);
+    const m29 = T.btCareerSetNow(29);
+    const m30 = T.btCareerSetNow(30);
+    T.btCareerSetNow(0);
+    return (m0.master === false && m29.master === false && m29.acts === 29 && m30.master === true) || JSON.stringify({ m0, m29, m30 });
+  });
+  await senseCheck("U10035 成功激活计入生涯次数", async (T,$) => {
+    T.btCareerSetNow(5);
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.btActivateNow();
+    const info = T.btMasterInfoNow();
+    T.quit(); T.btCareerSetNow(0);
+    return (ok === true && info.acts === 6) || JSON.stringify({ ok, info });
+  });
+  await senseCheck("U10036 第30次激活加冕且HUD显示大师", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.btCareerSetNow(29);
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.btActivateNow();
+    let info = T.btMasterInfoNow(), dom = '';
+    for (let i = 0; i < 20 && dom.indexOf('时间大师') < 0; i++) { await Z(90); info = T.btMasterInfoNow(); dom = T.btMasterDomNow() || ''; }
+    T.quit(); T.btCareerSetNow(0);
+    return (info.acts === 30 && info.master === true && dom.indexOf('时间大师') >= 0) || JSON.stringify({ info, dom });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
