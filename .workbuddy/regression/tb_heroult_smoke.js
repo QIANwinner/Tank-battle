@@ -33858,6 +33858,51 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return (d0 > 0 && d1 > d0) || JSON.stringify({ d0, d1 });
   });
 
+
+  // U10022–U10024: 时中敌人停火
+  await senseCheck("U10022 普通敌时中无法开火", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 120, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'no foe'; }
+    e.changeTimer = 99999; e.shootTimer = 1;
+    T.btActivateNow();
+    T.liveBulletsNow().length = 0;
+    await Z(600);
+    const n = T.liveBulletsNow().filter(b => !b.dead && b.owner && !b.owner.isPlayer).length;
+    T.quit();
+    return (n === 0) || JSON.stringify({ n });
+  });
+  await senseCheck("U10023 狙击敌时中无法开火", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 120, 'sniper');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'no sniper'; }
+    e.shootTimer = 1;
+    T.btActivateNow();
+    T.liveBulletsNow().length = 0;
+    await Z(600);
+    const n = T.liveBulletsNow().filter(b => !b.dead && b.owner && !b.owner.isPlayer).length;
+    T.quit();
+    return (n === 0) || JSON.stringify({ n });
+  });
+  await senseCheck("U10024 Boss时中常规炮击停火", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnBossAsNow('bastion');
+    const b = T.bossNow();
+    if (!b) { T.quit(); return 'no boss'; }
+    b.enterT = 0; b.x = 300; b.y = 140; b.shootTimer = 1; b.skillTimer = 99999; b.state = 'idle'; b.chargeT = 0;
+    T.btActivateNow();
+    T.liveBulletsNow().length = 0;
+    await Z(650);
+    const n = T.liveBulletsNow().filter(x => !x.dead && x.owner && !x.owner.isPlayer).length;
+    T.quit();
+    return (n === 0) || JSON.stringify({ n });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
