@@ -33753,6 +33753,54 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return (st.t === 0 && st.cd === 0 && st.kills === 0) || JSON.stringify({ st });
   });
 
+
+  // U10016–U10018: 激活冲击波
+  await senseCheck("U10016 半径内敌弹激活即湮灭", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.tp(300, 300); T.invul(99999);
+    T.spawnFoeNow(80, 80, 'normal');
+    const foe = T.r18enNow().filter(x => !x.dead).pop(); if (foe) foe.freezeT = 1e9;
+    const pr = T.playerRefNow(), pcx = pr.x + 11, pcy = pr.y + 11;
+    T.liveBulletsNow().length = 0;
+    T.spawnBulletNow(pcx + 48 - 2, pcy - 2, 2, true);
+    T.btActivateNow();
+    await Z(180);
+    const n = T.liveBulletsNow().filter(b => !b.dead && b.owner && !b.owner.isPlayer).length;
+    T.quit();
+    return (n === 0) || JSON.stringify({ n });
+  });
+  await senseCheck("U10017 半径外敌弹不受冲击波影响", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.tp(300, 300); T.invul(99999);
+    T.spawnFoeNow(80, 80, 'normal');
+    const foe = T.r18enNow().filter(x => !x.dead).pop(); if (foe) foe.freezeT = 1e9;
+    const pr = T.playerRefNow(), pcx = pr.x + 11, pcy = pr.y + 11;
+    T.liveBulletsNow().length = 0;
+    T.spawnBulletNow(pcx + 170 - 2, pcy - 2, 2, true);
+    T.btActivateNow();
+    await Z(180);
+    const n = T.liveBulletsNow().filter(b => !b.dead && b.owner && !b.owner.isPlayer).length;
+    T.quit();
+    return (n === 1) || JSON.stringify({ n });
+  });
+  await senseCheck("U10018 半径内我方子弹不被湮灭", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.tp(300, 300); T.invul(99999);
+    T.spawnFoeNow(80, 80, 'normal');
+    const foe = T.r18enNow().filter(x => !x.dead).pop(); if (foe) foe.freezeT = 1e9;
+    const pr = T.playerRefNow(), pcx = pr.x + 11, pcy = pr.y + 11;
+    T.liveBulletsNow().length = 0;
+    T.spawnBulletNow(pcx + 48 - 2, pcy - 2, 2, false);
+    T.btActivateNow();
+    await Z(180);
+    const n = T.liveBulletsNow().filter(b => !b.dead && b.owner && b.owner.isPlayer).length;
+    T.quit();
+    return (n === 1) || JSON.stringify({ n });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
