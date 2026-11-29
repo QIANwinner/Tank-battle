@@ -33932,6 +33932,35 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return (ok === true && st.t === 0) || JSON.stringify({ ok, st });
   });
 
+
+  // U10028–U10030: 完美时机
+  await senseCheck("U10028 冷却恢复3秒内激活得额外赏金", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.btSetNow({ t: 0, cd: 0, readyAgo: 1.2 });
+    const c0 = T.coinsNow();
+    const ok = T.btActivateNow();
+    const dc = T.coinsNow() - c0;
+    T.quit();
+    return (ok === true && dc >= 10) || JSON.stringify({ ok, dc });
+  });
+  await senseCheck("U10029 超过3秒激活无完美赏金", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.btSetNow({ t: 0, cd: 0, readyAgo: 4.5 });
+    const c0 = T.coinsNow();
+    const ok = T.btActivateNow();
+    const dc = T.coinsNow() - c0;
+    T.quit();
+    return (ok === true && dc === 0) || JSON.stringify({ ok, dc });
+  });
+  await senseCheck("U10030 首次激活不算完美时机", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const c0 = T.coinsNow();
+    const ok = T.btActivateNow();
+    const dc = T.coinsNow() - c0;
+    T.quit();
+    return (ok === true && dc === 0) || JSON.stringify({ ok, dc });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
