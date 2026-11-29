@@ -33903,6 +33903,35 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return (n === 0) || JSON.stringify({ n });
   });
 
+
+  // U10025–U10027: 能量拾取加时
+  await senseCheck("U10025 时中拾取道具持续立增0.8秒", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.btActivateNow();
+    await Z(120);
+    const s0 = T.btNow();
+    const ok = T.applyPowerupNow('rapid');
+    const s1 = T.btNow();
+    T.quit();
+    return (ok === true && s1.t - s0.t >= 0.72) || JSON.stringify({ ok, s0, s1, dt: s1.t - s0.t });
+  });
+  await senseCheck("U10026 能量拾取加时上限8秒", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.btSetNow({ t: 7.9, cd: 20 });
+    T.applyPowerupNow('rapid');
+    const st = T.btNow();
+    T.quit();
+    return (st.t === 8) || JSON.stringify({ st });
+  });
+  await senseCheck("U10027 非子弹时间拾取道具不加时", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('rapid');
+    const st = T.btNow();
+    T.quit();
+    return (ok === true && st.t === 0) || JSON.stringify({ ok, st });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
