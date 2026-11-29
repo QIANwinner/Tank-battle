@@ -34011,6 +34011,34 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return (dNorm > 4 && ratio > 1.2 && ratio < 1.9) || JSON.stringify({ dNorm, dBoss, ratio });
   });
 
+
+  // U10034–U10036: 时间大师
+  await senseCheck("U10034 时间大师30次阈值判定", async (T,$) => {
+    const m0 = T.btCareerSetNow(0);
+    const m29 = T.btCareerSetNow(29);
+    const m30 = T.btCareerSetNow(30);
+    T.btCareerSetNow(0);
+    return (m0.master === false && m29.master === false && m29.acts === 29 && m30.master === true) || JSON.stringify({ m0, m29, m30 });
+  });
+  await senseCheck("U10035 成功激活计入生涯次数", async (T,$) => {
+    T.btCareerSetNow(5);
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.btActivateNow();
+    const info = T.btMasterInfoNow();
+    T.quit(); T.btCareerSetNow(0);
+    return (ok === true && info.acts === 6) || JSON.stringify({ ok, info });
+  });
+  await senseCheck("U10036 第30次激活加冕且HUD显示大师", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.btCareerSetNow(29);
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.btActivateNow();
+    let info = T.btMasterInfoNow(), dom = '';
+    for (let i = 0; i < 20 && dom.indexOf('时间大师') < 0; i++) { await Z(90); info = T.btMasterInfoNow(); dom = T.btMasterDomNow() || ''; }
+    T.quit(); T.btCareerSetNow(0);
+    return (info.acts === 30 && info.master === true && dom.indexOf('时间大师') >= 0) || JSON.stringify({ info, dom });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
