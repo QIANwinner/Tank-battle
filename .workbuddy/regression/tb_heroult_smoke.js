@@ -33961,6 +33961,56 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return (ok === true && dc === 0) || JSON.stringify({ ok, dc });
   });
 
+
+  // U10031–U10033: Boss时空抗性
+  await senseCheck("U10031 Boss移速乘数0.75普通敌0.5", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.btActivateNow();
+    const normal = T.btMoveMulNow({ isPlayer: false });
+    const boss = T.btMoveMulNow({ isPlayer: false, isBoss: true });
+    const playerMul = T.btMoveMulNow({ isPlayer: true });
+    T.quit();
+    return (normal === 0.5 && boss === 0.75 && playerMul === 1) || JSON.stringify({ normal, boss, playerMul });
+  });
+  await senseCheck("U10032 Boss弹乘数0.75普通敌弹0.5", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.btActivateNow();
+    const normal = T.btBulletMulNow({ owner: { isPlayer: false } });
+    const boss = T.btBulletMulNow({ owner: { isPlayer: false, isBoss: true } });
+    const playerMul = T.btBulletMulNow({ owner: { isPlayer: true } });
+    const nullOwner = T.btBulletMulNow({});
+    T.quit();
+    return (normal === 0.5 && boss === 0.75 && playerMul === 1 && nullOwner === 1) || JSON.stringify({ normal, boss, playerMul, nullOwner });
+  });
+  await senseCheck("U10033 时中Boss弹实测快于普通敌弹", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    const run = async (bossKind) => {
+      T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+      if (bossKind) {
+        T.spawnBossAsNow('bastion');
+        const bo = T.bossNow(); if (bo) { bo.enterT = 0; bo.freezeT = 1e9; }
+      } else {
+        T.spawnFoeNow(600, 100, 'normal');
+        const fo = T.r18enNow().filter(x => !x.dead).pop(); if (fo) fo.freezeT = 1e9;
+      }
+      T.btActivateNow();
+      T.liveBulletsNow().length = 0;
+      T.spawnBulletNow(100, 100, 2, true);
+      const arr = T.liveBulletsNow(), b = arr[arr.length - 1];
+      if (!b) { T.quit(); return -1; }
+      await Z(80);
+      const x0 = b.x;
+      await Z(300);
+      const d = b.x - x0;
+      T.quit();
+      return d;
+    };
+    const dNorm = await run(false);
+    const dBoss = await run(true);
+    const ratio = dNorm > 0 ? dBoss / dNorm : -1;
+    return (dNorm > 4 && ratio > 1.2 && ratio < 1.9) || JSON.stringify({ dNorm, dBoss, ratio });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
