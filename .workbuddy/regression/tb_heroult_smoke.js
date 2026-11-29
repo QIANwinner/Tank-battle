@@ -33801,6 +33801,63 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return (n === 1) || JSON.stringify({ n });
   });
 
+
+  // U10019–U10021: 时中我方增伤
+  await senseCheck("U10019 无子弹时间伤害保持基线", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.loadoutResetNow(); T.critForceNow(true);
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); T.critForceNow(false); return 'no foe'; }
+    e.hp = 20; e.maxHp = 20; e.freezeT = 1e9;
+    T.spawnBulletNow(240, e.y + 9, 2, false);
+    for (let i = 0; i < 50 && e.hp === 20; i++) await Z(50);
+    const dmg = 20 - e.hp;
+    T.quit(); T.critForceNow(false);
+    return (dmg > 0 && dmg < 8) || JSON.stringify({ dmg });
+  });
+  await senseCheck("U10020 时中伤害为基线1.5倍向上取整", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    const run = async (bt) => {
+      T.loadoutResetNow(); T.critForceNow(true);
+      T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+      T.spawnFoeNow(300, 200, 'normal');
+      const e = T.r18enNow().filter(x => !x.dead).pop();
+      if (!e) { T.quit(); T.critForceNow(false); return -1; }
+      e.hp = 30; e.maxHp = 30; e.freezeT = 1e9;
+      if (bt) T.btActivateNow();
+      T.spawnBulletNow(240, e.y + 9, 2, false);
+      for (let i = 0; i < 60 && e.hp === 30; i++) await Z(50);
+      const dmg = 30 - e.hp;
+      T.quit(); T.critForceNow(false);
+      return dmg;
+    };
+    const d0 = await run(false);
+    const d1 = await run(true);
+    return (d0 > 0 && d1 === Math.ceil(d0 * 1.5)) || JSON.stringify({ d0, d1, want: Math.ceil(d0 * 1.5) });
+  });
+  await senseCheck("U10021 时中增伤真实体现为更高血量损失", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    const run = async (bt) => {
+      T.loadoutResetNow(); T.critForceNow(true);
+      T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+      T.spawnFoeNow(300, 200, 'normal');
+      const e = T.r18enNow().filter(x => !x.dead).pop();
+      if (!e) { T.quit(); T.critForceNow(false); return -1; }
+      e.hp = 30; e.maxHp = 30; e.freezeT = 1e9;
+      if (bt) T.btActivateNow();
+      T.spawnBulletNow(240, e.y + 9, 2, false);
+      for (let i = 0; i < 60 && e.hp === 30; i++) await Z(50);
+      const dmg = 30 - e.hp;
+      T.quit(); T.critForceNow(false);
+      return dmg;
+    };
+    const d0 = await run(false);
+    const d1 = await run(true);
+    return (d0 > 0 && d1 > d0) || JSON.stringify({ d0, d1 });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
