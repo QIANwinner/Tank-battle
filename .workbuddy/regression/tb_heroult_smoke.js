@@ -33724,6 +33724,35 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return (dNorm > 8 && dBt > dNorm * 0.80 && dBt < dNorm * 1.25) || JSON.stringify({ dNorm, dBt, ratio: dNorm > 0 ? dBt / dNorm : -1 });
   });
 
+
+  // U10013–U10015: 时中击杀冷却缩减
+  await senseCheck("U10013 时中击杀冷却立减2秒", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.btActivateNow();
+    await Z(120);
+    const c0 = T.btNow();
+    T.kill();
+    const c1 = T.btNow();
+    T.quit();
+    return (c0.cd - c1.cd >= 1.9) || JSON.stringify({ c0, c1, drop: c0.cd - c1.cd });
+  });
+  await senseCheck("U10014 时中击杀计数递增", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.btActivateNow();
+    T.kill(); T.kill();
+    const st = T.btNow();
+    T.quit();
+    return (st.kills === 2) || JSON.stringify({ st });
+  });
+  await senseCheck("U10015 非子弹时间击杀不减冷却计数", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.kill();
+    const st = T.btNow();
+    T.quit();
+    return (st.t === 0 && st.cd === 0 && st.kills === 0) || JSON.stringify({ st });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
