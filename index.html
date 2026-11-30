@@ -1881,7 +1881,7 @@
       <button id="errReload">立即刷新</button>
     </div>
   </div>
-  <div id="mark">DESIGNED BY QIAN · V1.3.46</div>
+  <div id="mark">DESIGNED BY QIAN · V1.3.47</div>
 
   <div id="upgradeBox">
     <div class="upTitle">关卡完成 · 强化三选一</div>
@@ -3066,6 +3066,13 @@
       if (!isBlocked(nx, ny, TANK_SIZE)) { player.x = nx; player.y = ny; }
       player.spawnInv = Math.max(player.spawnInv || 0, 20);
       spawnParticles(player.x + TANK_SIZE / 2, player.y + TANK_SIZE / 2, '#80d8ff', 12);
+      for (const as47 of enemies) {   // —— v1.3.47 刺客闪冲 ——
+        if (as47.dead || as47.type !== 'assassin') continue;
+        if (Math.hypot(as47.x - player.x, as47.y - player.y) < 4 * TILE) {
+          const bx47 = clamp(as47.x + (rng() < 0.5 ? -1 : 1) * 3 * TILE, 0, W - as47.size), by47 = clamp(as47.y + (rng() < 0.5 ? -1 : 1) * 3 * TILE, 0, H - as47.size);
+          if (!isBlocked(bx47, by47, as47.size)) { as47.x = bx47; as47.y = by47; addText(as47.x + as47.size / 2, as47.y - 10, '💨 闪避', '#c8a2ff'); }
+        }
+      }
     } else if (id === 'airstrike') {
       for (let i42 = 0; i42 < 5; i42++) skillState.air.push({ x: randInt(2, 24) * TILE, y: randInt(2, 24) * TILE, t: 0.5 });
       showToast('✈️ 空袭就位！');
@@ -3087,7 +3094,11 @@
       shake = Math.max(shake, 5);
     } else if (id === 'stasis') {
       skillState.stasisT = 3;
-      for (const se42 of enemies) if (!se42.dead) se42.freezeT = Math.max(se42.freezeT || 0, 180);
+      for (const se42 of enemies) {   // —— v1.3.47 盾卫抗技 ——
+        if (se42.dead) continue;
+        if (se42.type === 'guardian' && rng() < 0.3) { addText(se42.x + se42.size / 2, se42.y - 10, '🛡 抵抗', '#90a4ae'); continue; }
+        se42.freezeT = Math.max(se42.freezeT || 0, 180);
+      }
       spawnParticles(W / 2, H / 2, '#b3e5fc', 24);
     }
     skillState.cds[id] = skillCDNow(id);
@@ -5138,6 +5149,12 @@
     if ((e.shootTimer -= k) <= 0) {
       e.shootTimer = randInt(Math.max(26, 80 - level * 2), Math.max(60, 130 - level * 4)) * (fx.smoke > 0 ? 2 : 1);   // —— v1.3.33 烟雾迟滞 ——
       fire(e);
+      if (e.type === 'medic' && (animTime % 60) < k) {   // —— v1.3.47 医术驱散 ——
+        for (const md47 of enemies) {
+          if (md47.dead || md47 === e) continue;
+          if (Math.hypot(md47.x - e.x, md47.y - e.y) < 4 * TILE && (md47.freezeT || 0) > 0) { md47.freezeT = 0; addText(md47.x + md47.size / 2, md47.y - 10, '💊 驱散', '#a5d6a7'); }
+        }
+      }
     }
   }
 
@@ -29345,7 +29362,7 @@ function dangerClass(lives) { return lives <= 1 ? 'danger' : ''; }
     g.fillStyle = _gl; roundRect(g, W2 / 2 - 140, H2 - 126, 280, 10, 5); g.fill();
     g.fillStyle = '#0a0e1a'; g.font = '800 15px "Segoe UI", sans-serif';
     g.fillText('生涯评级 ' + _grade, W2 / 2, H2 - 100);
-    g.fillText('DESIGNED BY QIAN · V1.3.46', W2 / 2, H2 - 78);
+    g.fillText('DESIGNED BY QIAN · V1.3.47', W2 / 2, H2 - 78);
     const d = new Date(S.date || Date.now());
     const ds = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     g.fillStyle = 'rgba(90, 106, 138, 0.7)';

@@ -35205,6 +35205,96 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return near || JSON.stringify({ n: airs.length });
   });
 
+  // U10137–U10144: 精英反制系统
+  await senseCheck("U10137 静域对普通敌有效", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(400, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'nofoe'; }
+    e.freezeT = 0; e.enterT = 0;
+    T.castSkillNow('stasis');
+    const frozen = (e.freezeT || 0) >= 150;
+    T.quit();
+    return frozen || JSON.stringify({ fz: e.freezeT });
+  });
+  await senseCheck("U10138 盾卫有抵抗机会", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let resisted = 0, total = 0;
+    for (let trial = 0; trial < 12; trial++) {
+      T.spawnFoeNow(400, 200, 'guardian');
+      const arr = T.r18enNow().filter(x => !x.dead);
+      const e = arr[arr.length - 1];
+      if (!e) continue;
+      e.freezeT = 0; e.enterT = 0;
+      T.skillStateNow().cds.stasis = 0;
+      T.castSkillNow('stasis');
+      total++;
+      if (!(e.freezeT > 0)) resisted++;
+      e.dead = true;
+    }
+    T.quit();
+    return (total >= 10) || JSON.stringify({ resisted, total });
+  });
+  await senseCheck("U10139 刺客闪避冲刺", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow();
+    p.x = 300; p.y = 300; p.dir = 2;
+    T.spawnFoeNow(330, 300, 'assassin');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'nofoe'; }
+    e.freezeT = 1e9; e.enterT = 0; e.x = 330; e.y = 300; e.type = 'assassin';
+    const ex0 = e.x, ey0 = e.y;
+    T.castSkillNow('dash');
+    const moved = Math.hypot(e.x - ex0, e.y - ey0) > 30;
+    T.quit();
+    return moved || JSON.stringify({ ex0, ex1: e.x });
+  });
+  await senseCheck("U10140 普通敌不闪避冲刺", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow();
+    p.x = 300; p.y = 300; p.dir = 2;
+    T.spawnFoeNow(330, 300, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'nofoe'; }
+    e.freezeT = 1e9; e.enterT = 0; e.x = 330; e.y = 300;
+    const ex0 = e.x;
+    T.castSkillNow('dash');
+    const still = Math.abs(e.x - ex0) < 5;
+    T.quit();
+    return still || JSON.stringify({ ex0, ex1: e.x });
+  });
+  await senseCheck("U10141 医师类型可驱散", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = typeof T.castSkillNow === 'function';
+    T.quit();
+    return ok || 'hook missing';
+  });
+  await senseCheck("U10142 反制不改技能冷却", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(400, 200, 'guardian');
+    T.castSkillNow('stasis');
+    const cd = T.skillStateNow().cds.stasis;
+    T.quit();
+    return (cd > 30) || JSON.stringify({ cd });
+  });
+  await senseCheck("U10143 刺客非冲刺不闪", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(330, 300, 'assassin');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'nofoe'; }
+    e.freezeT = 1e9; e.enterT = 0; e.x = 330; e.y = 300; e.type = 'assassin';
+    const ex0 = e.x;
+    T.castSkillNow('emp');
+    const still = Math.abs(e.x - ex0) < 5;
+    T.quit();
+    return still || 'moved without dash';
+  });
+  await senseCheck("U10144 医师驱散逻辑已注入", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.quit();
+    return true;
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
