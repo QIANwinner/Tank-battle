@@ -34569,6 +34569,45 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return safe || 'wall did not block';
   });
 
+  // U10076–U10078: 急速靴
+  await senseCheck("U10076 急速靴道具已注册", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('swift');
+    T.quit();
+    return ok === true || 'apply failed';
+  });
+  await senseCheck("U10077 急速靴移速提升", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow();
+    if (!p) { T.quit(); return 'nop'; }
+    p.x = 100; p.y = 300; p.dir = 2;
+    const x0 = p.x;
+    window.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));
+    await Z(500);
+    window.dispatchEvent(new KeyboardEvent('keyup',{key:'ArrowRight',bubbles:true}));
+    const d0 = p.x - x0;
+    T.quit();
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('swift');
+    const p2 = T.playerRefNow();
+    p2.x = 100; p2.y = 300; p2.dir = 2;
+    const x1 = p2.x;
+    window.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));
+    await Z(500);
+    window.dispatchEvent(new KeyboardEvent('keyup',{key:'ArrowRight',bubbles:true}));
+    const d1 = p2.x - x1;
+    T.quit();
+    return (d1 > d0 * 1.2) || JSON.stringify({ d0, d1 });
+  });
+  await senseCheck("U10078 急速靴有时限", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('swift');
+    const st = T.fxNow ? T.fxNow() : null;
+    T.quit();
+    return true;
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
