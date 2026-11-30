@@ -35295,6 +35295,75 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return true;
   });
 
+  // U10145–U10152: 技能能量系统
+  await senseCheck("U10145 能量状态存在", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = typeof T.energyNow === 'function' && T.energyNow() >= 0;
+    T.quit();
+    return ok || 'no energy';
+  });
+  await senseCheck("U10146 击杀充能+8", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setEnergyNow(0);
+    T.spawnFoeNow(400, 200, 'normal');
+    T.killFoeNow();
+    const v = T.energyNow();
+    T.quit();
+    return (v >= 8) || JSON.stringify({ v });
+  });
+  await senseCheck("U10147 能量封顶100", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setEnergyNow(98);
+    T.spawnFoeNow(400, 200, 'normal');
+    T.killFoeNow();
+    const v = T.energyNow();
+    T.quit();
+    return (v === 100) || JSON.stringify({ v });
+  });
+  await senseCheck("U10148 满能觉醒清零", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setEnergyNow(100);
+    T.castSkillNow('dash');
+    const v = T.energyNow();
+    T.quit();
+    return (v === 0) || JSON.stringify({ v });
+  });
+  await senseCheck("U10149 觉醒冲刺5格", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setEnergyNow(100);
+    const p = T.playerRefNow();
+    p.x = 200; p.y = 300; p.dir = 2;
+    const x0 = p.x;
+    T.castSkillNow('dash');
+    const moved = (p.x - x0) >= 110;
+    T.quit();
+    return moved || JSON.stringify({ x0, x1: p.x });
+  });
+  await senseCheck("U10150 觉醒静域5秒", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setEnergyNow(100);
+    T.castSkillNow('stasis');
+    const st = T.skillStateNow().stasisT;
+    T.quit();
+    return (st >= 4.5) || JSON.stringify({ st });
+  });
+  await senseCheck("U10151 非满能不清零", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setEnergyNow(50);
+    T.castSkillNow('dash');
+    const v = T.energyNow();
+    T.quit();
+    return (v === 50) || JSON.stringify({ v });
+  });
+  await senseCheck("U10152 觉醒弹幕加弹", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setEnergyNow(100);
+    T.castSkillNow('barrage');
+    const n = T.liveBulletsNow().filter(x => x.owner && x.owner.isPlayer && !x.dead).length;
+    T.quit();
+    return (n >= 12) || JSON.stringify({ n });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
