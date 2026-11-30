@@ -35431,6 +35431,79 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'hook missing';
   });
 
+  // U10161–U10168: 技能大师
+  await senseCheck("U10161 大师判定初始否", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const xp = T.skillXPNow();
+    for (const k in xp) delete xp[k];
+    const m = T.skillMasteredNow();
+    T.quit();
+    return (m === false) || 'should not master';
+  });
+  await senseCheck("U10162 八技满级大师成", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const xp = T.skillXPNow();
+    for (const sk of ['dash','airstrike','stasis','repair','magnet','barrage','phase','emp']) xp[sk] = 20;
+    const m = T.skillMasteredNow();
+    for (const k in xp) delete xp[k];
+    T.quit();
+    return (m === true) || 'not mastered';
+  });
+  await senseCheck("U10163 缺一门不成大师", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const xp = T.skillXPNow();
+    for (const sk of ['dash','airstrike','stasis','repair','magnet','barrage','phase']) xp[sk] = 20;
+    xp.emp = 19;
+    const m = T.skillMasteredNow();
+    for (const k in xp) delete xp[k];
+    T.quit();
+    return (m === false) || 'should not master';
+  });
+  await senseCheck("U10164 大师冷却永减", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const xp = T.skillXPNow();
+    for (const sk of ['dash','airstrike','stasis','repair','magnet','barrage','phase','emp']) xp[sk] = 20;
+    const cd = T.skillCDValNow('dash');
+    for (const k in xp) delete xp[k];
+    const ok = Math.abs(cd - 12 * 0.8 * 0.95) < 0.01;
+    T.quit();
+    return ok || JSON.stringify({ cd, want: 12 * 0.8 * 0.95 });
+  });
+  await senseCheck("U10165 大师与模组叠乘", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const xp = T.skillXPNow();
+    for (const sk of ['dash','airstrike','stasis','repair','magnet','barrage','phase','emp']) xp[sk] = 20;
+    T.giveModNow('cooldown');
+    const cd = T.skillCDValNow('dash');
+    for (const k in xp) delete xp[k];
+    const ok = Math.abs(cd - 12 * 0.8 * 0.85 * 0.95) < 0.01;
+    T.quit();
+    return ok || JSON.stringify({ cd });
+  });
+  await senseCheck("U10166 未满级无大师减", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const xp = T.skillXPNow();
+    for (const k in xp) delete xp[k];
+    xp.dash = 10;
+    const cd = T.skillCDValNow('dash');
+    delete xp.dash;
+    const ok = Math.abs(cd - 12 * 0.8) < 0.01;
+    T.quit();
+    return ok || JSON.stringify({ cd });
+  });
+  await senseCheck("U10167 大师判定函数稳定", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const a = T.skillMasteredNow(), b = T.skillMasteredNow();
+    T.quit();
+    return (a === b) || 'unstable';
+  });
+  await senseCheck("U10168 大师钩子存在", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = typeof T.skillMasteredNow === 'function';
+    T.quit();
+    return ok || 'hook missing';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;

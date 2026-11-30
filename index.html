@@ -1881,7 +1881,7 @@
       <button id="errReload">立即刷新</button>
     </div>
   </div>
-  <div id="mark">DESIGNED BY QIAN · V1.3.49</div>
+  <div id="mark">DESIGNED BY QIAN · V1.3.50</div>
 
   <div id="upgradeBox">
     <div class="upTitle">关卡完成 · 强化三选一</div>
@@ -3021,7 +3021,11 @@
       }
     }
   }
-  function skillCDNow(id) { const lv = skillLv(id); return SKILL_DEF[id].cd * (lv >= 2 ? 0.8 : 1) * (1 - 0.15 * modState.cooldown); }
+  // —— v1.3.50 技能大师 ——
+  function skillMastered() {
+    return ['dash', 'airstrike', 'stasis', 'repair', 'magnet', 'barrage', 'phase', 'emp'].every(sk => (skillXP[sk] || 0) >= 20);
+  }
+  function skillCDNow(id) { const lv = skillLv(id); return SKILL_DEF[id].cd * (lv >= 2 ? 0.8 : 1) * (1 - 0.15 * modState.cooldown) * (skillMastered() ? 0.95 : 1); }
   function skillPowMul(id) { return skillLv(id) >= 3 ? 1.3 : 1; }
   function skillXPBump(id) {
     skillXP[id] = (skillXP[id] || 0) + 1;
@@ -3141,6 +3145,7 @@
     skillXPBump(id);   // —— v1.3.43 熟练计数 ——
     castRuneFx(id);   // —— v1.3.45 符文附魔 ——
     castComboFx(id);   // —— v1.3.46 连携检测 ——
+    if (skillMastered()) { spawnParticles(player.x + TANK_SIZE / 2, player.y + TANK_SIZE / 2, '#ffd700', 6); if (!skillState.masterToasted) { skillState.masterToasted = true; showToast('👑 技能大师威能常驻'); } }   // —— v1.3.50 大师特效 ——
     addText(player.x + TANK_SIZE / 2, player.y - 14, SKILL_DEF[id].icon + ' ' + SKILL_DEF[id].name, '#80d8ff');
     return true;
   }
@@ -29400,7 +29405,7 @@ function dangerClass(lives) { return lives <= 1 ? 'danger' : ''; }
     g.fillStyle = _gl; roundRect(g, W2 / 2 - 140, H2 - 126, 280, 10, 5); g.fill();
     g.fillStyle = '#0a0e1a'; g.font = '800 15px "Segoe UI", sans-serif';
     g.fillText('生涯评级 ' + _grade, W2 / 2, H2 - 100);
-    g.fillText('DESIGNED BY QIAN · V1.3.49', W2 / 2, H2 - 78);
+    g.fillText('DESIGNED BY QIAN · V1.3.50', W2 / 2, H2 - 78);
     const d = new Date(S.date || Date.now());
     const ds = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     g.fillStyle = 'rgba(90, 106, 138, 0.7)';
@@ -32172,6 +32177,7 @@ function dangerClass(lives) { return lives <= 1 ? 'danger' : ''; }
       comboStateNow: () => comboState,   // —— v1.3.46 连携钩子 ——
       energyNow: () => energyState.v, setEnergyNow: (v) => { energyState.v = v; },   // —— v1.3.48 能量钩子 ——
       modStateNow: () => modState, giveModNow: (k) => { modState[k] = Math.min(3, (modState[k] || 0) + 1); },   // —— v1.3.49 模组钩子 ——
+      skillMasteredNow: () => skillMastered(),   // —— v1.3.50 大师钩子 ——
       fxObjNow: () => fx,   // —— v1.3.32 装备波测试钩子 ——
       killFoeNow: () => { const e = enemies.filter(x => !x.dead).pop(); if (!e) return false; e.dead = true; onEnemyKilled(e); return true; },
       baseWallsNow: () => { let n = 0; for (const [dy, dx] of BASE_LEVELS[baseLevel].walls) { const gx = BASE.x + dx, gy = BASE.y + dy; if (inside(gx, gy) && map[gy] && map[gy][gx] === TILE_BRICK) n++; } return n; },
