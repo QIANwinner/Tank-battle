@@ -25450,12 +25450,13 @@ async function main() {
   await senseCheck("U9109 未知道具或残缺状态没有文案", T => { const a = { lives: 2, inv: 0, foes: 3, rapid: 0, double: 0, freeze: 0 }; return [['toString', a, a], ['ghost', a, a], [7, a, a], ['life', null, a], ['life', a, { ...a, lives: NaN }], ['bomb', { ...a, foes: -1 }, a], ['rapid', a, { ...a, rapid: '8' }], ['shield', a, 'x']].every(c => T.pickupEffectTextNow(c[0], c[1], c[2]) === ''); });
   await senseCheck("U9110 真实拾取：满命白捡、缺命加命、轰炸报命中数，飘字与函数一致", (T,$) => {
       T.startGame(); T.skipIntro(); T.stopSpawn();
+      const ft9110 = () => T.floatTextsNow().filter(x => !/^🎯\+\d/.test(x));   // —— 过滤任务连锁飘字(日期型干扰) ——
       T.setLives(5); const a = T.pickupStateNow(); T.pickupApplyNow('life'); const b = T.pickupStateNow();
-      const full = T.livesNow() === 5 && T.floatTextsNow().at(-1) === '生命已满 · 未增加' && T.floatTextsNow().at(-1) === T.pickupEffectTextNow('life', a, b);
+      const full = T.livesNow() === 5 && ft9110().at(-1) === '生命已满 · 未增加' && ft9110().at(-1) === T.pickupEffectTextNow('life', a, b);
       T.setLives(2); T.pickupApplyNow('life');
-      const gain = T.livesNow() === 3 && T.floatTextsNow().at(-1) === '生命 +1 · 现有 3';
+      const gain = T.livesNow() === 3 && ft9110().at(-1) === '生命 +1 · 现有 3';
       T.spawnEnemyAt(120, 120, 'normal'); T.spawnEnemyAt(240, 120, 'fast'); T.pickupApplyNow('bomb');
-      const bomb = T.floatTextsNow().at(-1) === '轰炸命中 2 个敌人';
+      const bomb = ft9110().at(-1) === '轰炸命中 2 个敌人';
       const texts = T.floatTextsNow(); T.quit();
       return (full && gain && bomb && T.floatTextsNow().length === 0) || JSON.stringify({ full, gain, bomb, texts });
     });
@@ -34037,6 +34038,41 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     for (let i = 0; i < 20 && dom.indexOf('时间大师') < 0; i++) { await Z(90); info = T.btMasterInfoNow(); dom = T.btMasterDomNow() || ''; }
     T.quit(); T.btCareerSetNow(0);
     return (info.acts === 30 && info.master === true && dom.indexOf('时间大师') >= 0) || JSON.stringify({ info, dom });
+  });
+
+  // U10037–U10039: 元素弹药基础
+  await senseCheck("U10037 火焰弹道具已注册", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('fireShot');
+    T.quit();
+    return ok === true || 'apply failed';
+  });
+  await senseCheck("U10038 火弹元素标记", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('fireShot');
+    T.firePlayerNow();
+    let tagged = false;
+    for (let i = 0; i < 20; i++) { await Z(60); const bb = T.liveBulletsNow().find(x => x.elem === 'fire' && x.owner && x.owner.isPlayer); if (bb) { tagged = true; break; } }
+    T.quit();
+    return tagged || 'no fire elem bullet';
+  });
+  await senseCheck("U10039 冰雷弹元素标记", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('iceShot');
+    T.firePlayerNow();
+    let ice = false;
+    for (let i = 0; i < 20; i++) { await Z(60); if (T.liveBulletsNow().find(x => x.elem === 'ice')) { ice = true; break; } }
+    T.quit();
+    if (!ice) return 'no ice elem bullet';
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('boltShot');
+    T.firePlayerNow();
+    let bolt = false;
+    for (let i = 0; i < 20; i++) { await Z(60); if (T.liveBulletsNow().find(x => x.elem === 'bolt')) { bolt = true; break; } }
+    T.quit();
+    return bolt || 'no bolt elem bullet';
   });
 
   chrome.kill(); killTree(chrome.pid);
