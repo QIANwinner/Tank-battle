@@ -34770,6 +34770,40 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return (!has0 && has1) || JSON.stringify({ has0, has1 });
   });
 
+  // U10094–U10096: 装备大师（波23终章）
+  await senseCheck("U10094 四效同辉达成大师", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('smoke'); T.applyPowerupNow('wallpierce'); T.applyPowerupNow('swift'); T.applyPowerupNow('reflect');
+    await Z(600);
+    const fxo = T.fxObjNow && T.fxObjNow();
+    const mastered = fxo && fxo.eqMaster === true;
+    T.quit();
+    return mastered || JSON.stringify({ eq: fxo && fxo.eqMaster });
+  });
+  await senseCheck("U10095 大师奖励时限+3", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('smoke');
+    const fxo = T.fxObjNow && T.fxObjNow();
+    if (!fxo) { T.quit(); return 'nofx'; }
+    T.applyPowerupNow('wallpierce'); T.applyPowerupNow('swift'); T.applyPowerupNow('reflect');
+    await Z(400);
+    const boosted = fxo.smoke > 8;
+    T.quit();
+    return boosted || JSON.stringify({ sm: fxo.smoke });
+  });
+  await senseCheck("U10096 三效不达成", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('smoke'); T.applyPowerupNow('wallpierce'); T.applyPowerupNow('swift');
+    await Z(600);
+    const fxo = T.fxObjNow && T.fxObjNow();
+    const notYet = fxo && !fxo.eqMaster;
+    T.quit();
+    return notYet || 'should not master';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
