@@ -34639,6 +34639,45 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return true;
   });
 
+  // U10082–U10084: 诱饵假人
+  await senseCheck("U10082 诱饵道具已注册", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('decoy');
+    T.quit();
+    return ok === true || 'apply failed';
+  });
+  await senseCheck("U10083 敌人转火诱饵", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow();
+    if (!p) { T.quit(); return 'nop'; }
+    p.x = 300; p.y = 300;
+    T.applyPowerupNow('decoy');
+    p.x = 500; p.y = 300;
+    T.spawnFoeNow(300, 100, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'nofoe'; }
+    e.freezeT = 0; e.enterT = 0; e.x = 300; e.y = 180;
+    await Z(700);
+    const facing = e.dir === 4;
+    T.quit();
+    return facing || JSON.stringify({ dir: e.dir });
+  });
+  await senseCheck("U10084 诱饵吸收敌弹", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow();
+    p.x = 300; p.y = 300;
+    T.applyPowerupNow('decoy');
+    p.x = 600; p.y = 300;
+    T.spawnEBulletAt(300, 260, 4);
+    let absorbed = false;
+    for (let i = 0; i < 30; i++) { await Z(70); if (!T.liveBulletsNow().some(x => x.owner && !x.owner.isPlayer && !x.dead)) { absorbed = true; break; } }
+    const l0 = T.livesNow();
+    T.quit();
+    return (absorbed && l0 > 0) || JSON.stringify({ absorbed });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;

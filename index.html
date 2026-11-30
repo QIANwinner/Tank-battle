@@ -1881,7 +1881,7 @@
       <button id="errReload">立即刷新</button>
     </div>
   </div>
-  <div id="mark">DESIGNED BY QIAN · V1.3.36</div>
+  <div id="mark">DESIGNED BY QIAN · V1.3.37</div>
 
   <div id="upgradeBox">
     <div class="upTitle">关卡完成 · 强化三选一</div>
@@ -2128,6 +2128,7 @@
     wallpierce: { color: '#cfd8dc', label: '穿墙弹' },   // —— v1.3.34 ——
     swift:  { color: '#ffff8d', label: '急速靴' },   // —— v1.3.35 ——
     reflect: { color: '#ea80fc', label: '反击盾' },   // —— v1.3.36 ——
+    decoy:  { color: '#ffcc80', label: '诱饵假人' },   // —— v1.3.37 ——
   };
   const POWERUP_LIST = Object.keys(POWERUP_DEF);
 
@@ -5017,7 +5018,9 @@
         e.dir = moveDir;
         if (!moveTank(e, k)) e.dir = pickFreeDir(e, 0.5);
       }
-      e.dir = dirFromVec(dx, dy);   // 始终面向玩家
+      const dcAim37 = (fx.decoys && fx.decoys.length) ? fx.decoys[0] : null;   // —— v1.3.37 诱饵嘲讽 ——
+      if (dcAim37 && Math.hypot(dcAim37.x - e.x, dcAim37.y - e.y) < 6 * TILE) e.dir = dirFromVec(dcAim37.x - e.x, dcAim37.y - e.y);
+      else e.dir = dirFromVec(dx, dy);   // 始终面向玩家
     } else if (baseAlive) {
       e.dir = dirFromVec(BASE.x * TILE - e.x, BASE.y * TILE - e.y);
     }
@@ -5489,6 +5492,13 @@
           }
         }
       } else {
+        if (fx.decoys) for (const dc37 of fx.decoys) {   // —— v1.3.37 诱饵吸弹 ——
+          if (cx >= dc37.x && cx <= dc37.x + TANK_SIZE && cy >= dc37.y && cy <= dc37.y + TANK_SIZE) {
+            b.dead = true; dc37.hp -= 1; spawnParticles(cx, cy, '#ffcc80', 6);
+            if (dc37.hp <= 0) dc37.t = 0;
+            return;
+          }
+        }
         // 敌方弹命中任一存活玩家（v0.2.7 双人：P1/P2 皆可被击中）
         for (const p of [player, player2]) {
           if (!p || p.dead || p.spawnInv > 0) continue;
@@ -6369,6 +6379,11 @@
       case 'wallpierce': fx.wallpierce = 10; break;   // —— v1.3.34 穿墙弹 10s ——
       case 'swift': fx.swift = 10; break;   // —— v1.3.35 急速靴 10s ——
       case 'reflect': fx.reflect = 6; break;   // —— v1.3.36 反击盾 6s ——
+      case 'decoy': {   // —— v1.3.37 诱饵假人 ——
+        if (!fx.decoys) fx.decoys = [];
+        if (player) { fx.decoys.push({ x: player.x, y: player.y, hp: 2, t: 6 }); spawnParticles(player.x + TANK_SIZE / 2, player.y + TANK_SIZE / 2, '#ffcc80', 10); }
+        break;
+      }
       case 'shock': {   // —— v1.3.32 震荡波冲击 ——
         if (player) {
           const pcx = player.x + TANK_SIZE / 2, pcy = player.y + TANK_SIZE / 2;
@@ -6988,6 +7003,7 @@
     if (fx.wallpierce > 0) fx.wallpierce -= dt;   // —— v1.3.34 穿墙时限 ——
     if (fx.swift > 0) fx.swift -= dt;   // —— v1.3.35 急速时限 ——
     if (fx.reflect > 0) fx.reflect -= dt;   // —— v1.3.36 反击时限 ——
+    if (fx.decoys) for (let i37 = fx.decoys.length - 1; i37 >= 0; i37--) { const d37 = fx.decoys[i37]; d37.t -= dt; if (d37.t <= 0) fx.decoys.splice(i37, 1); }   // —— v1.3.37 诱饵时限 ——
     if (fx.steamShot > 0) fx.steamShot -= dt;   // —— v1.3.29 融合弹时限 ——
     if (fx.plasmaShot > 0) fx.plasmaShot -= dt;
     if (fx.superShot > 0) fx.superShot -= dt;
@@ -29155,7 +29171,7 @@ function dangerClass(lives) { return lives <= 1 ? 'danger' : ''; }
     g.fillStyle = _gl; roundRect(g, W2 / 2 - 140, H2 - 126, 280, 10, 5); g.fill();
     g.fillStyle = '#0a0e1a'; g.font = '800 15px "Segoe UI", sans-serif';
     g.fillText('生涯评级 ' + _grade, W2 / 2, H2 - 100);
-    g.fillText('DESIGNED BY QIAN · V1.3.36', W2 / 2, H2 - 78);
+    g.fillText('DESIGNED BY QIAN · V1.3.37', W2 / 2, H2 - 78);
     const d = new Date(S.date || Date.now());
     const ds = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     g.fillStyle = 'rgba(90, 106, 138, 0.7)';
