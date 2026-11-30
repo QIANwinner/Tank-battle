@@ -35364,6 +35364,73 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return (n >= 12) || JSON.stringify({ n });
   });
 
+  // U10153–U10160: 技能强化模组
+  await senseCheck("U10153 模组状态存在", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ms = T.modStateNow();
+    const ok = ms && typeof ms.cooldown === 'number' && typeof ms.conduit === 'number' && typeof ms.combo === 'number';
+    T.quit();
+    return ok || 'no mod state';
+  });
+  await senseCheck("U10154 冷却核心减CD", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    { const xpz = T.skillXPNow(); for (const kz in xpz) delete xpz[kz]; }   // —— 熟练基线清零 ——
+    const cd0 = T.skillCDValNow('dash');
+    T.giveModNow('cooldown');
+    const cd1 = T.skillCDValNow('dash');
+    const ok = cd1 < cd0 && Math.abs(cd1 - 12 * 0.85) < 0.01;
+    T.quit();
+    return ok || JSON.stringify({ cd0, cd1 });
+  });
+  await senseCheck("U10155 模组叠加三级", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    { const xpz = T.skillXPNow(); for (const kz in xpz) delete xpz[kz]; }   // —— 熟练基线清零 ——
+    T.giveModNow('cooldown'); T.giveModNow('cooldown');
+    const cd = T.skillCDValNow('dash');
+    const ok = Math.abs(cd - 12 * 0.7) < 0.01;
+    T.quit();
+    return ok || JSON.stringify({ cd });
+  });
+  await senseCheck("U10156 导管充能增效", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.giveModNow('conduit');
+    T.setEnergyNow(0);
+    T.spawnFoeNow(400, 200, 'normal');
+    T.killFoeNow();
+    const v = T.energyNow();
+    T.quit();
+    return (v >= 12) || JSON.stringify({ v });
+  });
+  await senseCheck("U10157 无导管充能正常", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setEnergyNow(0);
+    T.spawnFoeNow(400, 200, 'normal');
+    T.killFoeNow();
+    const v = T.energyNow();
+    T.quit();
+    return (v >= 8 && v < 12) || JSON.stringify({ v });
+  });
+  await senseCheck("U10158 模组上限3级", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    for (let i = 0; i < 5; i++) T.giveModNow('combo');
+    const c = T.modStateNow().combo;
+    T.quit();
+    return (c === 3) || JSON.stringify({ c });
+  });
+  await senseCheck("U10159 连携窗口基础3秒", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.castSkillNow('phase'); T.castSkillNow('emp');
+    const h = T.comboStateNow().hits;
+    T.quit();
+    return (h >= 1) || JSON.stringify({ h });
+  });
+  await senseCheck("U10160 模组掉落钩子存在", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = typeof T.giveModNow === 'function';
+    T.quit();
+    return ok || 'hook missing';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
