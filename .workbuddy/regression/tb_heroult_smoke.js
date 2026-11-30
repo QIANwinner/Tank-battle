@@ -34496,6 +34496,39 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return froze || JSON.stringify({ fz: e.freezeT });
   });
 
+  // U10070–U10072: 烟雾屏障
+  await senseCheck("U10070 烟雾道具已注册", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('smoke');
+    T.quit();
+    return ok === true || 'apply failed';
+  });
+  await senseCheck("U10071 烟雾中敌开火迟滞", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(400, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'nofoe'; }
+    e.enterT = 0; e.shootTimer = 1;
+    T.applyPowerupNow('smoke');
+    for (let i = 0; i < 30; i++) { await Z(100); if ((e.shootTimer || 0) > 60) break; }
+    const slow = (e.shootTimer || 0) > 60;
+    T.quit();
+    return slow || JSON.stringify({ st: e.shootTimer });
+  });
+  await senseCheck("U10072 无烟雾装填正常", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(400, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'nofoe'; }
+    e.enterT = 0; e.shootTimer = 1;
+    for (let i = 0; i < 30; i++) { await Z(100); if ((e.shootTimer || 0) > 30) break; }
+    const st = e.shootTimer || 0;
+    T.quit();
+    return (st > 30 && st <= 134) || JSON.stringify({ st });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
