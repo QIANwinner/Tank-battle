@@ -34659,7 +34659,7 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     T.spawnFoeNow(300, 100, 'normal');
     const e = T.r18enNow().filter(x => !x.dead).pop();
     if (!e) { T.quit(); return 'nofoe'; }
-    e.freezeT = 0; e.enterT = 0; e.x = 300; e.y = 180;
+    e.freezeT = 0; e.enterT = 0; e.x = 300; e.y = 180; e.shootTimer = 1e9;   // —— 禁开火防诱饵被击落的几何竞态 ——
     await Z(700);
     const facing = e.dir === 4;
     T.quit();
@@ -34887,6 +34887,87 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     const sel = T.skillStateNow().sel === 'stasis';
     T.quit();
     return sel || 'sel failed';
+  });
+
+  // U10105–U10112: 技能成长体系
+  await senseCheck("U10105 维修磁吸已注册", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const st = T.skillStateNow();
+    const ok = typeof st.cds.repair === 'number' && typeof st.cds.magnet === 'number';
+    T.quit();
+    return ok || 'not registered';
+  });
+  await senseCheck("U10106 维修加命", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.stopSpawn(); T.clearMap();
+    T.setLives(2);
+    T.castSkillNow('repair');
+    const ok = T.livesNow() === 3;
+    T.quit();
+    return ok || JSON.stringify({ l: T.livesNow() });
+  });
+  await senseCheck("U10107 磁吸道具靠拢", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow();
+    p.x = 300; p.y = 300;
+    T.powerupSpawn(480, 300, 'shield');
+    const pu = T.powerupsNow().find(x => !x.dead);
+    if (!pu) { T.quit(); return 'nopu'; }
+    const d0 = Math.hypot(pu.x - 300, pu.y - 300);
+    T.castSkillNow('magnet');
+    await Z(900);
+    const d1 = Math.hypot(pu.x - p.x, pu.y - p.y);
+    T.quit();
+    return (d1 < d0 - 20) || JSON.stringify({ d0, d1 });
+  });
+  await senseCheck("U10108 施法计入熟练", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const x0 = (T.skillXPNow().dash || 0);
+    T.castSkillNow('dash');
+    const x1 = (T.skillXPNow().dash || 0);
+    T.quit();
+    return (x1 === x0 + 1) || JSON.stringify({ x0, x1 });
+  });
+  await senseCheck("U10109 Lv2冷却减免", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const xp = T.skillXPNow();
+    xp.dash = 10;
+    const cd = T.skillCDValNow('dash');
+    const ok = Math.abs(cd - 12 * 0.8) < 0.01;
+    delete xp.dash;
+    T.quit();
+    return ok || JSON.stringify({ cd });
+  });
+  await senseCheck("U10110 Lv3效果增幅", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const xp = T.skillXPNow();
+    xp.magnet = 20;
+    T.castSkillNow('magnet');
+    const mt = T.skillStateNow().magnetT;
+    const ok = mt > 6;
+    delete xp.magnet;
+    T.quit();
+    return ok || JSON.stringify({ mt });
+  });
+  await senseCheck("U10111 熟练持久化存储", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.castSkillNow('dash');
+    const saved = (localStorage.getItem('tank-battle-skillxp') || '').indexOf('dash') >= 0;
+    T.quit();
+    return saved || 'not persisted';
+  });
+  await senseCheck("U10112 等级阈值正确", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.stopSpawn(); T.clearMap();
+    const xp = T.skillXPNow();
+    xp.stasis = 9;
+    const l1 = T.skillLvNow('stasis');
+    xp.stasis = 10;
+    const l2 = T.skillLvNow('stasis');
+    xp.stasis = 20;
+    const l3 = T.skillLvNow('stasis');
+    delete xp.stasis;
+    T.quit();
+    return (l1 === 1 && l2 === 2 && l3 === 3) || JSON.stringify({ l1, l2, l3 });
   });
 
   chrome.kill(); killTree(chrome.pid);
