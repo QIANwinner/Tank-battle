@@ -35127,6 +35127,84 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'hooks missing';
   });
 
+  // U10129–U10136: 技能连携系统
+  await senseCheck("U10129 连携状态存在", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const cs = T.comboStateNow();
+    const ok = cs && typeof cs.hits === 'number';
+    T.quit();
+    return ok || 'no combo state';
+  });
+  await senseCheck("U10130 相位EMP连携加时", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.stopSpawn(); T.clearMap();
+    T.castSkillNow('phase');
+    const t0 = T.skillStateNow().phaseT;
+    T.castSkillNow('emp');
+    const t1 = T.skillStateNow().phaseT;
+    const ok = t1 >= t0 + 1.4;
+    T.quit();
+    return ok || JSON.stringify({ t0, t1 });
+  });
+  await senseCheck("U10131 连携计数递增", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const h0 = T.comboStateNow().hits;
+    T.castSkillNow('phase'); T.castSkillNow('emp');
+    const h1 = T.comboStateNow().hits;
+    T.quit();
+    return (h1 === h0 + 1) || JSON.stringify({ h0, h1 });
+  });
+  await senseCheck("U10132 同技复放不连携", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.stopSpawn(); T.clearMap();
+    T.skillStateNow().cds.dash = 0;
+    T.castSkillNow('dash');
+    T.skillStateNow().cds.dash = 0;
+    T.castSkillNow('dash');
+    const h = T.comboStateNow().hits;
+    T.quit();
+    return (h === 0) || JSON.stringify({ h });
+  });
+  await senseCheck("U10133 磁吸维修连携加时", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.stopSpawn(); T.clearMap();
+    T.setLives(2);
+    T.castSkillNow('magnet');
+    const t0 = T.skillStateNow().magnetT;
+    T.castSkillNow('repair');
+    const t1 = T.skillStateNow().magnetT;
+    T.quit();
+    return (t1 >= t0 + 2.9) || JSON.stringify({ t0, t1 });
+  });
+  await senseCheck("U10134 弹幕冲刺连携加速", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.castSkillNow('barrage');
+    const b0 = T.liveBulletsNow().filter(x => x.owner && x.owner.isPlayer && !x.dead)[0];
+    const s0 = b0 ? b0.speed : 0;
+    T.castSkillNow('dash');
+    const b1 = T.liveBulletsNow().filter(x => x.owner && x.owner.isPlayer && !x.dead)[0];
+    const s1 = b1 ? b1.speed : 0;
+    T.quit();
+    return (s1 > s0 * 1.4) || JSON.stringify({ s0, s1 });
+  });
+  await senseCheck("U10135 单技不触发连携", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.castSkillNow('dash');
+    const h = T.comboStateNow().hits;
+    T.quit();
+    return (h === 0) || JSON.stringify({ h });
+  });
+  await senseCheck("U10136 静域空袭连携定点", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(400, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'nofoe'; }
+    e.freezeT = 1e9; e.enterT = 0; e.x = 400; e.y = 200;
+    T.castSkillNow('stasis');
+    T.castSkillNow('airstrike');
+    const airs = T.skillStateNow().air;
+    const near = airs.some(a => Math.hypot(a.x - 412, a.y - 212) < 40);
+    T.quit();
+    return near || JSON.stringify({ n: airs.length });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;

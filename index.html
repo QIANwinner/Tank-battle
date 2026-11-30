@@ -1881,7 +1881,7 @@
       <button id="errReload">立即刷新</button>
     </div>
   </div>
-  <div id="mark">DESIGNED BY QIAN · V1.3.45</div>
+  <div id="mark">DESIGNED BY QIAN · V1.3.46</div>
 
   <div id="upgradeBox">
     <div class="upTitle">关卡完成 · 强化三选一</div>
@@ -3037,6 +3037,27 @@
     if (runeState.ice > 0 && id === 'emp') { for (const ie45 of enemies) if (!ie45.dead) ie45.freezeT = (ie45.freezeT || 0) + 120; }
     if (runeState.bolt > 0 && id === 'barrage') { for (const be45 of enemies) if (!be45.dead && Math.hypot(be45.x - player.x, be45.y - player.y) < 5 * TILE) be45.elecT = (be45.elecT || 0) + 30; }
   }
+  // —— v1.3.46 技能连携系统 ——
+  const comboState = { lastId: null, lastT: -99, hits: 0 };
+  function castComboFx(id) {
+    const nowT = animTime / 60;
+    const prev = comboState.lastId;
+    comboState.lastId = id; comboState.lastT = nowT;
+    if (!prev || prev === id) return;
+    const pair = [prev, id].sort().join('+');
+    let txt = null;
+    if (pair === 'barrage+dash') { for (const cb46 of bullets) if (cb46.owner && cb46.owner.isPlayer && !cb46.dead) cb46.speed *= 1.5; txt = '🎆💨 移动弹幕'; }
+    else if (pair === 'airstrike+stasis') { for (const ca46 of skillState.air) { const ne = enemies.filter(x => !x.dead); if (ne.length) { const te = ne[Math.floor(rng() * ne.length)]; ca46.x = te.x + te.size / 2; ca46.y = te.y + te.size / 2; } } txt = '❄✈️ 定点轰炸'; }
+    else if (pair === 'emp+phase') { skillState.phaseT += 1.5; txt = '👻⚡ 安全突击'; }
+    else if (pair === 'magnet+repair') { skillState.magnetT += 3; txt = '🧲🔧 后勤补给'; }
+    else if (pair === 'dash+emp') { for (const ce46 of enemies) if (!ce46.dead && (ce46.freezeT || 0) > 0) ce46.freezeT += 60; txt = '💨⚡ 雷霆冲锋'; }
+    else if (pair === 'barrage+stasis') { for (const cp46 of bullets) if (cp46.owner && cp46.owner.isPlayer && !cp46.dead) cp46.pen = (cp46.pen || 0) + 1; txt = '❄🎆 凝滞穿甲'; }
+    if (txt) {
+      comboState.hits++;
+      addText(player.x + TANK_SIZE / 2, player.y - 26, txt, '#f48fb1');
+      showToast('✨ 连携奥义：' + txt);
+    }
+  }
   function castSkill(id) {
     if (!running || gameOver || !player || player.dead) return false;
     if (!SKILL_DEF[id] || skillState.cds[id] > 0) return false;
@@ -3072,6 +3093,7 @@
     skillState.cds[id] = skillCDNow(id);
     skillXPBump(id);   // —— v1.3.43 熟练计数 ——
     castRuneFx(id);   // —— v1.3.45 符文附魔 ——
+    castComboFx(id);   // —— v1.3.46 连携检测 ——
     addText(player.x + TANK_SIZE / 2, player.y - 14, SKILL_DEF[id].icon + ' ' + SKILL_DEF[id].name, '#80d8ff');
     return true;
   }
@@ -5030,6 +5052,8 @@
     if (tgt === 'player' && playerInBush()) { /* —— v1.2.120 草丛隐身：放弃索敌 —— */ }
     else if (tgt === 'player') { const tp = nearestPlayerTo(e.x, e.y); if (tp) e.dir = dirFromVec(tp.x - e.x, tp.y - e.y); }
     else if (tgt === 'base' && baseAlive) e.dir = dirFromVec(BASE.x * TILE - e.x, BASE.y * TILE - e.y);
+    const dcAim37n = (fx.decoys && fx.decoys.length) ? fx.decoys[0] : null;   // —— v1.3.46 修复:诱饵嘲讽铺到通用追击路径(原仅狙击兵,normal敌靠base南向巧合骗过U10083) ——
+    if (dcAim37n && Math.hypot(dcAim37n.x - e.x, dcAim37n.y - e.y) < 6 * TILE) e.dir = dirFromVec(dcAim37n.x - e.x, dcAim37n.y - e.y);
 
     if (e.chaosT > 0) e.chaosT = Math.max(0, e.chaosT - k);   // —— v1.2.200 混乱衰减 ——
     if (e.rageT > 0) e.rageT = Math.max(0, e.rageT - k);   // —— v1.2.195 狂暴衰减 ——
@@ -29321,7 +29345,7 @@ function dangerClass(lives) { return lives <= 1 ? 'danger' : ''; }
     g.fillStyle = _gl; roundRect(g, W2 / 2 - 140, H2 - 126, 280, 10, 5); g.fill();
     g.fillStyle = '#0a0e1a'; g.font = '800 15px "Segoe UI", sans-serif';
     g.fillText('生涯评级 ' + _grade, W2 / 2, H2 - 100);
-    g.fillText('DESIGNED BY QIAN · V1.3.45', W2 / 2, H2 - 78);
+    g.fillText('DESIGNED BY QIAN · V1.3.46', W2 / 2, H2 - 78);
     const d = new Date(S.date || Date.now());
     const ds = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     g.fillStyle = 'rgba(90, 106, 138, 0.7)';
@@ -32090,6 +32114,7 @@ function dangerClass(lives) { return lives <= 1 ? 'danger' : ''; }
       castSkillNow: (id) => castSkill(id), skillStateNow: () => skillState, selSkillNow: (id) => { if (SKILL_DEF[id]) skillState.sel = id; },   // —— v1.3.42 技能钩子 ——
       skillXPNow: () => skillXP, skillLvNow: (id) => skillLv(id), skillCDValNow: (id) => skillCDNow(id), powerupsNow: () => powerups,   // —— v1.3.43 成长钩子 ——
       runeStateNow: () => runeState, giveRuneNow: (k) => { runeState[k] = (runeState[k] || 0) + 1; },   // —— v1.3.45 符文钩子 ——
+      comboStateNow: () => comboState,   // —— v1.3.46 连携钩子 ——
       fxObjNow: () => fx,   // —— v1.3.32 装备波测试钩子 ——
       killFoeNow: () => { const e = enemies.filter(x => !x.dead).pop(); if (!e) return false; e.dead = true; onEnemyKilled(e); return true; },
       baseWallsNow: () => { let n = 0; for (const [dy, dx] of BASE_LEVELS[baseLevel].walls) { const gx = BASE.x + dx, gy = BASE.y + dy; if (inside(gx, gy) && map[gy] && map[gy][gx] === TILE_BRICK) n++; } return n; },
