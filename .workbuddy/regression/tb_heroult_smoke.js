@@ -35042,6 +35042,91 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return (t0 > 0 && t1 < t0) || JSON.stringify({ t0, t1 });
   });
 
+  // U10121–U10128: 技能符文系统
+  await senseCheck("U10121 符文状态存在", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const rs = T.runeStateNow();
+    const ok = rs && typeof rs.fire === 'number' && typeof rs.ice === 'number' && typeof rs.bolt === 'number';
+    T.quit();
+    return ok || 'no rune state';
+  });
+  await senseCheck("U10122 火符文冲刺点燃近敌", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.giveRuneNow('fire');
+    const p = T.playerRefNow();
+    p.x = 300; p.y = 300; p.dir = 2;
+    T.spawnFoeNow(330, 300, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'nofoe'; }
+    e.freezeT = 1e9; e.enterT = 0; e.burnT = 0;
+    T.castSkillNow('dash');
+    const burning = (e.burnT || 0) >= 150;
+    T.quit();
+    return burning || JSON.stringify({ bt: e.burnT });
+  });
+  await senseCheck("U10123 无符文冲刺不点燃", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow();
+    p.x = 300; p.y = 300; p.dir = 2;
+    T.spawnFoeNow(330, 300, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'nofoe'; }
+    e.freezeT = 1e9; e.enterT = 0; e.burnT = 0;
+    T.castSkillNow('dash');
+    const clean = !(e.burnT > 0);
+    T.quit();
+    return clean || JSON.stringify({ bt: e.burnT });
+  });
+  await senseCheck("U10124 冰符文延长静域", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.giveRuneNow('ice');
+    T.castSkillNow('stasis');
+    const st = T.skillStateNow().stasisT;
+    const ok = st >= 3.5;
+    T.quit();
+    return ok || JSON.stringify({ st });
+  });
+  await senseCheck("U10125 冰符文EMP麻痹加倍", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.giveRuneNow('ice');
+    T.spawnFoeNow(400, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'nofoe'; }
+    e.freezeT = 0; e.enterT = 0;
+    T.castSkillNow('emp');
+    const froze = (e.freezeT || 0) >= 200;
+    T.quit();
+    return froze || JSON.stringify({ fz: e.freezeT });
+  });
+  await senseCheck("U10126 雷符文弹幕感电", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.giveRuneNow('bolt');
+    const p = T.playerRefNow();
+    p.x = 300; p.y = 300;
+    T.spawnFoeNow(340, 300, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'nofoe'; }
+    e.freezeT = 1e9; e.enterT = 0; e.elecT = 0;
+    T.castSkillNow('barrage');
+    const zapped = (e.elecT || 0) >= 25;
+    T.quit();
+    return zapped || JSON.stringify({ et: e.elecT });
+  });
+  await senseCheck("U10127 符文计数累加", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const r0 = T.runeStateNow().fire;
+    T.giveRuneNow('fire'); T.giveRuneNow('fire');
+    const r1 = T.runeStateNow().fire;
+    T.quit();
+    return (r1 === r0 + 2) || JSON.stringify({ r0, r1 });
+  });
+  await senseCheck("U10128 词缀敌掉落钩子存在", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = typeof T.runeStateNow === 'function' && typeof T.giveRuneNow === 'function';
+    T.quit();
+    return ok || 'hooks missing';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
