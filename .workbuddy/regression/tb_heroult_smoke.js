@@ -35504,6 +35504,85 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'hook missing';
   });
 
+  // U10169–U10176: 终章觉醒（50轮收官）
+  await senseCheck("U10169 天启注册在表", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const st = T.skillStateNow();
+    const ok = typeof st.cds.apocalypse === 'number';
+    T.quit();
+    return ok || 'not registered';
+  });
+  await senseCheck("U10170 未百炼不可施放", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const xp = T.skillXPNow();
+    for (const k in xp) delete xp[k];
+    const r = T.castSkillNow('apocalypse');
+    T.quit();
+    return (r === false) || 'should be locked';
+  });
+  await senseCheck("U10171 百炼解锁判定", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const xp = T.skillXPNow();
+    for (const k in xp) delete xp[k];
+    xp.dash = 100;
+    const u = T.apocUnlockedNow();
+    for (const k in xp) delete xp[k];
+    T.quit();
+    return (u === true) || 'not unlocked';
+  });
+  await senseCheck("U10172 天启全屏伤敌", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const xp = T.skillXPNow();
+    for (const k in xp) delete xp[k];
+    xp.dash = 100;
+    T.spawnFoeNow(400, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'nofoe'; }
+    e.freezeT = 1e9; e.hp = 3; e.maxHp = 3; e.enterT = 0;
+    T.castSkillNow('apocalypse');
+    const hurt = e.hp <= 1;
+    T.quit();
+    return hurt || JSON.stringify({ hp: e.hp });
+  });
+  await senseCheck("U10173 天启清屏敌弹", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const xp = T.skillXPNow();
+    for (const k in xp) delete xp[k];
+    xp.dash = 100;
+    T.spawnEBulletAt(300, 200, 4);
+    T.castSkillNow('apocalypse');
+    const left = T.liveBulletsNow().filter(x => x.owner && !x.owner.isPlayer && !x.dead).length;
+    T.quit();
+    return (left === 0) || JSON.stringify({ left });
+  });
+  await senseCheck("U10174 天启一局一次", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const xp = T.skillXPNow();
+    for (const k in xp) delete xp[k];
+    xp.dash = 100;
+    T.castSkillNow('apocalypse');
+    T.skillStateNow().cds.apocalypse = 0;
+    const again = T.castSkillNow('apocalypse');
+    T.quit();
+    return (again === false) || 'should be once per game';
+  });
+  await senseCheck("U10175 99次不解锁", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const xp = T.skillXPNow();
+    for (const k in xp) delete xp[k];
+    xp.dash = 99;
+    const u = T.apocUnlockedNow();
+    for (const k in xp) delete xp[k];
+    T.quit();
+    return (u === false) || 'should not unlock';
+  });
+  await senseCheck("U10176 觉醒钩子齐备", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = typeof T.apocUnlockedNow === 'function';
+    T.quit();
+    return ok || 'hook missing';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;

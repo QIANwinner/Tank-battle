@@ -1881,7 +1881,7 @@
       <button id="errReload">立即刷新</button>
     </div>
   </div>
-  <div id="mark">DESIGNED BY QIAN · V1.3.50</div>
+  <div id="mark">DESIGNED BY QIAN · V1.3.51</div>
 
   <div id="upgradeBox">
     <div class="upTitle">关卡完成 · 强化三选一</div>
@@ -3001,7 +3001,14 @@
     barrage:   { name: '复仇弹幕', icon: '🎆', cd: 20, desc: '8向齐射' },
     phase:     { name: '相位转移', icon: '👻', cd: 35, desc: '3秒无敌·移速激增' },
     emp:       { name: 'EMP',   icon: '⚡', cd: 30, desc: '清屏敌弹·麻痹2秒' },
+    apocalypse: { name: '天启',   icon: '🌩', cd: 999, desc: '全屏审判·一局一次' },
   };
+  // —— v1.3.51 觉醒解锁 ——
+  function apocUnlocked() {
+    let tot51 = 0;
+    for (const sk in skillXP) tot51 += skillXP[sk] || 0;
+    return tot51 >= 100;
+  }
   // —— v1.3.43 技能熟练度(持久化) ——
   const LS_SKILLXP = 'tank-battle-skillxp';
   let skillXP = {};
@@ -3034,7 +3041,7 @@
     if (u === 10) showToast('⬆ ' + SKILL_DEF[id].name + ' Lv2：冷却 -20%');
     if (u === 20) showToast('⬆ ' + SKILL_DEF[id].name + ' Lv3：效果 +30%');
   }
-  const skillState = { sel: 'dash', selE: 'emp', cds: { dash: 0, airstrike: 0, stasis: 0, repair: 0, magnet: 0, barrage: 0, phase: 0, emp: 0 }, air: [], stasisT: 0, magnetT: 0, phaseT: 0 };
+  const skillState = { sel: 'dash', selE: 'emp', cds: { dash: 0, airstrike: 0, stasis: 0, repair: 0, magnet: 0, barrage: 0, phase: 0, emp: 0, apocalypse: 0 }, air: [], stasisT: 0, magnetT: 0, phaseT: 0, apocUsed: false };
   // —— v1.3.45 技能符文系统 ——
   const runeState = { fire: 0, ice: 0, bolt: 0 };   // 各系符文持有数
   function runeDropMaybe(e) {
@@ -3089,6 +3096,7 @@
   function castSkill(id) {
     if (!running || gameOver || !player || player.dead) return false;
     if (!SKILL_DEF[id] || skillState.cds[id] > 0) return false;
+    if (id === 'apocalypse' && (!apocUnlocked() || skillState.apocUsed)) return false;   // —— v1.3.51 觉醒门槛 ——
     const empowered48 = energyState.v >= 100;   // —— v1.3.48 觉醒判定 ——
     if (id === 'dash') {
       const nx = clamp(player.x + DX[player.dir] * 3 * TILE, 0, W - TANK_SIZE), ny = clamp(player.y + DY[player.dir] * 3 * TILE, 0, H - TANK_SIZE);
@@ -3117,6 +3125,18 @@
     } else if (id === 'phase') {
       player.spawnInv = Math.max(player.spawnInv || 0, 180 * skillPowMul(id));
       skillState.phaseT = 3 * skillPowMul(id);
+    } else if (id === 'apocalypse') {
+      skillState.apocUsed = true;
+      shake = Math.max(shake, 12);
+      for (const ap51 of enemies) {
+        if (ap51.dead) continue;
+        ap51.hp -= 2; ap51.hitFlash = 6;
+        spawnParticles(ap51.x + ap51.size / 2, ap51.y + ap51.size / 2, '#fff9c4', 10);
+        if (ap51.hp <= 0) { ap51.dead = true; onEnemyKilled(ap51); }
+      }
+      for (const ab51 of bullets) if (ab51.owner && !ab51.owner.isPlayer && !ab51.dead) ab51.dead = true;
+      baseHp = Math.min(2, baseHp + 1);
+      showToast('🌩 天启审判！');
     } else if (id === 'emp') {
       for (const eb44 of bullets) if (eb44.owner && !eb44.owner.isPlayer && !eb44.dead) { eb44.dead = true; spawnParticles(eb44.x, eb44.y, '#fff176', 3); }
       for (const se44 of enemies) if (!se44.dead) se44.freezeT = Math.max(se44.freezeT || 0, 120 * skillPowMul(id));
@@ -29405,7 +29425,7 @@ function dangerClass(lives) { return lives <= 1 ? 'danger' : ''; }
     g.fillStyle = _gl; roundRect(g, W2 / 2 - 140, H2 - 126, 280, 10, 5); g.fill();
     g.fillStyle = '#0a0e1a'; g.font = '800 15px "Segoe UI", sans-serif';
     g.fillText('生涯评级 ' + _grade, W2 / 2, H2 - 100);
-    g.fillText('DESIGNED BY QIAN · V1.3.50', W2 / 2, H2 - 78);
+    g.fillText('DESIGNED BY QIAN · V1.3.51', W2 / 2, H2 - 78);
     const d = new Date(S.date || Date.now());
     const ds = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     g.fillStyle = 'rgba(90, 106, 138, 0.7)';
@@ -29706,7 +29726,7 @@ function dangerClass(lives) { return lives <= 1 ? 'danger' : ''; }
     if ((e.key === 'q' || e.key === 'Q') && running && !gameOver && !panelOpen()) { castSkill(skillState.sel); }   // —— v1.3.42 Q键施技 ——
     if ((e.key === 'e' || e.key === 'E') && running && !gameOver && !panelOpen()) { castSkill(skillState.selE); }   // —— v1.3.44 E键第二槽 ——
     if (running && !gameOver && !panelOpen() && (e.key === '1' || e.key === '2' || e.key === '3')) {   // —— v1.3.42 数字键切技 ——
-      const pick42 = ['dash', 'airstrike', 'stasis', 'repair', 'magnet', 'barrage', 'phase', 'emp'][Number(e.key) - 1];
+      const pick42 = e.key === '9' ? 'apocalypse' : ['dash', 'airstrike', 'stasis', 'repair', 'magnet', 'barrage', 'phase', 'emp'][Number(e.key) - 1];   // —— v1.3.51 天启9键 ——
       if (pick42 && SKILL_DEF[pick42]) {
         if (e.shiftKey) { skillState.selE = pick42; showToast('E槽 ' + SKILL_DEF[pick42].icon + ' ' + SKILL_DEF[pick42].name); }   // —— v1.3.44 Shift+数字配E槽 ——
         else { skillState.sel = pick42; showToast(SKILL_DEF[pick42].icon + ' ' + SKILL_DEF[pick42].name); }
@@ -32178,6 +32198,7 @@ function dangerClass(lives) { return lives <= 1 ? 'danger' : ''; }
       energyNow: () => energyState.v, setEnergyNow: (v) => { energyState.v = v; },   // —— v1.3.48 能量钩子 ——
       modStateNow: () => modState, giveModNow: (k) => { modState[k] = Math.min(3, (modState[k] || 0) + 1); },   // —— v1.3.49 模组钩子 ——
       skillMasteredNow: () => skillMastered(),   // —— v1.3.50 大师钩子 ——
+      apocUnlockedNow: () => apocUnlocked(),   // —— v1.3.51 觉醒钩子 ——
       fxObjNow: () => fx,   // —— v1.3.32 装备波测试钩子 ——
       killFoeNow: () => { const e = enemies.filter(x => !x.dead).pop(); if (!e) return false; e.dead = true; onEnemyKilled(e); return true; },
       baseWallsNow: () => { let n = 0; for (const [dy, dx] of BASE_LEVELS[baseLevel].walls) { const gx = BASE.x + dx, gy = BASE.y + dy; if (inside(gx, gy) && map[gy] && map[gy][gx] === TILE_BRICK) n++; } return n; },
