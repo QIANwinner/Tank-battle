@@ -34461,6 +34461,41 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return keys.every(k => typeof m[k] === 'boolean') || JSON.stringify({ m: Object.keys(m) });
   });
 
+  // U10067–U10069: 震荡波
+  await senseCheck("U10067 震荡波道具已注册", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('shock');
+    T.quit();
+    return ok === true || 'apply failed';
+  });
+  await senseCheck("U10068 震荡波击退近敌", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(400, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'nofoe'; }
+    e.freezeT = 0; e.enterT = 0; e.x = 400; e.y = 200;
+    const p = T.playerRefNow();
+    p.x = 400; p.y = 240;
+    const d0 = Math.hypot(e.x - p.x, e.y - p.y);
+    T.applyPowerupNow('shock');
+    const d1 = Math.hypot(e.x - p.x, e.y - p.y);
+    const pushed = d1 > d0 + 20;
+    T.quit();
+    return pushed || JSON.stringify({ d0, d1 });
+  });
+  await senseCheck("U10069 震荡波麻痹敌人", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(400, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 0; e.enterT = 0; e.x = 400; e.y = 200;
+    const p = T.playerRefNow();
+    p.x = 400; p.y = 240;
+    T.applyPowerupNow('shock');
+    const froze = (e.freezeT || 0) > 0;
+    T.quit();
+    return froze || JSON.stringify({ fz: e.freezeT });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
