@@ -1881,7 +1881,7 @@
       <button id="errReload">立即刷新</button>
     </div>
   </div>
-  <div id="mark">DESIGNED BY QIAN · V1.3.41</div>
+  <div id="mark">DESIGNED BY QIAN · V1.3.51</div>
 
   <div id="upgradeBox">
     <div class="upTitle">关卡完成 · 强化三选一</div>
@@ -2991,6 +2991,184 @@
   let critCount = 0, critForce = false, playerArmor = 0, chargeT = 0, chargeFired = 0;   // —— v1.2.112~121 波10状态 ——
   let poisonClouds = [], chillT = 0, poisonT = 0, nightLevel = false, hordeT = 0, affixForce = null;   // —— v1.2.122~131 波11状态 ——
   let jamT = 0, foeMines = [], venomTrail = [];   // —— v1.2.162~171 波15状态 ——
+  // —— v1.3.42 主动技能系统 ——
+  const SKILL_DEF = {
+    dash:      { name: '冲刺',   icon: '💨', cd: 12, desc: '突进3格·短暂无敌' },
+    airstrike: { name: '空袭',   icon: '✈️', cd: 30, desc: '随机5点轰炸' },
+    stasis:    { name: '时空静域', icon: '❄', cd: 40, desc: '全敌冻结3秒' },
+    repair:    { name: '应急维修', icon: '🔧', cd: 60, desc: '回复1命或基地+2HP' },
+    magnet:    { name: '磁吸立场', icon: '🧲', cd: 25, desc: '道具吸向玩家5秒' },
+    barrage:   { name: '复仇弹幕', icon: '🎆', cd: 20, desc: '8向齐射' },
+    phase:     { name: '相位转移', icon: '👻', cd: 35, desc: '3秒无敌·移速激增' },
+    emp:       { name: 'EMP',   icon: '⚡', cd: 30, desc: '清屏敌弹·麻痹2秒' },
+    apocalypse: { name: '天启',   icon: '🌩', cd: 999, desc: '全屏审判·一局一次' },
+  };
+  // —— v1.3.51 觉醒解锁 ——
+  function apocUnlocked() {
+    let tot51 = 0;
+    for (const sk in skillXP) tot51 += skillXP[sk] || 0;
+    return tot51 >= 100;
+  }
+  // —— v1.3.43 技能熟练度(持久化) ——
+  const LS_SKILLXP = 'tank-battle-skillxp';
+  let skillXP = {};
+  try { skillXP = JSON.parse(localStorage.getItem(LS_SKILLXP) || '{}') || {}; } catch (e) { skillXP = {}; }
+  function skillLv(id) { const u = (skillXP[id] || 0); return u >= 20 ? 3 : u >= 10 ? 2 : 1; }
+  // —— v1.3.49 技能模组系统 ——
+  const modState = { cooldown: 0, conduit: 0, combo: 0 };
+  function modDropMaybe(e) {
+    if (!e || e.isBoss || !e.affix) return;
+    if (rng() < 0.08) {
+      const kinds49 = ['cooldown', 'conduit', 'combo'];
+      const mk = kinds49[Math.floor(rng() * 3)];
+      if (modState[mk] < 3) {
+        modState[mk]++;
+        addText(e.x + e.size / 2, e.y - 24, '🔌 ' + mk + '模组 Lv' + modState[mk], '#80cbc4');
+        showToast('🔌 拾取模组：' + mk + ' Lv' + modState[mk]);
+      }
+    }
+  }
+  // —— v1.3.50 技能大师 ——
+  function skillMastered() {
+    return ['dash', 'airstrike', 'stasis', 'repair', 'magnet', 'barrage', 'phase', 'emp'].every(sk => (skillXP[sk] || 0) >= 20);
+  }
+  function skillCDNow(id) { const lv = skillLv(id); return SKILL_DEF[id].cd * (lv >= 2 ? 0.8 : 1) * (1 - 0.15 * modState.cooldown) * (skillMastered() ? 0.95 : 1); }
+  function skillPowMul(id) { return skillLv(id) >= 3 ? 1.3 : 1; }
+  function skillXPBump(id) {
+    skillXP[id] = (skillXP[id] || 0) + 1;
+    try { localStorage.setItem(LS_SKILLXP, JSON.stringify(skillXP)); } catch (e) { /* 忽略 */ }
+    const u = skillXP[id];
+    if (u === 10) showToast('⬆ ' + SKILL_DEF[id].name + ' Lv2：冷却 -20%');
+    if (u === 20) showToast('⬆ ' + SKILL_DEF[id].name + ' Lv3：效果 +30%');
+  }
+  const skillState = { sel: 'dash', selE: 'emp', cds: { dash: 0, airstrike: 0, stasis: 0, repair: 0, magnet: 0, barrage: 0, phase: 0, emp: 0, apocalypse: 0 }, air: [], stasisT: 0, magnetT: 0, phaseT: 0, apocUsed: false };
+  // —— v1.3.45 技能符文系统 ——
+  const runeState = { fire: 0, ice: 0, bolt: 0 };   // 各系符文持有数
+  function runeDropMaybe(e) {
+    if (!e || e.isBoss || !e.affix) return;
+    if (rng() < 0.05) {
+      const kinds45 = ['fire', 'ice', 'bolt'];
+      const rk = kinds45[Math.floor(rng() * 3)];
+      runeState[rk]++;
+      addText(e.x + e.size / 2, e.y - 12, '💠 ' + rk + '符文', '#ce93d8');
+      showToast('💠 拾取 ' + rk + ' 系符文 ×' + runeState[rk]);
+    }
+  }
+  function castRuneFx(id) {
+    if (runeState.fire > 0 && (id === 'dash' || id === 'airstrike')) {
+      for (const fe45 of enemies) if (!fe45.dead && Math.hypot(fe45.x - player.x, fe45.y - player.y) < 4 * TILE) { fe45.burnT = Math.max(fe45.burnT || 0, 180); }
+    }
+    if (runeState.ice > 0 && id === 'stasis') { skillState.stasisT += 1; }
+    if (runeState.ice > 0 && id === 'emp') { for (const ie45 of enemies) if (!ie45.dead) ie45.freezeT = (ie45.freezeT || 0) + 120; }
+    if (runeState.bolt > 0 && id === 'barrage') { for (const be45 of enemies) if (!be45.dead && Math.hypot(be45.x - player.x, be45.y - player.y) < 5 * TILE) be45.elecT = (be45.elecT || 0) + 30; }
+  }
+  // —— v1.3.46 技能连携系统 ——
+  const comboState = { lastId: null, lastT: -99, hits: 0 };
+  function castComboFx(id) {
+    const nowT = animTime / 60;
+    const prev = comboState.lastId;
+    const prevT = comboState.lastT;
+    const window49 = 3 + 2 * modState.combo;   // —— v1.3.49 连携延伸 ——
+    comboState.lastId = id; comboState.lastT = nowT;
+    if (prev && prev !== id && nowT - prevT > window49) { return; }   // 超窗不连携
+    if (!prev || prev === id) return;
+    if (nowT - comboState.lastT > 5 + 0 * modState.combo) { /* 窗口外不连携(下方统一判定) */ }
+    const pair = [prev, id].sort().join('+');
+    let txt = null;
+    if (pair === 'barrage+dash') { for (const cb46 of bullets) if (cb46.owner && cb46.owner.isPlayer && !cb46.dead) cb46.speed *= 1.5; txt = '🎆💨 移动弹幕'; }
+    else if (pair === 'airstrike+stasis') { for (const ca46 of skillState.air) { const ne = enemies.filter(x => !x.dead); if (ne.length) { const te = ne[Math.floor(rng() * ne.length)]; ca46.x = te.x + te.size / 2; ca46.y = te.y + te.size / 2; } } txt = '❄✈️ 定点轰炸'; }
+    else if (pair === 'emp+phase') { skillState.phaseT += 1.5; txt = '👻⚡ 安全突击'; }
+    else if (pair === 'magnet+repair') { skillState.magnetT += 3; txt = '🧲🔧 后勤补给'; }
+    else if (pair === 'dash+emp') { for (const ce46 of enemies) if (!ce46.dead && (ce46.freezeT || 0) > 0) ce46.freezeT += 60; txt = '💨⚡ 雷霆冲锋'; }
+    else if (pair === 'barrage+stasis') { for (const cp46 of bullets) if (cp46.owner && cp46.owner.isPlayer && !cp46.dead) cp46.pen = (cp46.pen || 0) + 1; txt = '❄🎆 凝滞穿甲'; }
+    if (txt) {
+      comboState.hits++;
+      addText(player.x + TANK_SIZE / 2, player.y - 26, txt, '#f48fb1');
+      showToast('✨ 连携奥义：' + txt);
+    }
+  }
+  // —— v1.3.48 技能能量系统 ——
+  const energyState = { v: 0 };
+  function energyGain(n) {
+    if (!running || gameOver) return;
+    energyState.v = Math.min(100, energyState.v + n * (1 + 0.5 * modState.conduit));   // —— v1.3.49 导管增效 ——
+  }
+  function castSkill(id) {
+    if (!running || gameOver || !player || player.dead) return false;
+    if (!SKILL_DEF[id] || skillState.cds[id] > 0) return false;
+    if (id === 'apocalypse' && (!apocUnlocked() || skillState.apocUsed)) return false;   // —— v1.3.51 觉醒门槛 ——
+    const empowered48 = energyState.v >= 100;   // —— v1.3.48 觉醒判定 ——
+    if (id === 'dash') {
+      const nx = clamp(player.x + DX[player.dir] * 3 * TILE, 0, W - TANK_SIZE), ny = clamp(player.y + DY[player.dir] * 3 * TILE, 0, H - TANK_SIZE);
+      if (!isBlocked(nx, ny, TANK_SIZE)) { player.x = nx; player.y = ny; }
+      player.spawnInv = Math.max(player.spawnInv || 0, 20);
+      spawnParticles(player.x + TANK_SIZE / 2, player.y + TANK_SIZE / 2, '#80d8ff', 12);
+      for (const as47 of enemies) {   // —— v1.3.47 刺客闪冲 ——
+        if (as47.dead || as47.type !== 'assassin') continue;
+        if (Math.hypot(as47.x - player.x, as47.y - player.y) < 4 * TILE) {
+          const bx47 = clamp(as47.x + (rng() < 0.5 ? -1 : 1) * 3 * TILE, 0, W - as47.size), by47 = clamp(as47.y + (rng() < 0.5 ? -1 : 1) * 3 * TILE, 0, H - as47.size);
+          if (!isBlocked(bx47, by47, as47.size)) { as47.x = bx47; as47.y = by47; addText(as47.x + as47.size / 2, as47.y - 10, '💨 闪避', '#c8a2ff'); }
+        }
+      }
+    } else if (id === 'airstrike') {
+      for (let i42 = 0; i42 < 5; i42++) skillState.air.push({ x: randInt(2, 24) * TILE, y: randInt(2, 24) * TILE, t: 0.5 });
+      showToast('✈️ 空袭就位！');
+    } else if (id === 'repair') {
+      const pow43 = skillPowMul(id);
+      if (lives < 5) { lives += 1; addText(player.x + TANK_SIZE / 2, player.y - 14, '🔧 +1 命', '#a5d6a7'); }
+      else { baseHp += Math.round(2 * pow43); addText(player.x + TANK_SIZE / 2, player.y - 14, '🔧 基地+' + Math.round(2 * pow43), '#a5d6a7'); }
+    } else if (id === 'magnet') {
+      skillState.magnetT = 5 * skillPowMul(id);
+    } else if (id === 'barrage') {
+      for (let d44 = 0; d44 < 8; d44++) bullets.push({ x: player.x + TANK_SIZE / 2 + DX[d44] * 12, y: player.y + TANK_SIZE / 2 + DY[d44] * 12, dir: d44, speed: BULLET_SPEED, size: 3, owner: player, dead: false });
+      spawnParticles(player.x + TANK_SIZE / 2, player.y + TANK_SIZE / 2, '#ffd54f', 14);
+    } else if (id === 'phase') {
+      player.spawnInv = Math.max(player.spawnInv || 0, 180 * skillPowMul(id));
+      skillState.phaseT = 3 * skillPowMul(id);
+    } else if (id === 'apocalypse') {
+      skillState.apocUsed = true;
+      shake = Math.max(shake, 12);
+      for (const ap51 of enemies) {
+        if (ap51.dead) continue;
+        ap51.hp -= 2; ap51.hitFlash = 6;
+        spawnParticles(ap51.x + ap51.size / 2, ap51.y + ap51.size / 2, '#fff9c4', 10);
+        if (ap51.hp <= 0) { ap51.dead = true; onEnemyKilled(ap51); }
+      }
+      for (const ab51 of bullets) if (ab51.owner && !ab51.owner.isPlayer && !ab51.dead) ab51.dead = true;
+      baseHp = Math.min(2, baseHp + 1);
+      showToast('🌩 天启审判！');
+    } else if (id === 'emp') {
+      for (const eb44 of bullets) if (eb44.owner && !eb44.owner.isPlayer && !eb44.dead) { eb44.dead = true; spawnParticles(eb44.x, eb44.y, '#fff176', 3); }
+      for (const se44 of enemies) if (!se44.dead) se44.freezeT = Math.max(se44.freezeT || 0, 120 * skillPowMul(id));
+      shake = Math.max(shake, 5);
+    } else if (id === 'stasis') {
+      skillState.stasisT = 3;
+      for (const se42 of enemies) {   // —— v1.3.47 盾卫抗技 ——
+        if (se42.dead) continue;
+        if (se42.type === 'guardian' && rng() < 0.3) { addText(se42.x + se42.size / 2, se42.y - 10, '🛡 抵抗', '#90a4ae'); continue; }
+        se42.freezeT = Math.max(se42.freezeT || 0, 180);
+      }
+      spawnParticles(W / 2, H / 2, '#b3e5fc', 24);
+    }
+    if (empowered48) {   // —— v1.3.48 觉醒强化结算 ——
+      energyState.v = 0;
+      if (id === 'dash') { const nx2 = clamp(player.x + DX[player.dir] * 5 * TILE, 0, W - TANK_SIZE), ny2 = clamp(player.y + DY[player.dir] * 5 * TILE, 0, H - TANK_SIZE); if (!isBlocked(nx2, ny2, TANK_SIZE)) { player.x = nx2; player.y = ny2; } }
+      if (id === 'airstrike') { for (let i48 = 0; i48 < 3; i48++) skillState.air.push({ x: randInt(2, 24) * TILE, y: randInt(2, 24) * TILE, t: 0.5 }); }
+      if (id === 'stasis') { skillState.stasisT += 2; }
+      if (id === 'magnet') { skillState.magnetT += 3; }
+      if (id === 'phase') { player.spawnInv = Math.max(player.spawnInv || 0, 120); skillState.phaseT += 2; }
+      if (id === 'emp') { for (const ee48 of enemies) if (!ee48.dead) ee48.freezeT = (ee48.freezeT || 0) + 120; }
+      if (id === 'barrage') { for (let d48 = 0; d48 < 8; d48 += 2) bullets.push({ x: player.x + TANK_SIZE / 2 + DX[d48] * 12, y: player.y + TANK_SIZE / 2 + DY[d48] * 12, dir: d48 + 1 > 7 ? 0 : d48 + 1, speed: BULLET_SPEED, size: 3, owner: player, dead: false }); }
+      showToast('🌟 觉醒强化：' + SKILL_DEF[id].name + '！');
+    }
+    skillState.cds[id] = skillCDNow(id);
+    skillXPBump(id);   // —— v1.3.43 熟练计数 ——
+    castRuneFx(id);   // —— v1.3.45 符文附魔 ——
+    castComboFx(id);   // —— v1.3.46 连携检测 ——
+    if (skillMastered()) { spawnParticles(player.x + TANK_SIZE / 2, player.y + TANK_SIZE / 2, '#ffd700', 6); if (!skillState.masterToasted) { skillState.masterToasted = true; showToast('👑 技能大师威能常驻'); } }   // —— v1.3.50 大师特效 ——
+    addText(player.x + TANK_SIZE / 2, player.y - 14, SKILL_DEF[id].icon + ' ' + SKILL_DEF[id].name, '#80d8ff');
+    return true;
+  }
   let meteorT = 0, meteorWarnT = 0, meteorX = 0, meteorY = 0, meteorHits = 0, quakeT = 0, quakeActT = 0, thunderT = 0, thunderActT = 0, thunderStrikes = [], acidRainT = 0, acidActT = 0, coldSnapT = 0, coldActT = 0, tideT = 0, tideActT = 0, sandStormT = 0, sandActT = 0, volcanoT = 0, lavaPools = [];   // —— v1.2.182~191 波17状态 ——
   let timebombs = [], sentries = [], stormT = 0, stormWarnT = 0, fogLevel = false, goldLevel = false, baseHp = 2;   // —— v1.2.132~141 波12状态 ——
   let zoneLevel = false, capZone = null, zoneForce = null;   // —— v1.3.2 阵地争夺状态 ——
@@ -4946,6 +5124,8 @@
     if (tgt === 'player' && playerInBush()) { /* —— v1.2.120 草丛隐身：放弃索敌 —— */ }
     else if (tgt === 'player') { const tp = nearestPlayerTo(e.x, e.y); if (tp) e.dir = dirFromVec(tp.x - e.x, tp.y - e.y); }
     else if (tgt === 'base' && baseAlive) e.dir = dirFromVec(BASE.x * TILE - e.x, BASE.y * TILE - e.y);
+    const dcAim37n = (fx.decoys && fx.decoys.length) ? fx.decoys[0] : null;   // —— v1.3.46 修复:诱饵嘲讽铺到通用追击路径(原仅狙击兵,normal敌靠base南向巧合骗过U10083) ——
+    if (dcAim37n && Math.hypot(dcAim37n.x - e.x, dcAim37n.y - e.y) < 6 * TILE) e.dir = dirFromVec(dcAim37n.x - e.x, dcAim37n.y - e.y);
 
     if (e.chaosT > 0) e.chaosT = Math.max(0, e.chaosT - k);   // —— v1.2.200 混乱衰减 ——
     if (e.rageT > 0) e.rageT = Math.max(0, e.rageT - k);   // —— v1.2.195 狂暴衰减 ——
@@ -5030,6 +5210,12 @@
     if ((e.shootTimer -= k) <= 0) {
       e.shootTimer = randInt(Math.max(26, 80 - level * 2), Math.max(60, 130 - level * 4)) * (fx.smoke > 0 ? 2 : 1);   // —— v1.3.33 烟雾迟滞 ——
       fire(e);
+      if (e.type === 'medic' && (animTime % 60) < k) {   // —— v1.3.47 医术驱散 ——
+        for (const md47 of enemies) {
+          if (md47.dead || md47 === e) continue;
+          if (Math.hypot(md47.x - e.x, md47.y - e.y) < 4 * TILE && (md47.freezeT || 0) > 0) { md47.freezeT = 0; addText(md47.x + md47.size / 2, md47.y - 10, '💊 驱散', '#a5d6a7'); }
+        }
+      }
     }
   }
 
@@ -5609,7 +5795,7 @@
     if (mx !== 0 || my !== 0) {
       player.dir = dirFromVec(mx, my);
       // 斜向走 1/√2 速度，保证各方向合速度一致；疾速履带强化 +15%/层；永久加成移速 +5%/级
-      const spd = player.speed * (1 + 0.15 * (upgrades.speed || 0)) * (1 + 0.05 * (bonus.spd || 0)) * (chillT > 0 ? 0.55 : 1) * tileSpeedMulEnt(player) * (coldActT > 0 ? 0.5 : 1) * (fx.swift > 0 ? 1.4 : 1);   // —— v1.3.35 急速靴 ——   // —— v1.2.126 寒冰减速 + v1.2.142 地形倍率 + v1.2.186 寒潮 ——
+      const spd = player.speed * (1 + 0.15 * (upgrades.speed || 0)) * (1 + 0.05 * (bonus.spd || 0)) * (chillT > 0 ? 0.55 : 1) * tileSpeedMulEnt(player) * (coldActT > 0 ? 0.5 : 1) * (fx.swift > 0 ? 1.4 : 1) * (skillState.phaseT > 0 ? 1.5 : 1);   // —— v1.3.35 急速靴 · v1.3.44 相位激增 ——   // —— v1.2.126 寒冰减速 + v1.2.142 地形倍率 + v1.2.186 寒潮 ——
       const step = spd * k * ((mx !== 0 && my !== 0) ? Math.SQRT1_2 : 1);
       const nx = player.x + mx * step;
       const ny = player.y + my * step;
@@ -5932,6 +6118,9 @@
   function onEnemyKilled(e) {
     sfxBoom();
     if (fx.salvage > 0 && !e.isBoss) { coins += 2; addText(e.x + e.size / 2, e.y - 10, '+2🪙', '#ffe082'); }   // —— v1.3.40 回收掘金 ——
+    runeDropMaybe(e);   // —— v1.3.45 符文掉落 ——
+    modDropMaybe(e);   // —— v1.3.49 模组掉落 ——
+    energyGain(8);   // —— v1.3.48 击杀充能 ——
     if (btT > 0) { btKills++; btCd = Math.max(0, btCd - 2); }   // —— v1.3.14 时中击杀冷却-2 ——
     killFeed.push({ s: '✖ 击毁 ' + (e.isBoss ? 'Boss' : (ENEMY_TYPES[e.type] || {}).label || e.type), t: animTime });
     if (killFeed.length > 3) killFeed.shift();   // —— v1.2.113 击杀播报 ——
@@ -6802,6 +6991,11 @@
     baseAlive = true;
     fx = { rapid: 0, double: 0, freeze: 0, pierce: 0, slow: 0, spread: 0, homing: 0, rico: 0 }; baseGuard = 0;
     for (const fk29 in frozenTiles) delete frozenTiles[fk29];   // —— v1.3.29 冻水跨局清理 ——
+    for (const k42r in skillState.cds) skillState.cds[k42r] = 0; skillState.sel = 'dash'; skillState.selE = 'emp'; skillState.air = []; skillState.stasisT = 0; skillState.magnetT = 0; skillState.phaseT = 0; skillState.apocUsed = false; skillState.masterToasted = false;   // —— v1.3.42 技能态跨局重置 ——
+    if (typeof comboState !== 'undefined') { comboState.lastId = null; comboState.lastT = -99; comboState.hits = 0; }   // —— v1.3.46 连携重置 ——
+    if (typeof runeState !== 'undefined') { runeState.fire = 0; runeState.ice = 0; runeState.bolt = 0; }   // —— v1.3.45 符文重置 ——
+    if (typeof energyState !== 'undefined') energyState.v = 0;   // —— v1.3.48 能量重置 ——
+    if (typeof modState !== 'undefined') { modState.cooldown = 0; modState.conduit = 0; modState.combo = 0; }   // —— v1.3.49 模组重置 ——
     combo = 0; comboTimer = 0; comboWindowMax = 0;
     bossHp = 0; bossMaxHp = 0;
     generateMap();
@@ -7028,6 +7222,32 @@
     if (fx.reflect > 0) fx.reflect -= dt;   // —— v1.3.36 反击时限 ——
     if (fx.decoys) for (let i37 = fx.decoys.length - 1; i37 >= 0; i37--) { const d37 = fx.decoys[i37]; d37.t -= dt; if (d37.t <= 0) fx.decoys.splice(i37, 1); }   // —— v1.3.37 诱饵时限 ——
     if (fx.salvage > 0) fx.salvage -= dt;   // —— v1.3.40 回收时限 ——
+    for (const sk42 in skillState.cds) if (skillState.cds[sk42] > 0) skillState.cds[sk42] -= dt;   // —— v1.3.42 技能冷却 ——
+    if (skillState.stasisT > 0) skillState.stasisT -= dt;   // —— v1.3.42 静域计时 ——
+    if (skillState.phaseT > 0) skillState.phaseT -= dt;   // —— v1.3.44 相位计时 ——
+    if (skillState.magnetT > 0) {   // —— v1.3.43 磁吸道具 ——
+      skillState.magnetT -= dt;
+      if (player && !player.dead) for (const mp43 of powerups) {
+        if (mp43.dead) continue;
+        const dxm = player.x - mp43.x, dym = player.y - mp43.y, dm = Math.hypot(dxm, dym);
+        if (dm > 4) { mp43.x += dxm / dm * 90 * dt; mp43.y += dym / dm * 90 * dt; }
+      }
+    }
+    for (let ia42 = skillState.air.length - 1; ia42 >= 0; ia42--) {   // —— v1.3.42 空袭落弹 ——
+      const a42 = skillState.air[ia42];
+      a42.t -= dt;
+      if (a42.t <= 0) {
+        skillState.air.splice(ia42, 1);
+        spawnParticles(a42.x, a42.y, '#ffab40', 16);
+        for (const ea42 of enemies) {
+          if (ea42.dead) continue;
+          if (Math.hypot(ea42.x + ea42.size / 2 - a42.x, ea42.y + ea42.size / 2 - a42.y) <= 1.5 * TILE) {
+            ea42.hp -= 1; ea42.hitFlash = 4;
+            if (ea42.hp <= 0) { ea42.dead = true; onEnemyKilled(ea42); }
+          }
+        }
+      }
+    }
     if (!fx.eqMaster) {   // —— v1.3.41 装备大师:四效同辉 ——
       let n41 = 0;
       for (const k41 of ['fireShot', 'iceShot', 'boltShot', 'plasmaShot', 'superShot', 'steamShot', 'smoke', 'wallpierce', 'swift', 'reflect', 'timewarp', 'split', 'barrier', 'salvage']) if (fx[k41] > 0) n41++;
@@ -29205,7 +29425,7 @@ function dangerClass(lives) { return lives <= 1 ? 'danger' : ''; }
     g.fillStyle = _gl; roundRect(g, W2 / 2 - 140, H2 - 126, 280, 10, 5); g.fill();
     g.fillStyle = '#0a0e1a'; g.font = '800 15px "Segoe UI", sans-serif';
     g.fillText('生涯评级 ' + _grade, W2 / 2, H2 - 100);
-    g.fillText('DESIGNED BY QIAN · V1.3.41', W2 / 2, H2 - 78);
+    g.fillText('DESIGNED BY QIAN · V1.3.51', W2 / 2, H2 - 78);
     const d = new Date(S.date || Date.now());
     const ds = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     g.fillStyle = 'rgba(90, 106, 138, 0.7)';
@@ -29503,6 +29723,15 @@ function dangerClass(lives) { return lives <= 1 ? 'danger' : ''; }
       return;
     }
     keys[e.key] = true;
+    if ((e.key === 'q' || e.key === 'Q') && running && !gameOver && !panelOpen()) { castSkill(skillState.sel); }   // —— v1.3.42 Q键施技 ——
+    if ((e.key === 'e' || e.key === 'E') && running && !gameOver && !panelOpen()) { castSkill(skillState.selE); }   // —— v1.3.44 E键第二槽 ——
+    if (running && !gameOver && !panelOpen() && (e.key === '1' || e.key === '2' || e.key === '3')) {   // —— v1.3.42 数字键切技 ——
+      const pick42 = e.key === '9' ? 'apocalypse' : ['dash', 'airstrike', 'stasis', 'repair', 'magnet', 'barrage', 'phase', 'emp'][Number(e.key) - 1];   // —— v1.3.51 天启9键 ——
+      if (pick42 && SKILL_DEF[pick42]) {
+        if (e.shiftKey) { skillState.selE = pick42; showToast('E槽 ' + SKILL_DEF[pick42].icon + ' ' + SKILL_DEF[pick42].name); }   // —— v1.3.44 Shift+数字配E槽 ——
+        else { skillState.sel = pick42; showToast(SKILL_DEF[pick42].icon + ' ' + SKILL_DEF[pick42].name); }
+      }
+    }
     smKeyMark = performance.now();
     if (e.key === 'p' || e.key === 'P') togglePause();
     if (e.key === 't' || e.key === 'T') btActivate();   // —— v1.3.12 子弹时间 ——
@@ -31962,6 +32191,14 @@ function dangerClass(lives) { return lives <= 1 ? 'danger' : ''; }
       welcomeResetNow: () => { welcomeSet(0); return welcomeGet(); },
       dayIdxNow: (n) => dayIdxOf(n),
       applyPowerupNow: (t) => { if (!POWERUP_DEF[t]) return false; applyPowerup(t); return true; },
+      castSkillNow: (id) => castSkill(id), skillStateNow: () => skillState, selSkillNow: (id) => { if (SKILL_DEF[id]) skillState.sel = id; },   // —— v1.3.42 技能钩子 ——
+      skillXPNow: () => skillXP, skillLvNow: (id) => skillLv(id), skillCDValNow: (id) => skillCDNow(id), powerupsNow: () => powerups,   // —— v1.3.43 成长钩子 ——
+      runeStateNow: () => runeState, giveRuneNow: (k) => { runeState[k] = (runeState[k] || 0) + 1; },   // —— v1.3.45 符文钩子 ——
+      comboStateNow: () => comboState,   // —— v1.3.46 连携钩子 ——
+      energyNow: () => energyState.v, setEnergyNow: (v) => { energyState.v = v; },   // —— v1.3.48 能量钩子 ——
+      modStateNow: () => modState, giveModNow: (k) => { modState[k] = Math.min(3, (modState[k] || 0) + 1); },   // —— v1.3.49 模组钩子 ——
+      skillMasteredNow: () => skillMastered(),   // —— v1.3.50 大师钩子 ——
+      apocUnlockedNow: () => apocUnlocked(),   // —— v1.3.51 觉醒钩子 ——
       fxObjNow: () => fx,   // —— v1.3.32 装备波测试钩子 ——
       killFoeNow: () => { const e = enemies.filter(x => !x.dead).pop(); if (!e) return false; e.dead = true; onEnemyKilled(e); return true; },
       baseWallsNow: () => { let n = 0; for (const [dy, dx] of BASE_LEVELS[baseLevel].walls) { const gx = BASE.x + dx, gy = BASE.y + dy; if (inside(gx, gy) && map[gy] && map[gy][gx] === TILE_BRICK) n++; } return n; },

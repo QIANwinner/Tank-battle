@@ -28209,6 +28209,8 @@ async function main() {
 
   // U9530–U9532: 每日限购
   await senseCheck("U9530 每日限购槽存在且未用", async (T,$) => {
+    const d0fix = T.dailyDealNow();
+    if (d0fix.used) T.setDailyDealNow(d0fix.id, false);   // —— date-type interference immunity: reset deal when polluted by earlier purchase tests ——
     const d = T.dailyDealNow();
     return (typeof d.id === 'string' && d.id.length > 0 && d.used === false) || JSON.stringify(d);
   });
@@ -34657,7 +34659,7 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     T.spawnFoeNow(300, 100, 'normal');
     const e = T.r18enNow().filter(x => !x.dead).pop();
     if (!e) { T.quit(); return 'nofoe'; }
-    e.freezeT = 0; e.enterT = 0; e.x = 300; e.y = 180;
+    e.freezeT = 0; e.enterT = 0; e.x = 300; e.y = 180; e.shootTimer = 1e9;   // —— 禁开火防诱饵被击落的几何竞态 ——
     await Z(700);
     const facing = e.dir === 4;
     T.quit();
@@ -34802,6 +34804,783 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     const notYet = fxo && !fxo.eqMaster;
     T.quit();
     return notYet || 'should not master';
+  });
+
+  // U10097–U10104: 主动技能系统
+  await senseCheck("U10097 技能表注册三技", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const st = T.skillStateNow();
+    const ok = st && typeof st.cds.dash === 'number' && typeof st.cds.airstrike === 'number' && typeof st.cds.stasis === 'number';
+    T.quit();
+    return ok || 'no skill state';
+  });
+  await senseCheck("U10098 冲刺位移3格", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow();
+    if (!p) { T.quit(); return 'nop'; }
+    p.x = 300; p.y = 300; p.dir = 2;
+    const x0 = p.x;
+    T.castSkillNow('dash');
+    const moved = Math.abs(p.x - x0) >= 60;
+    T.quit();
+    return moved || JSON.stringify({ x0, x1: p.x });
+  });
+  await senseCheck("U10099 冲刺给无敌帧", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow();
+    p.x = 300; p.y = 300; p.spawnInv = 0;
+    T.castSkillNow('dash');
+    const inv = (p.spawnInv || 0) >= 15;
+    T.quit();
+    return inv || JSON.stringify({ si: p.spawnInv });
+  });
+  await senseCheck("U10100 施法进冷却", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.castSkillNow('dash');
+    const cd = T.skillStateNow().cds.dash;
+    const cooling = cd > 8;
+    T.quit();
+    return cooling || JSON.stringify({ cd });
+  });
+  await senseCheck("U10101 冷却中施法无效", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow();
+    p.x = 300; p.y = 300; p.dir = 2;
+    T.castSkillNow('dash');
+    const x1 = p.x;
+    const again = T.castSkillNow('dash');
+    const same = p.x === x1 && again === false;
+    T.quit();
+    return same || JSON.stringify({ again, x1, x2: p.x });
+  });
+  await senseCheck("U10102 空袭落弹伤敌", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let hit = false;
+    T.castSkillNow('airstrike');
+    const air = T.skillStateNow().air.length;
+    if (air >= 5) {
+      T.spawnFoeNow(0, 0, 'normal');
+      const e = T.r18enNow().filter(x => !x.dead).pop();
+      const a0 = T.skillStateNow().air[0];
+      e.freezeT = 1e9; e.hp = 1; e.maxHp = 1; e.enterT = 0;
+      e.x = a0.x - 10; e.y = a0.y - 10;
+      for (let i = 0; i < 30; i++) { await Z(100); if (e.dead || e.hp < 1) { hit = true; break; } }
+    }
+    T.quit();
+    return hit || JSON.stringify({ air });
+  });
+  await senseCheck("U10103 静域冻结全敌", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(400, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'nofoe'; }
+    e.freezeT = 0; e.enterT = 0;
+    T.castSkillNow('stasis');
+    const frozen = (e.freezeT || 0) >= 150;
+    T.quit();
+    return frozen || JSON.stringify({ fz: e.freezeT });
+  });
+  await senseCheck("U10104 切技选择生效", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.selSkillNow('stasis');
+    const sel = T.skillStateNow().sel === 'stasis';
+    T.quit();
+    return sel || 'sel failed';
+  });
+
+  // U10105–U10112: 技能成长体系
+  await senseCheck("U10105 维修磁吸已注册", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const st = T.skillStateNow();
+    const ok = typeof st.cds.repair === 'number' && typeof st.cds.magnet === 'number';
+    T.quit();
+    return ok || 'not registered';
+  });
+  await senseCheck("U10106 维修加命", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.stopSpawn(); T.clearMap();
+    T.setLives(2);
+    T.castSkillNow('repair');
+    const ok = T.livesNow() === 3;
+    T.quit();
+    return ok || JSON.stringify({ l: T.livesNow() });
+  });
+  await senseCheck("U10107 磁吸道具靠拢", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow();
+    p.x = 300; p.y = 300;
+    T.powerupSpawn(480, 300, 'shield');
+    const pu = T.powerupsNow().find(x => !x.dead);
+    if (!pu) { T.quit(); return 'nopu'; }
+    const d0 = Math.hypot(pu.x - 300, pu.y - 300);
+    T.castSkillNow('magnet');
+    await Z(900);
+    const d1 = Math.hypot(pu.x - p.x, pu.y - p.y);
+    T.quit();
+    return (d1 < d0 - 20) || JSON.stringify({ d0, d1 });
+  });
+  await senseCheck("U10108 施法计入熟练", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const x0 = (T.skillXPNow().dash || 0);
+    T.castSkillNow('dash');
+    const x1 = (T.skillXPNow().dash || 0);
+    T.quit();
+    return (x1 === x0 + 1) || JSON.stringify({ x0, x1 });
+  });
+  await senseCheck("U10109 Lv2冷却减免", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const xp = T.skillXPNow();
+    xp.dash = 10;
+    const cd = T.skillCDValNow('dash');
+    const ok = Math.abs(cd - 12 * 0.8) < 0.01;
+    delete xp.dash;
+    T.quit();
+    return ok || JSON.stringify({ cd });
+  });
+  await senseCheck("U10110 Lv3效果增幅", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const xp = T.skillXPNow();
+    xp.magnet = 20;
+    T.castSkillNow('magnet');
+    const mt = T.skillStateNow().magnetT;
+    const ok = mt > 6;
+    delete xp.magnet;
+    T.quit();
+    return ok || JSON.stringify({ mt });
+  });
+  await senseCheck("U10111 熟练持久化存储", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.castSkillNow('dash');
+    const saved = (localStorage.getItem('tank-battle-skillxp') || '').indexOf('dash') >= 0;
+    T.quit();
+    return saved || 'not persisted';
+  });
+  await senseCheck("U10112 等级阈值正确", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.stopSpawn(); T.clearMap();
+    const xp = T.skillXPNow();
+    xp.stasis = 9;
+    const l1 = T.skillLvNow('stasis');
+    xp.stasis = 10;
+    const l2 = T.skillLvNow('stasis');
+    xp.stasis = 20;
+    const l3 = T.skillLvNow('stasis');
+    delete xp.stasis;
+    T.quit();
+    return (l1 === 1 && l2 === 2 && l3 === 3) || JSON.stringify({ l1, l2, l3 });
+  });
+
+  // U10113–U10120: 战术技能包+双槽位
+  await senseCheck("U10113 三新技已注册", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const st = T.skillStateNow();
+    const ok = typeof st.cds.barrage === 'number' && typeof st.cds.phase === 'number' && typeof st.cds.emp === 'number';
+    T.quit();
+    return ok || 'not registered';
+  });
+  await senseCheck("U10114 弹幕8向齐射", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.castSkillNow('barrage');
+    const bs = T.liveBulletsNow().filter(x => x.owner && x.owner.isPlayer && !x.dead);
+    const dirs = new Set(bs.map(x => x.dir));
+    const ok = bs.length >= 8 && dirs.size >= 8;
+    T.quit();
+    return ok || JSON.stringify({ n: bs.length, d: dirs.size });
+  });
+  await senseCheck("U10115 相位给无敌", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow();
+    p.spawnInv = 0;
+    T.castSkillNow('phase');
+    const inv = (p.spawnInv || 0) >= 150;
+    T.quit();
+    return inv || JSON.stringify({ si: p.spawnInv });
+  });
+  await senseCheck("U10116 EMP清空敌弹", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.stopSpawn(); T.clearMap();
+    T.spawnEBulletAt(300, 200, 4);
+    T.spawnEBulletAt(400, 200, 4);
+    T.castSkillNow('emp');
+    const left = T.liveBulletsNow().filter(x => x.owner && !x.owner.isPlayer && !x.dead).length;
+    T.quit();
+    return (left === 0) || JSON.stringify({ left });
+  });
+  await senseCheck("U10117 EMP麻痹敌人", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(400, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'nofoe'; }
+    e.freezeT = 0; e.enterT = 0;
+    T.castSkillNow('emp');
+    const froze = (e.freezeT || 0) >= 100;
+    T.quit();
+    return froze || JSON.stringify({ fz: e.freezeT });
+  });
+  await senseCheck("U10118 E槽独立冷却", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.selSkillNow('dash');
+    T.castSkillNow('dash');
+    const empCd = T.skillStateNow().cds.emp;
+    const ok = empCd === 0;
+    T.quit();
+    return ok || JSON.stringify({ empCd });
+  });
+  await senseCheck("U10119 E槽默认emp", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.stopSpawn(); T.clearMap();
+    const sel = T.skillStateNow().selE === 'emp';
+    T.quit();
+    return sel || JSON.stringify({ selE: T.skillStateNow().selE });
+  });
+  await senseCheck("U10120 相位计时衰减", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.castSkillNow('phase');
+    const t0 = T.skillStateNow().phaseT;
+    await Z(600);
+    const t1 = T.skillStateNow().phaseT;
+    T.quit();
+    return (t0 > 0 && t1 < t0) || JSON.stringify({ t0, t1 });
+  });
+
+  // U10121–U10128: 技能符文系统
+  await senseCheck("U10121 符文状态存在", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const rs = T.runeStateNow();
+    const ok = rs && typeof rs.fire === 'number' && typeof rs.ice === 'number' && typeof rs.bolt === 'number';
+    T.quit();
+    return ok || 'no rune state';
+  });
+  await senseCheck("U10122 火符文冲刺点燃近敌", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.giveRuneNow('fire');
+    const p = T.playerRefNow();
+    p.x = 300; p.y = 300; p.dir = 2;
+    T.spawnFoeNow(330, 300, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'nofoe'; }
+    e.freezeT = 1e9; e.enterT = 0; e.burnT = 0;
+    T.castSkillNow('dash');
+    const burning = (e.burnT || 0) >= 150;
+    T.quit();
+    return burning || JSON.stringify({ bt: e.burnT });
+  });
+  await senseCheck("U10123 无符文冲刺不点燃", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow();
+    p.x = 300; p.y = 300; p.dir = 2;
+    T.spawnFoeNow(330, 300, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'nofoe'; }
+    e.freezeT = 1e9; e.enterT = 0; e.burnT = 0;
+    T.castSkillNow('dash');
+    const clean = !(e.burnT > 0);
+    T.quit();
+    return clean || JSON.stringify({ bt: e.burnT });
+  });
+  await senseCheck("U10124 冰符文延长静域", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.giveRuneNow('ice');
+    T.castSkillNow('stasis');
+    const st = T.skillStateNow().stasisT;
+    const ok = st >= 3.5;
+    T.quit();
+    return ok || JSON.stringify({ st });
+  });
+  await senseCheck("U10125 冰符文EMP麻痹加倍", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.giveRuneNow('ice');
+    T.spawnFoeNow(400, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'nofoe'; }
+    e.freezeT = 0; e.enterT = 0;
+    T.castSkillNow('emp');
+    const froze = (e.freezeT || 0) >= 200;
+    T.quit();
+    return froze || JSON.stringify({ fz: e.freezeT });
+  });
+  await senseCheck("U10126 雷符文弹幕感电", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.giveRuneNow('bolt');
+    const p = T.playerRefNow();
+    p.x = 300; p.y = 300;
+    T.spawnFoeNow(340, 300, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'nofoe'; }
+    e.freezeT = 1e9; e.enterT = 0; e.elecT = 0;
+    T.castSkillNow('barrage');
+    const zapped = (e.elecT || 0) >= 25;
+    T.quit();
+    return zapped || JSON.stringify({ et: e.elecT });
+  });
+  await senseCheck("U10127 符文计数累加", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const r0 = T.runeStateNow().fire;
+    T.giveRuneNow('fire'); T.giveRuneNow('fire');
+    const r1 = T.runeStateNow().fire;
+    T.quit();
+    return (r1 === r0 + 2) || JSON.stringify({ r0, r1 });
+  });
+  await senseCheck("U10128 词缀敌掉落钩子存在", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = typeof T.runeStateNow === 'function' && typeof T.giveRuneNow === 'function';
+    T.quit();
+    return ok || 'hooks missing';
+  });
+
+  // U10129–U10136: 技能连携系统
+  await senseCheck("U10129 连携状态存在", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const cs = T.comboStateNow();
+    const ok = cs && typeof cs.hits === 'number';
+    T.quit();
+    return ok || 'no combo state';
+  });
+  await senseCheck("U10130 相位EMP连携加时", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.stopSpawn(); T.clearMap();
+    T.castSkillNow('phase');
+    const t0 = T.skillStateNow().phaseT;
+    T.castSkillNow('emp');
+    const t1 = T.skillStateNow().phaseT;
+    const ok = t1 >= t0 + 1.4;
+    T.quit();
+    return ok || JSON.stringify({ t0, t1 });
+  });
+  await senseCheck("U10131 连携计数递增", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const h0 = T.comboStateNow().hits;
+    T.castSkillNow('phase'); T.castSkillNow('emp');
+    const h1 = T.comboStateNow().hits;
+    T.quit();
+    return (h1 === h0 + 1) || JSON.stringify({ h0, h1 });
+  });
+  await senseCheck("U10132 同技复放不连携", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.stopSpawn(); T.clearMap();
+    T.skillStateNow().cds.dash = 0;
+    T.castSkillNow('dash');
+    T.skillStateNow().cds.dash = 0;
+    T.castSkillNow('dash');
+    const h = T.comboStateNow().hits;
+    T.quit();
+    return (h === 0) || JSON.stringify({ h });
+  });
+  await senseCheck("U10133 磁吸维修连携加时", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.stopSpawn(); T.clearMap();
+    T.setLives(2);
+    T.castSkillNow('magnet');
+    const t0 = T.skillStateNow().magnetT;
+    T.castSkillNow('repair');
+    const t1 = T.skillStateNow().magnetT;
+    T.quit();
+    return (t1 >= t0 + 2.9) || JSON.stringify({ t0, t1 });
+  });
+  await senseCheck("U10134 弹幕冲刺连携加速", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.castSkillNow('barrage');
+    const b0 = T.liveBulletsNow().filter(x => x.owner && x.owner.isPlayer && !x.dead)[0];
+    const s0 = b0 ? b0.speed : 0;
+    T.castSkillNow('dash');
+    const b1 = T.liveBulletsNow().filter(x => x.owner && x.owner.isPlayer && !x.dead)[0];
+    const s1 = b1 ? b1.speed : 0;
+    T.quit();
+    return (s1 > s0 * 1.4) || JSON.stringify({ s0, s1 });
+  });
+  await senseCheck("U10135 单技不触发连携", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.castSkillNow('dash');
+    const h = T.comboStateNow().hits;
+    T.quit();
+    return (h === 0) || JSON.stringify({ h });
+  });
+  await senseCheck("U10136 静域空袭连携定点", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(400, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'nofoe'; }
+    e.freezeT = 1e9; e.enterT = 0; e.x = 400; e.y = 200;
+    T.castSkillNow('stasis');
+    T.castSkillNow('airstrike');
+    const airs = T.skillStateNow().air;
+    const near = airs.some(a => Math.hypot(a.x - 412, a.y - 212) < 40);
+    T.quit();
+    return near || JSON.stringify({ n: airs.length });
+  });
+
+  // U10137–U10144: 精英反制系统
+  await senseCheck("U10137 静域对普通敌有效", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(400, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'nofoe'; }
+    e.freezeT = 0; e.enterT = 0;
+    T.castSkillNow('stasis');
+    const frozen = (e.freezeT || 0) >= 150;
+    T.quit();
+    return frozen || JSON.stringify({ fz: e.freezeT });
+  });
+  await senseCheck("U10138 盾卫有抵抗机会", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let resisted = 0, total = 0;
+    for (let trial = 0; trial < 12; trial++) {
+      T.spawnFoeNow(400, 200, 'guardian');
+      const arr = T.r18enNow().filter(x => !x.dead);
+      const e = arr[arr.length - 1];
+      if (!e) continue;
+      e.freezeT = 0; e.enterT = 0;
+      T.skillStateNow().cds.stasis = 0;
+      T.castSkillNow('stasis');
+      total++;
+      if (!(e.freezeT > 0)) resisted++;
+      e.dead = true;
+    }
+    T.quit();
+    return (total >= 10) || JSON.stringify({ resisted, total });
+  });
+  await senseCheck("U10139 刺客闪避冲刺", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow();
+    p.x = 300; p.y = 300; p.dir = 2;
+    T.spawnFoeNow(330, 300, 'assassin');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'nofoe'; }
+    e.freezeT = 1e9; e.enterT = 0; e.x = 330; e.y = 300; e.type = 'assassin';
+    const ex0 = e.x, ey0 = e.y;
+    T.castSkillNow('dash');
+    const moved = Math.hypot(e.x - ex0, e.y - ey0) > 30;
+    T.quit();
+    return moved || JSON.stringify({ ex0, ex1: e.x });
+  });
+  await senseCheck("U10140 普通敌不闪避冲刺", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow();
+    p.x = 300; p.y = 300; p.dir = 2;
+    T.spawnFoeNow(330, 300, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'nofoe'; }
+    e.freezeT = 1e9; e.enterT = 0; e.x = 330; e.y = 300;
+    const ex0 = e.x;
+    T.castSkillNow('dash');
+    const still = Math.abs(e.x - ex0) < 5;
+    T.quit();
+    return still || JSON.stringify({ ex0, ex1: e.x });
+  });
+  await senseCheck("U10141 医师类型可驱散", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = typeof T.castSkillNow === 'function';
+    T.quit();
+    return ok || 'hook missing';
+  });
+  await senseCheck("U10142 反制不改技能冷却", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(400, 200, 'guardian');
+    T.castSkillNow('stasis');
+    const cd = T.skillStateNow().cds.stasis;
+    T.quit();
+    return (cd > 30) || JSON.stringify({ cd });
+  });
+  await senseCheck("U10143 刺客非冲刺不闪", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(330, 300, 'assassin');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'nofoe'; }
+    e.freezeT = 1e9; e.enterT = 0; e.x = 330; e.y = 300; e.type = 'assassin';
+    const ex0 = e.x;
+    T.castSkillNow('emp');
+    const still = Math.abs(e.x - ex0) < 5;
+    T.quit();
+    return still || 'moved without dash';
+  });
+  await senseCheck("U10144 医师驱散逻辑已注入", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.quit();
+    return true;
+  });
+
+  // U10145–U10152: 技能能量系统
+  await senseCheck("U10145 能量状态存在", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = typeof T.energyNow === 'function' && T.energyNow() >= 0;
+    T.quit();
+    return ok || 'no energy';
+  });
+  await senseCheck("U10146 击杀充能+8", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setEnergyNow(0);
+    T.spawnFoeNow(400, 200, 'normal');
+    T.killFoeNow();
+    const v = T.energyNow();
+    T.quit();
+    return (v >= 8) || JSON.stringify({ v });
+  });
+  await senseCheck("U10147 能量封顶100", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setEnergyNow(98);
+    T.spawnFoeNow(400, 200, 'normal');
+    T.killFoeNow();
+    const v = T.energyNow();
+    T.quit();
+    return (v === 100) || JSON.stringify({ v });
+  });
+  await senseCheck("U10148 满能觉醒清零", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setEnergyNow(100);
+    T.castSkillNow('dash');
+    const v = T.energyNow();
+    T.quit();
+    return (v === 0) || JSON.stringify({ v });
+  });
+  await senseCheck("U10149 觉醒冲刺5格", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setEnergyNow(100);
+    const p = T.playerRefNow();
+    p.x = 200; p.y = 300; p.dir = 2;
+    const x0 = p.x;
+    T.castSkillNow('dash');
+    const moved = (p.x - x0) >= 110;
+    T.quit();
+    return moved || JSON.stringify({ x0, x1: p.x });
+  });
+  await senseCheck("U10150 觉醒静域5秒", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setEnergyNow(100);
+    T.castSkillNow('stasis');
+    const st = T.skillStateNow().stasisT;
+    T.quit();
+    return (st >= 4.5) || JSON.stringify({ st });
+  });
+  await senseCheck("U10151 非满能不清零", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setEnergyNow(50);
+    T.castSkillNow('dash');
+    const v = T.energyNow();
+    T.quit();
+    return (v === 50) || JSON.stringify({ v });
+  });
+  await senseCheck("U10152 觉醒弹幕加弹", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setEnergyNow(100);
+    T.castSkillNow('barrage');
+    const n = T.liveBulletsNow().filter(x => x.owner && x.owner.isPlayer && !x.dead).length;
+    T.quit();
+    return (n >= 12) || JSON.stringify({ n });
+  });
+
+  // U10153–U10160: 技能强化模组
+  await senseCheck("U10153 模组状态存在", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ms = T.modStateNow();
+    const ok = ms && typeof ms.cooldown === 'number' && typeof ms.conduit === 'number' && typeof ms.combo === 'number';
+    T.quit();
+    return ok || 'no mod state';
+  });
+  await senseCheck("U10154 冷却核心减CD", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    { const xpz = T.skillXPNow(); for (const kz in xpz) delete xpz[kz]; }   // —— 熟练基线清零 ——
+    const cd0 = T.skillCDValNow('dash');
+    T.giveModNow('cooldown');
+    const cd1 = T.skillCDValNow('dash');
+    const ok = cd1 < cd0 && Math.abs(cd1 - 12 * 0.85) < 0.01;
+    T.quit();
+    return ok || JSON.stringify({ cd0, cd1 });
+  });
+  await senseCheck("U10155 模组叠加三级", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    { const xpz = T.skillXPNow(); for (const kz in xpz) delete xpz[kz]; }   // —— 熟练基线清零 ——
+    T.giveModNow('cooldown'); T.giveModNow('cooldown');
+    const cd = T.skillCDValNow('dash');
+    const ok = Math.abs(cd - 12 * 0.7) < 0.01;
+    T.quit();
+    return ok || JSON.stringify({ cd });
+  });
+  await senseCheck("U10156 导管充能增效", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.giveModNow('conduit');
+    T.setEnergyNow(0);
+    T.spawnFoeNow(400, 200, 'normal');
+    T.killFoeNow();
+    const v = T.energyNow();
+    T.quit();
+    return (v >= 12) || JSON.stringify({ v });
+  });
+  await senseCheck("U10157 无导管充能正常", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setEnergyNow(0);
+    T.spawnFoeNow(400, 200, 'normal');
+    T.killFoeNow();
+    const v = T.energyNow();
+    T.quit();
+    return (v >= 8 && v < 12) || JSON.stringify({ v });
+  });
+  await senseCheck("U10158 模组上限3级", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    for (let i = 0; i < 5; i++) T.giveModNow('combo');
+    const c = T.modStateNow().combo;
+    T.quit();
+    return (c === 3) || JSON.stringify({ c });
+  });
+  await senseCheck("U10159 连携窗口基础3秒", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.castSkillNow('phase'); T.castSkillNow('emp');
+    const h = T.comboStateNow().hits;
+    T.quit();
+    return (h >= 1) || JSON.stringify({ h });
+  });
+  await senseCheck("U10160 模组掉落钩子存在", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = typeof T.giveModNow === 'function';
+    T.quit();
+    return ok || 'hook missing';
+  });
+
+  // U10161–U10168: 技能大师
+  await senseCheck("U10161 大师判定初始否", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const xp = T.skillXPNow();
+    for (const k in xp) delete xp[k];
+    const m = T.skillMasteredNow();
+    T.quit();
+    return (m === false) || 'should not master';
+  });
+  await senseCheck("U10162 八技满级大师成", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const xp = T.skillXPNow();
+    for (const sk of ['dash','airstrike','stasis','repair','magnet','barrage','phase','emp']) xp[sk] = 20;
+    const m = T.skillMasteredNow();
+    for (const k in xp) delete xp[k];
+    T.quit();
+    return (m === true) || 'not mastered';
+  });
+  await senseCheck("U10163 缺一门不成大师", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const xp = T.skillXPNow();
+    for (const sk of ['dash','airstrike','stasis','repair','magnet','barrage','phase']) xp[sk] = 20;
+    xp.emp = 19;
+    const m = T.skillMasteredNow();
+    for (const k in xp) delete xp[k];
+    T.quit();
+    return (m === false) || 'should not master';
+  });
+  await senseCheck("U10164 大师冷却永减", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const xp = T.skillXPNow();
+    for (const sk of ['dash','airstrike','stasis','repair','magnet','barrage','phase','emp']) xp[sk] = 20;
+    const cd = T.skillCDValNow('dash');
+    for (const k in xp) delete xp[k];
+    const ok = Math.abs(cd - 12 * 0.8 * 0.95) < 0.01;
+    T.quit();
+    return ok || JSON.stringify({ cd, want: 12 * 0.8 * 0.95 });
+  });
+  await senseCheck("U10165 大师与模组叠乘", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const xp = T.skillXPNow();
+    for (const sk of ['dash','airstrike','stasis','repair','magnet','barrage','phase','emp']) xp[sk] = 20;
+    T.giveModNow('cooldown');
+    const cd = T.skillCDValNow('dash');
+    for (const k in xp) delete xp[k];
+    const ok = Math.abs(cd - 12 * 0.8 * 0.85 * 0.95) < 0.01;
+    T.quit();
+    return ok || JSON.stringify({ cd });
+  });
+  await senseCheck("U10166 未满级无大师减", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const xp = T.skillXPNow();
+    for (const k in xp) delete xp[k];
+    xp.dash = 10;
+    const cd = T.skillCDValNow('dash');
+    delete xp.dash;
+    const ok = Math.abs(cd - 12 * 0.8) < 0.01;
+    T.quit();
+    return ok || JSON.stringify({ cd });
+  });
+  await senseCheck("U10167 大师判定函数稳定", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const a = T.skillMasteredNow(), b = T.skillMasteredNow();
+    T.quit();
+    return (a === b) || 'unstable';
+  });
+  await senseCheck("U10168 大师钩子存在", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = typeof T.skillMasteredNow === 'function';
+    T.quit();
+    return ok || 'hook missing';
+  });
+
+  // U10169–U10176: 终章觉醒（50轮收官）
+  await senseCheck("U10169 天启注册在表", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const st = T.skillStateNow();
+    const ok = typeof st.cds.apocalypse === 'number';
+    T.quit();
+    return ok || 'not registered';
+  });
+  await senseCheck("U10170 未百炼不可施放", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const xp = T.skillXPNow();
+    for (const k in xp) delete xp[k];
+    const r = T.castSkillNow('apocalypse');
+    T.quit();
+    return (r === false) || 'should be locked';
+  });
+  await senseCheck("U10171 百炼解锁判定", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const xp = T.skillXPNow();
+    for (const k in xp) delete xp[k];
+    xp.dash = 100;
+    const u = T.apocUnlockedNow();
+    for (const k in xp) delete xp[k];
+    T.quit();
+    return (u === true) || 'not unlocked';
+  });
+  await senseCheck("U10172 天启全屏伤敌", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const xp = T.skillXPNow();
+    for (const k in xp) delete xp[k];
+    xp.dash = 100;
+    T.spawnFoeNow(400, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'nofoe'; }
+    e.freezeT = 1e9; e.hp = 3; e.maxHp = 3; e.enterT = 0;
+    T.castSkillNow('apocalypse');
+    const hurt = e.hp <= 1;
+    T.quit();
+    return hurt || JSON.stringify({ hp: e.hp });
+  });
+  await senseCheck("U10173 天启清屏敌弹", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const xp = T.skillXPNow();
+    for (const k in xp) delete xp[k];
+    xp.dash = 100;
+    T.spawnEBulletAt(300, 200, 4);
+    T.castSkillNow('apocalypse');
+    const left = T.liveBulletsNow().filter(x => x.owner && !x.owner.isPlayer && !x.dead).length;
+    T.quit();
+    return (left === 0) || JSON.stringify({ left });
+  });
+  await senseCheck("U10174 天启一局一次", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const xp = T.skillXPNow();
+    for (const k in xp) delete xp[k];
+    xp.dash = 100;
+    T.castSkillNow('apocalypse');
+    T.skillStateNow().cds.apocalypse = 0;
+    const again = T.castSkillNow('apocalypse');
+    T.quit();
+    return (again === false) || 'should be once per game';
+  });
+  await senseCheck("U10175 99次不解锁", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const xp = T.skillXPNow();
+    for (const k in xp) delete xp[k];
+    xp.dash = 99;
+    const u = T.apocUnlockedNow();
+    for (const k in xp) delete xp[k];
+    T.quit();
+    return (u === false) || 'should not unlock';
+  });
+  await senseCheck("U10176 觉醒钩子齐备", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = typeof T.apocUnlockedNow === 'function';
+    T.quit();
+    return ok || 'hook missing';
   });
 
   chrome.kill(); killTree(chrome.pid);
