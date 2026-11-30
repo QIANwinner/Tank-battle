@@ -34707,6 +34707,34 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return kept || JSON.stringify({ t: T.tileAtNow(11, 10) });
   });
 
+  // U10088–U10090: 弹药补给
+  await senseCheck("U10088 补给道具已注册", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('resupply');
+    T.quit();
+    return ok === true || 'apply failed';
+  });
+  await senseCheck("U10089 补给延长激活时限", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('smoke');
+    const fxo = T.fxObjNow && T.fxObjNow();
+    if (!fxo) { T.quit(); return 'nofx'; }
+    fxo.smoke = 2;
+    T.applyPowerupNow('resupply');
+    const extended = fxo.smoke >= 9;
+    T.quit();
+    return extended || JSON.stringify({ sm: fxo.smoke });
+  });
+  await senseCheck("U10090 未激活不被凭空创造", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('resupply');
+    const fxo = T.fxObjNow && T.fxObjNow();
+    if (!fxo) { T.quit(); return 'nofx'; }
+    const clean = !(fxo.wallpierce > 0) && !(fxo.swift > 0);
+    T.quit();
+    return clean || 'phantom timer';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
