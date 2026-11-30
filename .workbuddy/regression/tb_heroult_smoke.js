@@ -34075,6 +34075,50 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return bolt || 'no bolt elem bullet';
   });
 
+  // U10040–U10042: 点燃草丛
+  await senseCheck("U10040 火弹烧掉草格", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.setTileNow && T.setTileNow(10, 5, 4);
+    T.applyPowerupNow('fireShot');
+    const p = T.playerRefNow();
+    if (!p) { T.quit(); return 'nop'; }
+    p.x = 10 * 24 - 60; p.y = 5 * 24; p.dir = 2;
+    T.firePlayerNow();
+    let burned = false;
+    for (let i = 0; i < 40; i++) { await Z(60); const t = T.tileAtNow ? T.tileAtNow(10, 5) : -1; if (t === 0) { burned = true; break; } }
+    T.quit();
+    return burned || JSON.stringify({ ok });
+  });
+  await senseCheck("U10041 点燃灼烧邻近敌人", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setTileNow && T.setTileNow(10, 5, 4);
+    T.spawnFoeNow(10 * 24 + 6, 5 * 24 + 30, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (e) { e.freezeT = 1e9; e.hp = 9; e.maxHp = 9; }
+    T.applyPowerupNow('fireShot');
+    const p = T.playerRefNow();
+    p.x = 10 * 24 - 60; p.y = 5 * 24; p.dir = 2;
+    T.firePlayerNow();
+    let burnt = false;
+    for (let i = 0; i < 40; i++) { await Z(70); if (e && (e.burnT || 0) > 0) { burnt = true; break; } }
+    T.quit();
+    return burnt || JSON.stringify({ bt: e && e.burnT });
+  });
+  await senseCheck("U10042 非火弹不点燃", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setTileNow && T.setTileNow(10, 5, 4);
+    const p = T.playerRefNow();
+    p.x = 10 * 24 - 60; p.y = 5 * 24; p.dir = 2;
+    T.firePlayerNow();
+    await Z(900);
+    const t = T.tileAtNow ? T.tileAtNow(10, 5) : -1;
+    T.quit();
+    return t === 4 || JSON.stringify({ t });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
