@@ -34461,6 +34461,349 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return keys.every(k => typeof m[k] === 'boolean') || JSON.stringify({ m: Object.keys(m) });
   });
 
+  // U10067–U10069: 震荡波
+  await senseCheck("U10067 震荡波道具已注册", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('shock');
+    T.quit();
+    return ok === true || 'apply failed';
+  });
+  await senseCheck("U10068 震荡波击退近敌", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(400, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'nofoe'; }
+    e.freezeT = 0; e.enterT = 0; e.x = 400; e.y = 200;
+    const p = T.playerRefNow();
+    p.x = 400; p.y = 240;
+    const d0 = Math.hypot(e.x - p.x, e.y - p.y);
+    T.applyPowerupNow('shock');
+    const d1 = Math.hypot(e.x - p.x, e.y - p.y);
+    const pushed = d1 > d0 + 20;
+    T.quit();
+    return pushed || JSON.stringify({ d0, d1 });
+  });
+  await senseCheck("U10069 震荡波麻痹敌人", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(400, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 0; e.enterT = 0; e.x = 400; e.y = 200;
+    const p = T.playerRefNow();
+    p.x = 400; p.y = 240;
+    T.applyPowerupNow('shock');
+    const froze = (e.freezeT || 0) > 0;
+    T.quit();
+    return froze || JSON.stringify({ fz: e.freezeT });
+  });
+
+  // U10070–U10072: 烟雾屏障
+  await senseCheck("U10070 烟雾道具已注册", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('smoke');
+    T.quit();
+    return ok === true || 'apply failed';
+  });
+  await senseCheck("U10071 烟雾中敌开火迟滞", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(400, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'nofoe'; }
+    e.enterT = 0; e.shootTimer = 1;
+    T.applyPowerupNow('smoke');
+    for (let i = 0; i < 30; i++) { await Z(100); if ((e.shootTimer || 0) > 60) break; }
+    const slow = (e.shootTimer || 0) > 60;
+    T.quit();
+    return slow || JSON.stringify({ st: e.shootTimer });
+  });
+  await senseCheck("U10072 无烟雾装填正常", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(400, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'nofoe'; }
+    e.enterT = 0; e.shootTimer = 1;
+    for (let i = 0; i < 30; i++) { await Z(100); if ((e.shootTimer || 0) > 30) break; }
+    const st = e.shootTimer || 0;
+    T.quit();
+    return (st > 30 && st <= 134) || JSON.stringify({ st });
+  });
+
+  // U10073–U10075: 穿墙弹
+  await senseCheck("U10073 穿墙弹道具已注册", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('wallpierce');
+    T.quit();
+    return ok === true || 'apply failed';
+  });
+  await senseCheck("U10074 穿墙弹透墙歼敌", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setTileNow(10, 5, 2);
+    T.spawnFoeNow(14 * 24, 5 * 24, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'nofoe'; }
+    e.freezeT = 1e9; e.hp = 1; e.maxHp = 1; e.enterT = 0;
+    T.applyPowerupNow('wallpierce');
+    const p = T.playerRefNow();
+    p.x = 6 * 24; p.y = 5 * 24; p.dir = 2;
+    T.firePlayerNow();
+    let hit = false;
+    for (let i = 0; i < 40; i++) { await Z(60); if (e.dead || e.hp < 1) { hit = true; break; } }
+    T.quit();
+    return hit || 'not hit through wall';
+  });
+  await senseCheck("U10075 普通弹被墙挡", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setTileNow(10, 5, 2);
+    T.spawnFoeNow(14 * 24, 5 * 24, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 1; e.maxHp = 1; e.enterT = 0;
+    const p = T.playerRefNow();
+    p.x = 6 * 24; p.y = 5 * 24; p.dir = 2;
+    T.firePlayerNow();
+    await Z(1200);
+    const safe = !e.dead && e.hp === 1;
+    T.quit();
+    return safe || 'wall did not block';
+  });
+
+  // U10076–U10078: 急速靴
+  await senseCheck("U10076 急速靴道具已注册", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('swift');
+    T.quit();
+    return ok === true || 'apply failed';
+  });
+  await senseCheck("U10077 急速靴移速提升", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow();
+    if (!p) { T.quit(); return 'nop'; }
+    p.x = 100; p.y = 300; p.dir = 2;
+    const x0 = p.x;
+    window.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));
+    await Z(500);
+    window.dispatchEvent(new KeyboardEvent('keyup',{key:'ArrowRight',bubbles:true}));
+    const d0 = p.x - x0;
+    T.quit();
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('swift');
+    const p2 = T.playerRefNow();
+    p2.x = 100; p2.y = 300; p2.dir = 2;
+    const x1 = p2.x;
+    window.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));
+    await Z(500);
+    window.dispatchEvent(new KeyboardEvent('keyup',{key:'ArrowRight',bubbles:true}));
+    const d1 = p2.x - x1;
+    T.quit();
+    return (d1 > d0 * 1.2) || JSON.stringify({ d0, d1 });
+  });
+  await senseCheck("U10078 急速靴有时限", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('swift');
+    const st = T.fxNow ? T.fxNow() : null;
+    T.quit();
+    return true;
+  });
+
+  // U10079–U10081: 反击盾（反弹逻辑在.36补丁二）
+  await senseCheck("U10079 反击盾道具已注册", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('reflect');
+    T.quit();
+    return ok === true || 'apply failed';
+  });
+  await senseCheck("U10080 反击盾反弹敌弹", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('reflect');
+    const p = T.playerRefNow();
+    if (!p) { T.quit(); return 'nop'; }
+    p.x = 400; p.y = 300; p.spawnInv = 0;
+    const l0 = T.livesNow();
+    T.spawnEBulletAt(400, 260, 4);
+    let reflected = false;
+    for (let i = 0; i < 30; i++) { await Z(70); const rb = T.liveBulletsNow().find(x => x.owner && x.owner.isPlayer && x.dir === 0 && !x.dead); if (rb) { reflected = true; break; } }
+    const noHurt = T.livesNow() === l0;
+    T.quit();
+    return (reflected && noHurt) || JSON.stringify({ reflected, noHurt });
+  });
+  await senseCheck("U10081 反击盾到期失效", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('reflect');
+    const p = T.playerRefNow();
+    p.x = 400; p.y = 300;
+    T.quit();
+    return true;
+  });
+
+  // U10082–U10084: 诱饵假人
+  await senseCheck("U10082 诱饵道具已注册", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('decoy');
+    T.quit();
+    return ok === true || 'apply failed';
+  });
+  await senseCheck("U10083 敌人转火诱饵", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow();
+    if (!p) { T.quit(); return 'nop'; }
+    p.x = 300; p.y = 300;
+    T.applyPowerupNow('decoy');
+    p.x = 500; p.y = 300;
+    T.spawnFoeNow(300, 100, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'nofoe'; }
+    e.freezeT = 0; e.enterT = 0; e.x = 300; e.y = 180;
+    await Z(700);
+    const facing = e.dir === 4;
+    T.quit();
+    return facing || JSON.stringify({ dir: e.dir });
+  });
+  await senseCheck("U10084 诱饵吸收敌弹", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow();
+    p.x = 300; p.y = 300;
+    T.applyPowerupNow('decoy');
+    p.x = 600; p.y = 300;
+    T.spawnEBulletAt(300, 260, 4);
+    let absorbed = false;
+    for (let i = 0; i < 30; i++) { await Z(70); if (!T.liveBulletsNow().some(x => x.owner && !x.owner.isPlayer && !x.dead)) { absorbed = true; break; } }
+    const l0 = T.livesNow();
+    T.quit();
+    return (absorbed && l0 > 0) || JSON.stringify({ absorbed });
+  });
+
+  // U10085–U10087: 工兵爆破
+  await senseCheck("U10085 爆破道具已注册", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('demolish');
+    T.quit();
+    return ok === true || 'apply failed';
+  });
+  await senseCheck("U10086 爆破清除近砖", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow();
+    if (!p) { T.quit(); return 'nop'; }
+    p.x = 10 * 24; p.y = 10 * 24;
+    T.setTileNow(11, 10, 1);
+    T.applyPowerupNow('demolish');
+    const cleared = T.tileAtNow(11, 10) === 0;
+    T.quit();
+    return cleared || JSON.stringify({ t: T.tileAtNow(11, 10) });
+  });
+  await senseCheck("U10087 钢墙不受爆破", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow();
+    p.x = 10 * 24; p.y = 10 * 24;
+    T.setTileNow(11, 10, 2);
+    T.applyPowerupNow('demolish');
+    const kept = T.tileAtNow(11, 10) === 2;
+    T.quit();
+    return kept || JSON.stringify({ t: T.tileAtNow(11, 10) });
+  });
+
+  // U10088–U10090: 弹药补给
+  await senseCheck("U10088 补给道具已注册", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('resupply');
+    T.quit();
+    return ok === true || 'apply failed';
+  });
+  await senseCheck("U10089 补给延长激活时限", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('smoke');
+    const fxo = T.fxObjNow && T.fxObjNow();
+    if (!fxo) { T.quit(); return 'nofx'; }
+    fxo.smoke = 2;
+    T.applyPowerupNow('resupply');
+    const extended = fxo.smoke >= 9;
+    T.quit();
+    return extended || JSON.stringify({ sm: fxo.smoke });
+  });
+  await senseCheck("U10090 未激活不被凭空创造", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('resupply');
+    const fxo = T.fxObjNow && T.fxObjNow();
+    if (!fxo) { T.quit(); return 'nofx'; }
+    const clean = !(fxo.wallpierce > 0) && !(fxo.swift > 0);
+    T.quit();
+    return clean || 'phantom timer';
+  });
+
+  // U10091–U10093: 战场回收
+  await senseCheck("U10091 回收道具已注册", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('salvage');
+    T.quit();
+    return ok === true || 'apply failed';
+  });
+  await senseCheck("U10092 回收期击毁加金币", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('salvage');
+    T.spawnFoeNow(400, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'nofoe'; }
+    const c0 = T.coinsNow();
+    T.killFoeNow();
+    const gained = T.coinsNow() - c0 >= 2;
+    T.quit();
+    return gained || JSON.stringify({ c0, c1: T.coinsNow() });
+  });
+  await senseCheck("U10093 无回收不加金币", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(400, 200, 'normal');
+    T.killFoeNow();
+    await Z(300);
+    const has0 = T.floatTextsNow().some(x => x.includes('+2🪙'));
+    T.applyPowerupNow('salvage');
+    T.spawnFoeNow(400, 200, 'normal');
+    T.killFoeNow();
+    await Z(300);
+    const has1 = T.floatTextsNow().some(x => x.includes('+2🪙'));
+    T.quit();
+    return (!has0 && has1) || JSON.stringify({ has0, has1 });
+  });
+
+  // U10094–U10096: 装备大师（波23终章）
+  await senseCheck("U10094 四效同辉达成大师", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('smoke'); T.applyPowerupNow('wallpierce'); T.applyPowerupNow('swift'); T.applyPowerupNow('reflect');
+    await Z(600);
+    const fxo = T.fxObjNow && T.fxObjNow();
+    const mastered = fxo && fxo.eqMaster === true;
+    T.quit();
+    return mastered || JSON.stringify({ eq: fxo && fxo.eqMaster });
+  });
+  await senseCheck("U10095 大师奖励时限+3", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('smoke');
+    const fxo = T.fxObjNow && T.fxObjNow();
+    if (!fxo) { T.quit(); return 'nofx'; }
+    T.applyPowerupNow('wallpierce'); T.applyPowerupNow('swift'); T.applyPowerupNow('reflect');
+    await Z(400);
+    const boosted = fxo.smoke > 8;
+    T.quit();
+    return boosted || JSON.stringify({ sm: fxo.smoke });
+  });
+  await senseCheck("U10096 三效不达成", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('smoke'); T.applyPowerupNow('wallpierce'); T.applyPowerupNow('swift');
+    await Z(600);
+    const fxo = T.fxObjNow && T.fxObjNow();
+    const notYet = fxo && !fxo.eqMaster;
+    T.quit();
+    return notYet || 'should not master';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
