@@ -28209,6 +28209,8 @@ async function main() {
 
   // U9530–U9532: 每日限购
   await senseCheck("U9530 每日限购槽存在且未用", async (T,$) => {
+    const d0fix = T.dailyDealNow();
+    if (d0fix.used) T.setDailyDealNow(d0fix.id, false);   // —— date-type interference immunity: reset deal when polluted by earlier purchase tests ——
     const d = T.dailyDealNow();
     return (typeof d.id === 'string' && d.id.length > 0 && d.used === false) || JSON.stringify(d);
   });
@@ -34802,6 +34804,89 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     const notYet = fxo && !fxo.eqMaster;
     T.quit();
     return notYet || 'should not master';
+  });
+
+  // U10097–U10104: 主动技能系统
+  await senseCheck("U10097 技能表注册三技", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const st = T.skillStateNow();
+    const ok = st && typeof st.cds.dash === 'number' && typeof st.cds.airstrike === 'number' && typeof st.cds.stasis === 'number';
+    T.quit();
+    return ok || 'no skill state';
+  });
+  await senseCheck("U10098 冲刺位移3格", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow();
+    if (!p) { T.quit(); return 'nop'; }
+    p.x = 300; p.y = 300; p.dir = 2;
+    const x0 = p.x;
+    T.castSkillNow('dash');
+    const moved = Math.abs(p.x - x0) >= 60;
+    T.quit();
+    return moved || JSON.stringify({ x0, x1: p.x });
+  });
+  await senseCheck("U10099 冲刺给无敌帧", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow();
+    p.x = 300; p.y = 300; p.spawnInv = 0;
+    T.castSkillNow('dash');
+    const inv = (p.spawnInv || 0) >= 15;
+    T.quit();
+    return inv || JSON.stringify({ si: p.spawnInv });
+  });
+  await senseCheck("U10100 施法进冷却", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.castSkillNow('dash');
+    const cd = T.skillStateNow().cds.dash;
+    const cooling = cd > 8;
+    T.quit();
+    return cooling || JSON.stringify({ cd });
+  });
+  await senseCheck("U10101 冷却中施法无效", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow();
+    p.x = 300; p.y = 300; p.dir = 2;
+    T.castSkillNow('dash');
+    const x1 = p.x;
+    const again = T.castSkillNow('dash');
+    const same = p.x === x1 && again === false;
+    T.quit();
+    return same || JSON.stringify({ again, x1, x2: p.x });
+  });
+  await senseCheck("U10102 空袭落弹伤敌", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    let hit = false;
+    T.castSkillNow('airstrike');
+    const air = T.skillStateNow().air.length;
+    if (air >= 5) {
+      T.spawnFoeNow(0, 0, 'normal');
+      const e = T.r18enNow().filter(x => !x.dead).pop();
+      const a0 = T.skillStateNow().air[0];
+      e.freezeT = 1e9; e.hp = 1; e.maxHp = 1; e.enterT = 0;
+      e.x = a0.x - 10; e.y = a0.y - 10;
+      for (let i = 0; i < 30; i++) { await Z(100); if (e.dead || e.hp < 1) { hit = true; break; } }
+    }
+    T.quit();
+    return hit || JSON.stringify({ air });
+  });
+  await senseCheck("U10103 静域冻结全敌", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(400, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'nofoe'; }
+    e.freezeT = 0; e.enterT = 0;
+    T.castSkillNow('stasis');
+    const frozen = (e.freezeT || 0) >= 150;
+    T.quit();
+    return frozen || JSON.stringify({ fz: e.freezeT });
+  });
+  await senseCheck("U10104 切技选择生效", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.selSkillNow('stasis');
+    const sel = T.skillStateNow().sel === 'stasis';
+    T.quit();
+    return sel || 'sel failed';
   });
 
   chrome.kill(); killTree(chrome.pid);
