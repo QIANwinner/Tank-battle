@@ -34529,6 +34529,46 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return (st > 30 && st <= 134) || JSON.stringify({ st });
   });
 
+  // U10073–U10075: 穿墙弹
+  await senseCheck("U10073 穿墙弹道具已注册", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('wallpierce');
+    T.quit();
+    return ok === true || 'apply failed';
+  });
+  await senseCheck("U10074 穿墙弹透墙歼敌", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setTileNow(10, 5, 2);
+    T.spawnFoeNow(14 * 24, 5 * 24, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'nofoe'; }
+    e.freezeT = 1e9; e.hp = 1; e.maxHp = 1; e.enterT = 0;
+    T.applyPowerupNow('wallpierce');
+    const p = T.playerRefNow();
+    p.x = 6 * 24; p.y = 5 * 24; p.dir = 2;
+    T.firePlayerNow();
+    let hit = false;
+    for (let i = 0; i < 40; i++) { await Z(60); if (e.dead || e.hp < 1) { hit = true; break; } }
+    T.quit();
+    return hit || 'not hit through wall';
+  });
+  await senseCheck("U10075 普通弹被墙挡", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setTileNow(10, 5, 2);
+    T.spawnFoeNow(14 * 24, 5 * 24, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 1; e.maxHp = 1; e.enterT = 0;
+    const p = T.playerRefNow();
+    p.x = 6 * 24; p.y = 5 * 24; p.dir = 2;
+    T.firePlayerNow();
+    await Z(1200);
+    const safe = !e.dead && e.hp === 1;
+    T.quit();
+    return safe || 'wall did not block';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;

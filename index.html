@@ -1881,7 +1881,7 @@
       <button id="errReload">立即刷新</button>
     </div>
   </div>
-  <div id="mark">DESIGNED BY QIAN · V1.3.33</div>
+  <div id="mark">DESIGNED BY QIAN · V1.3.34</div>
 
   <div id="upgradeBox">
     <div class="upTitle">关卡完成 · 强化三选一</div>
@@ -2125,6 +2125,7 @@
     boltShot: { color: '#ffee58', label: '雷电弹' },   // —— v1.3.22 元素·雷 ——
     shock:  { color: '#ffab40', label: '震荡波' },   // —— v1.3.32 ——
     smoke:  { color: '#b0bec5', label: '烟雾屏障' },   // —— v1.3.33 ——
+    wallpierce: { color: '#cfd8dc', label: '穿墙弹' },   // —— v1.3.34 ——
   };
   const POWERUP_LIST = Object.keys(POWERUP_DEF);
 
@@ -5276,6 +5277,13 @@
         }
       }
       if (isBlocked(b.x, b.y, b.size, true)) {
+        if (b.owner && b.owner.isPlayer && fx.wallpierce > 0) {   // —— v1.3.34 穿墙透壁 ——
+          const gx34 = Math.floor(cx / TILE), gy34 = Math.floor(cy / TILE);
+          let wpAny34 = false;
+          const wx0 = Math.floor(b.x / TILE), wx1 = Math.floor((b.x + b.size - 0.01) / TILE), wy0 = Math.floor(b.y / TILE), wy1 = Math.floor((b.y + b.size - 0.01) / TILE);
+          for (let yy34 = wy0; yy34 <= wy1 && !wpAny34; yy34++) for (let xx34 = wx0; xx34 <= wx1 && !wpAny34; xx34++) if (inside(xx34, yy34) && (map[yy34][xx34] === TILE_BRICK || map[yy34][xx34] === TILE_STEEL)) wpAny34 = true;
+          if (wpAny34) continue;
+        }
         { let bumperHit149 = false;   // —— v1.2.149 弹跳弹墙反射(全子弹) ——
           const bx0 = Math.floor(b.x / TILE), bx1 = Math.floor((b.x + b.size - 0.01) / TILE), by0 = Math.floor(b.y / TILE), by1 = Math.floor((b.y + b.size - 0.01) / TILE);
           for (let yy = by0; yy <= by1 && !bumperHit149; yy++) for (let xx = bx0; xx <= bx1; xx++) if (inside(xx, yy) && map[yy][xx] === TILE_BUMPER) { bumperHit149 = true; break; }
@@ -6350,6 +6358,7 @@
         else fx.boltShot = 10;
         break;
       case 'smoke': fx.smoke = 8; break;   // —— v1.3.33 烟雾屏障 8s ——
+      case 'wallpierce': fx.wallpierce = 10; break;   // —— v1.3.34 穿墙弹 10s ——
       case 'shock': {   // —— v1.3.32 震荡波冲击 ——
         if (player) {
           const pcx = player.x + TANK_SIZE / 2, pcy = player.y + TANK_SIZE / 2;
@@ -6966,6 +6975,7 @@
     if (fx.iceShot > 0) fx.iceShot -= dt;
     if (fx.boltShot > 0) fx.boltShot -= dt;
     if (fx.smoke > 0) fx.smoke -= dt;   // —— v1.3.33 烟雾时限 ——
+    if (fx.wallpierce > 0) fx.wallpierce -= dt;   // —— v1.3.34 穿墙时限 ——
     if (fx.steamShot > 0) fx.steamShot -= dt;   // —— v1.3.29 融合弹时限 ——
     if (fx.plasmaShot > 0) fx.plasmaShot -= dt;
     if (fx.superShot > 0) fx.superShot -= dt;
@@ -29133,7 +29143,7 @@ function dangerClass(lives) { return lives <= 1 ? 'danger' : ''; }
     g.fillStyle = _gl; roundRect(g, W2 / 2 - 140, H2 - 126, 280, 10, 5); g.fill();
     g.fillStyle = '#0a0e1a'; g.font = '800 15px "Segoe UI", sans-serif';
     g.fillText('生涯评级 ' + _grade, W2 / 2, H2 - 100);
-    g.fillText('DESIGNED BY QIAN · V1.3.33', W2 / 2, H2 - 78);
+    g.fillText('DESIGNED BY QIAN · V1.3.34', W2 / 2, H2 - 78);
     const d = new Date(S.date || Date.now());
     const ds = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     g.fillStyle = 'rgba(90, 106, 138, 0.7)';
