@@ -34428,6 +34428,39 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return safe || JSON.stringify({ hp: e.hp });
   });
 
+  // U10064–U10066: 元素大师
+  await senseCheck("U10064 点燃计入大师追踪", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setTileNow(10, 5, 4);
+    T.applyPowerupNow('fireShot');
+    const p = T.playerRefNow();
+    p.x = 10 * 24 - 70; p.y = 5 * 24; p.dir = 2;
+    T.firePlayerNow();
+    let marked = false;
+    for (let i = 0; i < 40; i++) { await Z(60); const m = T.elemMasteryNow(); if (m.ignite) { marked = true; break; } }
+    T.quit();
+    return marked || 'ignite not marked';
+  });
+  await senseCheck("U10065 融合计入大师追踪", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('fireShot');
+    T.applyPowerupNow('iceShot');
+    T.firePlayerNow();
+    let fused = false;
+    for (let i = 0; i < 20; i++) { await Z(60); if (T.elemMasteryNow().fuse) { fused = true; break; } }
+    T.quit();
+    return fused || 'fuse not marked';
+  });
+  await senseCheck("U10066 大师追踪字段齐全", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const m = T.elemMasteryNow();
+    T.quit();
+    const keys = ['ignite', 'zap', 'freeze', 'melt', 'resonate', 'fuse', 'mastered'];
+    return keys.every(k => typeof m[k] === 'boolean') || JSON.stringify({ m: Object.keys(m) });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
