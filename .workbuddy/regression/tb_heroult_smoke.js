@@ -34384,6 +34384,50 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return sup || 'no super bullet';
   });
 
+  // U10061–U10063: 元素潮汐
+  await senseCheck("U10061 潮汐钩子可控", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.tideForceNow ? T.tideForceNow('bolt') : false;
+    const st = T.elemTideNow ? T.elemTideNow() : {};
+    T.quit();
+    return (ok === 'bolt' && st.type === 'bolt' && st.t > 0) || JSON.stringify({ ok, st });
+  });
+  await senseCheck("U10062 雷潮增幅感电范围", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setTileNow(10, 5, 3);
+    T.spawnFoeNow(10 * 24 + 60, 5 * 24 + 30, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'nofoe'; }
+    e.freezeT = 1e9; e.hp = 5; e.maxHp = 5; e.enterT = 0;
+    T.tideForceNow('bolt');
+    T.applyPowerupNow('boltShot');
+    const p = T.playerRefNow();
+    p.x = 10 * 24 - 70; p.y = 5 * 24; p.dir = 2;
+    T.firePlayerNow();
+    let zapped = false;
+    for (let i = 0; i < 40; i++) { await Z(60); if (e.hp < 5 || e.dead) { zapped = true; break; } }
+    T.quit();
+    return zapped || JSON.stringify({ hp: e.hp });
+  });
+  await senseCheck("U10063 无潮时远敌不受感电", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setTileNow(10, 5, 3);
+    T.spawnFoeNow(10 * 24 + 60, 5 * 24 + 30, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 5; e.maxHp = 5; e.enterT = 0;
+    T.tideForceNow(null);
+    T.applyPowerupNow('boltShot');
+    const p = T.playerRefNow();
+    p.x = 10 * 24 - 70; p.y = 5 * 24; p.dir = 2;
+    T.firePlayerNow();
+    await Z(1200);
+    const safe = !e.dead && e.hp === 5;
+    T.quit();
+    return safe || JSON.stringify({ hp: e.hp });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
