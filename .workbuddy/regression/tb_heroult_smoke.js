@@ -34735,6 +34735,41 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return clean || 'phantom timer';
   });
 
+  // U10091–U10093: 战场回收
+  await senseCheck("U10091 回收道具已注册", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('salvage');
+    T.quit();
+    return ok === true || 'apply failed';
+  });
+  await senseCheck("U10092 回收期击毁加金币", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('salvage');
+    T.spawnFoeNow(400, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'nofoe'; }
+    const c0 = T.coinsNow();
+    T.killFoeNow();
+    const gained = T.coinsNow() - c0 >= 2;
+    T.quit();
+    return gained || JSON.stringify({ c0, c1: T.coinsNow() });
+  });
+  await senseCheck("U10093 无回收不加金币", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(400, 200, 'normal');
+    T.killFoeNow();
+    await Z(300);
+    const has0 = T.floatTextsNow().some(x => x.includes('+2🪙'));
+    T.applyPowerupNow('salvage');
+    T.spawnFoeNow(400, 200, 'normal');
+    T.killFoeNow();
+    await Z(300);
+    const has1 = T.floatTextsNow().some(x => x.includes('+2🪙'));
+    T.quit();
+    return (!has0 && has1) || JSON.stringify({ has0, has1 });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
