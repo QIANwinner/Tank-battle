@@ -34212,6 +34212,49 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return t === 3 || JSON.stringify({ t });
   });
 
+  // U10049–U10051: 融化与熄灭
+  await senseCheck("U10049 火弹熔冰为水", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setTileNow(10, 5, 7);
+    T.applyPowerupNow('fireShot');
+    const p = T.playerRefNow();
+    p.x = 10 * 24 - 70; p.y = 5 * 24; p.dir = 2;
+    T.firePlayerNow();
+    let melted = false;
+    for (let i = 0; i < 40; i++) { await Z(60); if (T.tileAtNow(10, 5) === 3) { melted = true; break; } }
+    T.quit();
+    return melted || JSON.stringify({ t: 'no' });
+  });
+  await senseCheck("U10050 火弹入水熄灭", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setTileNow(10, 5, 3);
+    T.applyPowerupNow('fireShot');
+    const p = T.playerRefNow();
+    p.x = 10 * 24 - 70; p.y = 5 * 24; p.dir = 2;
+    T.firePlayerNow();
+    await Z(400);
+    const alive = T.liveBulletsNow().filter(x => x.elem === 'fire' && !x.dead).length;
+    await Z(700);
+    const alive2 = T.liveBulletsNow().filter(x => x.elem === 'fire' && !x.dead).length;
+    T.quit();
+    return alive2 === 0 || JSON.stringify({ alive, alive2 });
+  });
+  await senseCheck("U10051 冰弹入水不熄灭", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setTileNow(10, 5, 3);
+    T.applyPowerupNow('iceShot');
+    const p = T.playerRefNow();
+    p.x = 10 * 24 - 70; p.y = 5 * 24; p.dir = 2;
+    T.firePlayerNow();
+    let frozenOrPassed = false;
+    for (let i = 0; i < 40; i++) { await Z(60); if (T.tileAtNow(10, 5) === 7) { frozenOrPassed = true; break; } }
+    T.quit();
+    return frozenOrPassed || 'ice bullet died in water?';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
