@@ -34169,6 +34169,49 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return safe || JSON.stringify({ hp: e.hp });
   });
 
+  // U10046–U10048: 冰冻水面
+  await senseCheck("U10046 冰弹冻结水格", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setTileNow(10, 5, 3);
+    T.applyPowerupNow('iceShot');
+    const p = T.playerRefNow();
+    p.x = 10 * 24 - 70; p.y = 5 * 24; p.dir = 2;
+    T.firePlayerNow();
+    let froze = false;
+    for (let i = 0; i < 40; i++) { await Z(60); if (T.tileAtNow(10, 5) === 7) { froze = true; break; } }
+    T.quit();
+    return froze || JSON.stringify({ t: T.tileAtNow ? ' hook' : 'nohook' });
+  });
+  await senseCheck("U10047 冻水8秒后还原", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setTileNow(10, 5, 3);
+    T.applyPowerupNow('iceShot');
+    const p = T.playerRefNow();
+    p.x = 10 * 24 - 70; p.y = 5 * 24; p.dir = 2;
+    T.firePlayerNow();
+    let froze = false;
+    for (let i = 0; i < 40; i++) { await Z(60); if (T.tileAtNow(10, 5) === 7) { froze = true; break; } }
+    if (!froze) { T.quit(); return 'nofreeze'; }
+    let melted = false;
+    for (let i = 0; i < 130; i++) { await Z(90); if (T.tileAtNow(10, 5) === 3) { melted = true; break; } }
+    T.quit();
+    return melted || 'notmelted';
+  });
+  await senseCheck("U10048 非冰弹不冻结", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setTileNow(10, 5, 3);
+    const p = T.playerRefNow();
+    p.x = 10 * 24 - 70; p.y = 5 * 24; p.dir = 2;
+    T.firePlayerNow();
+    await Z(1000);
+    const t = T.tileAtNow(10, 5);
+    T.quit();
+    return t === 3 || JSON.stringify({ t });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
