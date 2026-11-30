@@ -34119,6 +34119,56 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return t === 4 || JSON.stringify({ t });
   });
 
+  // U10043–U10045: 导电水域
+  await senseCheck("U10043 雷弹过水电击敌人", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setTileNow(10, 5, 3);
+    T.spawnFoeNow(10 * 24 + 20, 5 * 24 + 26, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'nofoe'; }
+    e.freezeT = 1e9; e.hp = 5; e.maxHp = 5; e.enterT = 0;
+    T.applyPowerupNow('boltShot');
+    const p = T.playerRefNow();
+    p.x = 10 * 24 - 70; p.y = 5 * 24; p.dir = 2;
+    T.firePlayerNow();
+    let zapped = false;
+    for (let i = 0; i < 40; i++) { await Z(60); if (e.hp < 5 || e.dead) { zapped = true; break; } }
+    T.quit();
+    return zapped || JSON.stringify({ hp: e.hp });
+  });
+  await senseCheck("U10044 感电附带麻痹", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setTileNow(10, 5, 3);
+    T.spawnFoeNow(10 * 24 + 20, 5 * 24 + 26, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 0; e.hp = 9; e.maxHp = 9; e.enterT = 0;
+    T.applyPowerupNow('boltShot');
+    const p = T.playerRefNow();
+    p.x = 10 * 24 - 70; p.y = 5 * 24; p.dir = 2;
+    T.firePlayerNow();
+    let fro = false;
+    for (let i = 0; i < 40; i++) { await Z(60); if ((e.freezeT || 0) > 0 && e.freezeT < 1e8) { fro = true; break; } }
+    T.quit();
+    return fro || JSON.stringify({ fz: e.freezeT });
+  });
+  await senseCheck("U10045 雷弹非水不放电", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(10 * 24 + 20, 5 * 24 + 26, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 5; e.maxHp = 5; e.enterT = 0;
+    T.applyPowerupNow('boltShot');
+    const p = T.playerRefNow();
+    p.x = 10 * 24 - 70; p.y = 5 * 24; p.dir = 2;
+    T.firePlayerNow();
+    await Z(1100);
+    const safe = e.hp === 5 && !e.dead;
+    T.quit();
+    return safe || JSON.stringify({ hp: e.hp });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
