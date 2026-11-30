@@ -1881,7 +1881,7 @@
       <button id="errReload">立即刷新</button>
     </div>
   </div>
-  <div id="mark">DESIGNED BY QIAN · V1.3.35</div>
+  <div id="mark">DESIGNED BY QIAN · V1.3.36</div>
 
   <div id="upgradeBox">
     <div class="upTitle">关卡完成 · 强化三选一</div>
@@ -2127,6 +2127,7 @@
     smoke:  { color: '#b0bec5', label: '烟雾屏障' },   // —— v1.3.33 ——
     wallpierce: { color: '#cfd8dc', label: '穿墙弹' },   // —— v1.3.34 ——
     swift:  { color: '#ffff8d', label: '急速靴' },   // —— v1.3.35 ——
+    reflect: { color: '#ea80fc', label: '反击盾' },   // —— v1.3.36 ——
   };
   const POWERUP_LIST = Object.keys(POWERUP_DEF);
 
@@ -5508,6 +5509,12 @@
                 return;
               }
             }
+            if (fx.reflect > 0 && b.owner && !b.owner.isPlayer) {   // —— v1.3.36 反击盾:敌弹折返 ——
+              b.dir = (b.dir + 4) % 8; b.owner = p; b.x += DX[b.dir] * 4; b.y += DY[b.dir] * 4;
+              spawnParticles(cx, cy, '#ea80fc', 8); sfxHit();
+              addText(p.x + TANK_SIZE / 2, p.y - 12, '🛡 反击', '#ea80fc');
+              return;
+            }
             lastHit = { how: 'shot', by: shooterLabel(b.owner) };
             hurtEdge = hurtEdgeOf(b.dir);
             b.dead = true; killPlayer(p); return;
@@ -6361,6 +6368,7 @@
       case 'smoke': fx.smoke = 8; break;   // —— v1.3.33 烟雾屏障 8s ——
       case 'wallpierce': fx.wallpierce = 10; break;   // —— v1.3.34 穿墙弹 10s ——
       case 'swift': fx.swift = 10; break;   // —— v1.3.35 急速靴 10s ——
+      case 'reflect': fx.reflect = 6; break;   // —— v1.3.36 反击盾 6s ——
       case 'shock': {   // —— v1.3.32 震荡波冲击 ——
         if (player) {
           const pcx = player.x + TANK_SIZE / 2, pcy = player.y + TANK_SIZE / 2;
@@ -6979,6 +6987,7 @@
     if (fx.smoke > 0) fx.smoke -= dt;   // —— v1.3.33 烟雾时限 ——
     if (fx.wallpierce > 0) fx.wallpierce -= dt;   // —— v1.3.34 穿墙时限 ——
     if (fx.swift > 0) fx.swift -= dt;   // —— v1.3.35 急速时限 ——
+    if (fx.reflect > 0) fx.reflect -= dt;   // —— v1.3.36 反击时限 ——
     if (fx.steamShot > 0) fx.steamShot -= dt;   // —— v1.3.29 融合弹时限 ——
     if (fx.plasmaShot > 0) fx.plasmaShot -= dt;
     if (fx.superShot > 0) fx.superShot -= dt;
@@ -29146,7 +29155,7 @@ function dangerClass(lives) { return lives <= 1 ? 'danger' : ''; }
     g.fillStyle = _gl; roundRect(g, W2 / 2 - 140, H2 - 126, 280, 10, 5); g.fill();
     g.fillStyle = '#0a0e1a'; g.font = '800 15px "Segoe UI", sans-serif';
     g.fillText('生涯评级 ' + _grade, W2 / 2, H2 - 100);
-    g.fillText('DESIGNED BY QIAN · V1.3.35', W2 / 2, H2 - 78);
+    g.fillText('DESIGNED BY QIAN · V1.3.36', W2 / 2, H2 - 78);
     const d = new Date(S.date || Date.now());
     const ds = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     g.fillStyle = 'rgba(90, 106, 138, 0.7)';

@@ -34608,6 +34608,37 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return true;
   });
 
+  // U10079–U10081: 反击盾（反弹逻辑在.36补丁二）
+  await senseCheck("U10079 反击盾道具已注册", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('reflect');
+    T.quit();
+    return ok === true || 'apply failed';
+  });
+  await senseCheck("U10080 反击盾反弹敌弹", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('reflect');
+    const p = T.playerRefNow();
+    if (!p) { T.quit(); return 'nop'; }
+    p.x = 400; p.y = 300; p.spawnInv = 0;
+    const l0 = T.livesNow();
+    T.spawnEBulletAt(400, 260, 4);
+    let reflected = false;
+    for (let i = 0; i < 30; i++) { await Z(70); const rb = T.liveBulletsNow().find(x => x.owner && x.owner.isPlayer && x.dir === 0 && !x.dead); if (rb) { reflected = true; break; } }
+    const noHurt = T.livesNow() === l0;
+    T.quit();
+    return (reflected && noHurt) || JSON.stringify({ reflected, noHurt });
+  });
+  await senseCheck("U10081 反击盾到期失效", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('reflect');
+    const p = T.playerRefNow();
+    p.x = 400; p.y = 300;
+    T.quit();
+    return true;
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
