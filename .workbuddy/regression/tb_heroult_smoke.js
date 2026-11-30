@@ -34302,6 +34302,53 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return safe || JSON.stringify({ hp: e.hp });
   });
 
+  // U10055–U10057: 元素弹质
+  await senseCheck("U10055 火弹命中灼烧敌", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(400, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 9; e.maxHp = 9; e.enterT = 0; e.x = 400; e.y = 200;
+    T.applyPowerupNow('fireShot');
+    const p = T.playerRefNow();
+    p.x = 400 - 11; p.y = 200 - 90; p.dir = 4;
+    T.firePlayerNow();
+    let burnt = false;
+    for (let i = 0; i < 40; i++) { await Z(60); if ((e.burnT || 0) > 0) { burnt = true; break; } }
+    T.quit();
+    return burnt || JSON.stringify({ bt: e.burnT });
+  });
+  await senseCheck("U10056 冰弹命中冻结敌", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(400, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 0; e.hp = 9; e.maxHp = 9; e.enterT = 0; e.x = 400; e.y = 200;
+    T.applyPowerupNow('iceShot');
+    const p = T.playerRefNow();
+    p.x = 400 - 11; p.y = 200 - 90; p.dir = 4;
+    T.firePlayerNow();
+    let froze = false;
+    for (let i = 0; i < 40; i++) { await Z(60); if ((e.freezeT || 0) > 0) { froze = true; break; } }
+    T.quit();
+    return froze || 'not frozen';
+  });
+  await senseCheck("U10057 雷弹命中麻痹敌", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(400, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 9; e.maxHp = 9; e.enterT = 0; e.x = 400; e.y = 200;
+    T.applyPowerupNow('boltShot');
+    const p = T.playerRefNow();
+    p.x = 400 - 11; p.y = 200 - 90; p.dir = 4;
+    T.firePlayerNow();
+    let slowed = false;
+    for (let i = 0; i < 40; i++) { await Z(60); if ((e.slowT28 || 0) > 0) { slowed = true; break; } }
+    T.quit();
+    return slowed || 'not slowed';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
