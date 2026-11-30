@@ -1881,7 +1881,7 @@
       <button id="errReload">立即刷新</button>
     </div>
   </div>
-  <div id="mark">DESIGNED BY QIAN · V1.3.26</div>
+  <div id="mark">DESIGNED BY QIAN · V1.3.27</div>
 
   <div id="upgradeBox">
     <div class="upTitle">关卡完成 · 强化三选一</div>
@@ -3890,7 +3890,7 @@
     shake = Math.max(shake, 10);
     sfxBoom();
     vibe([120, 60, 120]);
-    const R = 2 * TILE;   // 爆炸半径 2 格
+    const R = 2 * TILE * (barrelElemBoost ? 1.5 : 1);   // 爆炸半径 2 格（v1.3.27 火共鸣 ×1.5）
     for (const e of enemies) {
       if (e.dead || (e.isBoss && e.enterT > 0)) continue;
       const ecx = e.x + e.size / 2, ecy = e.y + e.size / 2;
@@ -3910,6 +3910,7 @@
 
   // 传送门：坦克中心进入门格即瞬移到另一端（带冷却防连穿）
   const frozenTiles = {};   // —— v1.3.25 冻结水面计时表 ——
+  let barrelElemBoost = false;   // —— v1.3.27 火弹油桶共鸣标记 ——
   function checkPortal(t) {
     if (!portals.length || t.portalCd > 0) return;
     const cx = t.x + t.size / 2, cy = t.y + t.size / 2;
@@ -5224,6 +5225,13 @@
       }
       if (b.elem === 'fire' && inside(Math.floor(cx / TILE), Math.floor(cy / TILE))) {   // —— v1.3.23/26 火弹反应 ——
         const gx23 = Math.floor(cx / TILE), gy23 = Math.floor(cy / TILE);
+        if (map[gy23][gx23] === TILE_BARREL || (inside(Math.floor((cx + DX[b.dir] * (b.size / 2 + 2)) / TILE), Math.floor((cy + DY[b.dir] * (b.size / 2 + 2)) / TILE)) && map[Math.floor((cy + DY[b.dir] * (b.size / 2 + 2)) / TILE)][Math.floor((cx + DX[b.dir] * (b.size / 2 + 2)) / TILE)] === TILE_BARREL)) {   // —— v1.3.27 火弹隔空引爆油桶（前缘检测） ——
+          barrelElemBoost = true;
+          const bt27x = map[gy23][gx23] === TILE_BARREL ? gx23 : Math.floor((cx + DX[b.dir] * (b.size / 2 + 2)) / TILE), bt27y = map[gy23][gx23] === TILE_BARREL ? gy23 : Math.floor((cy + DY[b.dir] * (b.size / 2 + 2)) / TILE);
+          explodeBarrel(bt27x, bt27y);
+          barrelElemBoost = false;
+          b.dead = true; return;
+        }
         if (map[gy23][gx23] === TILE_WATER) {   // —— v1.3.26 火弹入水熄灭 ——
           spawnParticles(cx, cy, '#b0bec5', 6);
           addText(cx, cy - 8, '💨 熄灭', '#b0bec5');
@@ -29035,7 +29043,7 @@ function dangerClass(lives) { return lives <= 1 ? 'danger' : ''; }
     g.fillStyle = _gl; roundRect(g, W2 / 2 - 140, H2 - 126, 280, 10, 5); g.fill();
     g.fillStyle = '#0a0e1a'; g.font = '800 15px "Segoe UI", sans-serif';
     g.fillText('生涯评级 ' + _grade, W2 / 2, H2 - 100);
-    g.fillText('DESIGNED BY QIAN · V1.3.26', W2 / 2, H2 - 78);
+    g.fillText('DESIGNED BY QIAN · V1.3.27', W2 / 2, H2 - 78);
     const d = new Date(S.date || Date.now());
     const ds = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     g.fillStyle = 'rgba(90, 106, 138, 0.7)';

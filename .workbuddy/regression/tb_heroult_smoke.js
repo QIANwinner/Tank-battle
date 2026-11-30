@@ -34255,6 +34255,53 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return frozenOrPassed || 'ice bullet died in water?';
   });
 
+  // U10052–U10054: 油桶共鸣
+  await senseCheck("U10052 火弹隔空引爆油桶", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setTileNow(10, 5, 5);
+    T.applyPowerupNow('fireShot');
+    const p = T.playerRefNow();
+    p.x = 10 * 24 - 70; p.y = 5 * 24; p.dir = 2;
+    T.firePlayerNow();
+    let boom = false;
+    for (let i = 0; i < 40; i++) { await Z(60); if (T.tileAtNow(10, 5) === 0) { boom = true; break; } }
+    T.quit();
+    return boom || 'barrel not exploded';
+  });
+  await senseCheck("U10053 共鸣半径增幅杀远敌", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setTileNow(10, 5, 5);
+    T.spawnFoeNow(10 * 24 + 55, 5 * 24, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'nofoe'; }
+    e.freezeT = 1e9; e.hp = 3; e.maxHp = 3; e.enterT = 0;
+    T.applyPowerupNow('fireShot');
+    const p = T.playerRefNow();
+    p.x = 10 * 24 - 70; p.y = 5 * 24; p.dir = 2;
+    T.firePlayerNow();
+    let killed = false;
+    for (let i = 0; i < 40; i++) { await Z(60); if (e.dead || e.hp < 3) { killed = true; break; } }
+    T.quit();
+    return killed || JSON.stringify({ hp: e.hp });
+  });
+  await senseCheck("U10054 普通弹近炸不误伤远敌", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setTileNow(10, 5, 5);
+    T.spawnFoeNow(10 * 24 + 55, 5 * 24, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 3; e.maxHp = 3; e.enterT = 0;
+    const p = T.playerRefNow();
+    p.x = 10 * 24 - 70; p.y = 5 * 24; p.dir = 2;
+    T.firePlayerNow();
+    await Z(1200);
+    const safe = !e.dead && e.hp === 3;
+    T.quit();
+    return safe || JSON.stringify({ hp: e.hp });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
