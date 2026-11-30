@@ -34349,6 +34349,41 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return slowed || 'not slowed';
   });
 
+  // U10058–U10060: 元素融合
+  await senseCheck("U10058 火冰融合蒸汽弹", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('fireShot');
+    T.applyPowerupNow('iceShot');
+    T.firePlayerNow();
+    let steam = false;
+    for (let i = 0; i < 20; i++) { await Z(60); if (T.liveBulletsNow().find(x => x.elem === 'steam')) { steam = true; break; } }
+    T.quit();
+    return steam || 'no steam bullet';
+  });
+  await senseCheck("U10059 雷火融合等离子", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('boltShot');
+    T.applyPowerupNow('fireShot');
+    T.firePlayerNow();
+    let plasma = false;
+    for (let i = 0; i < 20; i++) { await Z(60); if (T.liveBulletsNow().find(x => x.elem === 'plasma')) { plasma = true; break; } }
+    T.quit();
+    return plasma || 'no plasma bullet';
+  });
+  await senseCheck("U10060 冰雷融合超导弹", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('iceShot');
+    T.applyPowerupNow('boltShot');
+    T.firePlayerNow();
+    let sup = false;
+    for (let i = 0; i < 20; i++) { await Z(60); if (T.liveBulletsNow().find(x => x.elem === 'super')) { sup = true; break; } }
+    T.quit();
+    return sup || 'no super bullet';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
