@@ -25450,12 +25450,13 @@ async function main() {
   await senseCheck("U9109 未知道具或残缺状态没有文案", T => { const a = { lives: 2, inv: 0, foes: 3, rapid: 0, double: 0, freeze: 0 }; return [['toString', a, a], ['ghost', a, a], [7, a, a], ['life', null, a], ['life', a, { ...a, lives: NaN }], ['bomb', { ...a, foes: -1 }, a], ['rapid', a, { ...a, rapid: '8' }], ['shield', a, 'x']].every(c => T.pickupEffectTextNow(c[0], c[1], c[2]) === ''); });
   await senseCheck("U9110 真实拾取：满命白捡、缺命加命、轰炸报命中数，飘字与函数一致", (T,$) => {
       T.startGame(); T.skipIntro(); T.stopSpawn();
+      const ft9110 = () => T.floatTextsNow().filter(x => !/^🎯\+\d/.test(x));   // —— 过滤任务连锁飘字(日期型干扰) ——
       T.setLives(5); const a = T.pickupStateNow(); T.pickupApplyNow('life'); const b = T.pickupStateNow();
-      const full = T.livesNow() === 5 && T.floatTextsNow().at(-1) === '生命已满 · 未增加' && T.floatTextsNow().at(-1) === T.pickupEffectTextNow('life', a, b);
+      const full = T.livesNow() === 5 && ft9110().at(-1) === '生命已满 · 未增加' && ft9110().at(-1) === T.pickupEffectTextNow('life', a, b);
       T.setLives(2); T.pickupApplyNow('life');
-      const gain = T.livesNow() === 3 && T.floatTextsNow().at(-1) === '生命 +1 · 现有 3';
+      const gain = T.livesNow() === 3 && ft9110().at(-1) === '生命 +1 · 现有 3';
       T.spawnEnemyAt(120, 120, 'normal'); T.spawnEnemyAt(240, 120, 'fast'); T.pickupApplyNow('bomb');
-      const bomb = T.floatTextsNow().at(-1) === '轰炸命中 2 个敌人';
+      const bomb = ft9110().at(-1) === '轰炸命中 2 个敌人';
       const texts = T.floatTextsNow(); T.quit();
       return (full && gain && bomb && T.floatTextsNow().length === 0) || JSON.stringify({ full, gain, bomb, texts });
     });
@@ -34037,6 +34038,427 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     for (let i = 0; i < 20 && dom.indexOf('时间大师') < 0; i++) { await Z(90); info = T.btMasterInfoNow(); dom = T.btMasterDomNow() || ''; }
     T.quit(); T.btCareerSetNow(0);
     return (info.acts === 30 && info.master === true && dom.indexOf('时间大师') >= 0) || JSON.stringify({ info, dom });
+  });
+
+  // U10037–U10039: 元素弹药基础
+  await senseCheck("U10037 火焰弹道具已注册", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('fireShot');
+    T.quit();
+    return ok === true || 'apply failed';
+  });
+  await senseCheck("U10038 火弹元素标记", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('fireShot');
+    T.firePlayerNow();
+    let tagged = false;
+    for (let i = 0; i < 20; i++) { await Z(60); const bb = T.liveBulletsNow().find(x => x.elem === 'fire' && x.owner && x.owner.isPlayer); if (bb) { tagged = true; break; } }
+    T.quit();
+    return tagged || 'no fire elem bullet';
+  });
+  await senseCheck("U10039 冰雷弹元素标记", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('iceShot');
+    T.firePlayerNow();
+    let ice = false;
+    for (let i = 0; i < 20; i++) { await Z(60); if (T.liveBulletsNow().find(x => x.elem === 'ice')) { ice = true; break; } }
+    T.quit();
+    if (!ice) return 'no ice elem bullet';
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('boltShot');
+    T.firePlayerNow();
+    let bolt = false;
+    for (let i = 0; i < 20; i++) { await Z(60); if (T.liveBulletsNow().find(x => x.elem === 'bolt')) { bolt = true; break; } }
+    T.quit();
+    return bolt || 'no bolt elem bullet';
+  });
+
+  // U10040–U10042: 点燃草丛
+  await senseCheck("U10040 火弹烧掉草格", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.setTileNow && T.setTileNow(10, 5, 4);
+    T.applyPowerupNow('fireShot');
+    const p = T.playerRefNow();
+    if (!p) { T.quit(); return 'nop'; }
+    p.x = 10 * 24 - 60; p.y = 5 * 24; p.dir = 2;
+    T.firePlayerNow();
+    let burned = false;
+    for (let i = 0; i < 40; i++) { await Z(60); const t = T.tileAtNow ? T.tileAtNow(10, 5) : -1; if (t === 0) { burned = true; break; } }
+    T.quit();
+    return burned || JSON.stringify({ ok });
+  });
+  await senseCheck("U10041 点燃灼烧邻近敌人", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setTileNow && T.setTileNow(10, 5, 4);
+    T.spawnFoeNow(10 * 24 + 6, 5 * 24 + 30, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (e) { e.freezeT = 1e9; e.hp = 9; e.maxHp = 9; }
+    T.applyPowerupNow('fireShot');
+    const p = T.playerRefNow();
+    p.x = 10 * 24 - 60; p.y = 5 * 24; p.dir = 2;
+    T.firePlayerNow();
+    let burnt = false;
+    for (let i = 0; i < 40; i++) { await Z(70); if (e && (e.burnT || 0) > 0) { burnt = true; break; } }
+    T.quit();
+    return burnt || JSON.stringify({ bt: e && e.burnT });
+  });
+  await senseCheck("U10042 非火弹不点燃", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setTileNow && T.setTileNow(10, 5, 4);
+    const p = T.playerRefNow();
+    p.x = 10 * 24 - 60; p.y = 5 * 24; p.dir = 2;
+    T.firePlayerNow();
+    await Z(900);
+    const t = T.tileAtNow ? T.tileAtNow(10, 5) : -1;
+    T.quit();
+    return t === 4 || JSON.stringify({ t });
+  });
+
+  // U10043–U10045: 导电水域
+  await senseCheck("U10043 雷弹过水电击敌人", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setTileNow(10, 5, 3);
+    T.spawnFoeNow(10 * 24 + 20, 5 * 24 + 26, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'nofoe'; }
+    e.freezeT = 1e9; e.hp = 5; e.maxHp = 5; e.enterT = 0;
+    T.applyPowerupNow('boltShot');
+    const p = T.playerRefNow();
+    p.x = 10 * 24 - 70; p.y = 5 * 24; p.dir = 2;
+    T.firePlayerNow();
+    let zapped = false;
+    for (let i = 0; i < 40; i++) { await Z(60); if (e.hp < 5 || e.dead) { zapped = true; break; } }
+    T.quit();
+    return zapped || JSON.stringify({ hp: e.hp });
+  });
+  await senseCheck("U10044 感电附带麻痹", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setTileNow(10, 5, 3);
+    T.spawnFoeNow(10 * 24 + 20, 5 * 24 + 26, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 0; e.hp = 9; e.maxHp = 9; e.enterT = 0;
+    T.applyPowerupNow('boltShot');
+    const p = T.playerRefNow();
+    p.x = 10 * 24 - 70; p.y = 5 * 24; p.dir = 2;
+    T.firePlayerNow();
+    let fro = false;
+    for (let i = 0; i < 40; i++) { await Z(60); if ((e.freezeT || 0) > 0 && e.freezeT < 1e8) { fro = true; break; } }
+    T.quit();
+    return fro || JSON.stringify({ fz: e.freezeT });
+  });
+  await senseCheck("U10045 雷弹非水不放电", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(10 * 24 + 20, 5 * 24 + 26, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 5; e.maxHp = 5; e.enterT = 0;
+    T.applyPowerupNow('boltShot');
+    const p = T.playerRefNow();
+    p.x = 10 * 24 - 70; p.y = 5 * 24; p.dir = 2;
+    T.firePlayerNow();
+    await Z(1100);
+    const safe = e.hp === 5 && !e.dead;
+    T.quit();
+    return safe || JSON.stringify({ hp: e.hp });
+  });
+
+  // U10046–U10048: 冰冻水面
+  await senseCheck("U10046 冰弹冻结水格", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setTileNow(10, 5, 3);
+    T.applyPowerupNow('iceShot');
+    const p = T.playerRefNow();
+    p.x = 10 * 24 - 70; p.y = 5 * 24; p.dir = 2;
+    T.firePlayerNow();
+    let froze = false;
+    for (let i = 0; i < 40; i++) { await Z(60); if (T.tileAtNow(10, 5) === 7) { froze = true; break; } }
+    T.quit();
+    return froze || JSON.stringify({ t: T.tileAtNow ? ' hook' : 'nohook' });
+  });
+  await senseCheck("U10047 冻水8秒后还原", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setTileNow(10, 5, 3);
+    T.applyPowerupNow('iceShot');
+    const p = T.playerRefNow();
+    p.x = 10 * 24 - 70; p.y = 5 * 24; p.dir = 2;
+    T.firePlayerNow();
+    let froze = false;
+    for (let i = 0; i < 40; i++) { await Z(60); if (T.tileAtNow(10, 5) === 7) { froze = true; break; } }
+    if (!froze) { T.quit(); return 'nofreeze'; }
+    let melted = false;
+    for (let i = 0; i < 130; i++) { await Z(90); if (T.tileAtNow(10, 5) === 3) { melted = true; break; } }
+    T.quit();
+    return melted || 'notmelted';
+  });
+  await senseCheck("U10048 非冰弹不冻结", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setTileNow(10, 5, 3);
+    const p = T.playerRefNow();
+    p.x = 10 * 24 - 70; p.y = 5 * 24; p.dir = 2;
+    T.firePlayerNow();
+    await Z(1000);
+    const t = T.tileAtNow(10, 5);
+    T.quit();
+    return t === 3 || JSON.stringify({ t });
+  });
+
+  // U10049–U10051: 融化与熄灭
+  await senseCheck("U10049 火弹熔冰为水", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setTileNow(10, 5, 7);
+    T.applyPowerupNow('fireShot');
+    const p = T.playerRefNow();
+    p.x = 10 * 24 - 70; p.y = 5 * 24; p.dir = 2;
+    T.firePlayerNow();
+    let melted = false;
+    for (let i = 0; i < 40; i++) { await Z(60); if (T.tileAtNow(10, 5) === 3) { melted = true; break; } }
+    T.quit();
+    return melted || JSON.stringify({ t: 'no' });
+  });
+  await senseCheck("U10050 火弹入水熄灭", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setTileNow(10, 5, 3);
+    T.applyPowerupNow('fireShot');
+    const p = T.playerRefNow();
+    p.x = 10 * 24 - 70; p.y = 5 * 24; p.dir = 2;
+    T.firePlayerNow();
+    await Z(400);
+    const alive = T.liveBulletsNow().filter(x => x.elem === 'fire' && !x.dead).length;
+    await Z(700);
+    const alive2 = T.liveBulletsNow().filter(x => x.elem === 'fire' && !x.dead).length;
+    T.quit();
+    return alive2 === 0 || JSON.stringify({ alive, alive2 });
+  });
+  await senseCheck("U10051 冰弹入水不熄灭", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setTileNow(10, 5, 3);
+    T.applyPowerupNow('iceShot');
+    const p = T.playerRefNow();
+    p.x = 10 * 24 - 70; p.y = 5 * 24; p.dir = 2;
+    T.firePlayerNow();
+    let frozenOrPassed = false;
+    for (let i = 0; i < 40; i++) { await Z(60); if (T.tileAtNow(10, 5) === 7) { frozenOrPassed = true; break; } }
+    T.quit();
+    return frozenOrPassed || 'ice bullet died in water?';
+  });
+
+  // U10052–U10054: 油桶共鸣
+  await senseCheck("U10052 火弹隔空引爆油桶", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setTileNow(10, 5, 5);
+    T.applyPowerupNow('fireShot');
+    const p = T.playerRefNow();
+    p.x = 10 * 24 - 70; p.y = 5 * 24; p.dir = 2;
+    T.firePlayerNow();
+    let boom = false;
+    for (let i = 0; i < 40; i++) { await Z(60); if (T.tileAtNow(10, 5) === 0) { boom = true; break; } }
+    T.quit();
+    return boom || 'barrel not exploded';
+  });
+  await senseCheck("U10053 共鸣半径增幅杀远敌", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setTileNow(10, 5, 5);
+    T.spawnFoeNow(10 * 24 + 55, 5 * 24, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'nofoe'; }
+    e.freezeT = 1e9; e.hp = 3; e.maxHp = 3; e.enterT = 0;
+    T.applyPowerupNow('fireShot');
+    const p = T.playerRefNow();
+    p.x = 10 * 24 - 70; p.y = 5 * 24; p.dir = 2;
+    T.firePlayerNow();
+    let killed = false;
+    for (let i = 0; i < 40; i++) { await Z(60); if (e.dead || e.hp < 3) { killed = true; break; } }
+    T.quit();
+    return killed || JSON.stringify({ hp: e.hp });
+  });
+  await senseCheck("U10054 普通弹近炸不误伤远敌", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setTileNow(10, 5, 5);
+    T.spawnFoeNow(10 * 24 + 55, 5 * 24, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 3; e.maxHp = 3; e.enterT = 0;
+    const p = T.playerRefNow();
+    p.x = 10 * 24 - 70; p.y = 5 * 24; p.dir = 2;
+    T.firePlayerNow();
+    await Z(1200);
+    const safe = !e.dead && e.hp === 3;
+    T.quit();
+    return safe || JSON.stringify({ hp: e.hp });
+  });
+
+  // U10055–U10057: 元素弹质
+  await senseCheck("U10055 火弹命中灼烧敌", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(400, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 9; e.maxHp = 9; e.enterT = 0; e.x = 400; e.y = 200;
+    T.applyPowerupNow('fireShot');
+    const p = T.playerRefNow();
+    p.x = 400 - 11; p.y = 200 - 90; p.dir = 4;
+    T.firePlayerNow();
+    let burnt = false;
+    for (let i = 0; i < 40; i++) { await Z(60); if ((e.burnT || 0) > 0) { burnt = true; break; } }
+    T.quit();
+    return burnt || JSON.stringify({ bt: e.burnT });
+  });
+  await senseCheck("U10056 冰弹命中冻结敌", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(400, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 0; e.hp = 9; e.maxHp = 9; e.enterT = 0; e.x = 400; e.y = 200;
+    T.applyPowerupNow('iceShot');
+    const p = T.playerRefNow();
+    p.x = 400 - 11; p.y = 200 - 90; p.dir = 4;
+    T.firePlayerNow();
+    let froze = false;
+    for (let i = 0; i < 40; i++) { await Z(60); if ((e.freezeT || 0) > 0) { froze = true; break; } }
+    T.quit();
+    return froze || 'not frozen';
+  });
+  await senseCheck("U10057 雷弹命中麻痹敌", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(400, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 9; e.maxHp = 9; e.enterT = 0; e.x = 400; e.y = 200;
+    T.applyPowerupNow('boltShot');
+    const p = T.playerRefNow();
+    p.x = 400 - 11; p.y = 200 - 90; p.dir = 4;
+    T.firePlayerNow();
+    let slowed = false;
+    for (let i = 0; i < 40; i++) { await Z(60); if ((e.slowT28 || 0) > 0) { slowed = true; break; } }
+    T.quit();
+    return slowed || 'not slowed';
+  });
+
+  // U10058–U10060: 元素融合
+  await senseCheck("U10058 火冰融合蒸汽弹", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('fireShot');
+    T.applyPowerupNow('iceShot');
+    T.firePlayerNow();
+    let steam = false;
+    for (let i = 0; i < 20; i++) { await Z(60); if (T.liveBulletsNow().find(x => x.elem === 'steam')) { steam = true; break; } }
+    T.quit();
+    return steam || 'no steam bullet';
+  });
+  await senseCheck("U10059 雷火融合等离子", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('boltShot');
+    T.applyPowerupNow('fireShot');
+    T.firePlayerNow();
+    let plasma = false;
+    for (let i = 0; i < 20; i++) { await Z(60); if (T.liveBulletsNow().find(x => x.elem === 'plasma')) { plasma = true; break; } }
+    T.quit();
+    return plasma || 'no plasma bullet';
+  });
+  await senseCheck("U10060 冰雷融合超导弹", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('iceShot');
+    T.applyPowerupNow('boltShot');
+    T.firePlayerNow();
+    let sup = false;
+    for (let i = 0; i < 20; i++) { await Z(60); if (T.liveBulletsNow().find(x => x.elem === 'super')) { sup = true; break; } }
+    T.quit();
+    return sup || 'no super bullet';
+  });
+
+  // U10061–U10063: 元素潮汐
+  await senseCheck("U10061 潮汐钩子可控", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.tideForceNow ? T.tideForceNow('bolt') : false;
+    const st = T.elemTideNow ? T.elemTideNow() : {};
+    T.quit();
+    return (ok === 'bolt' && st.type === 'bolt' && st.t > 0) || JSON.stringify({ ok, st });
+  });
+  await senseCheck("U10062 雷潮增幅感电范围", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setTileNow(10, 5, 3);
+    T.spawnFoeNow(10 * 24 + 60, 5 * 24 + 30, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'nofoe'; }
+    e.freezeT = 1e9; e.hp = 5; e.maxHp = 5; e.enterT = 0;
+    T.tideForceNow('bolt');
+    T.applyPowerupNow('boltShot');
+    const p = T.playerRefNow();
+    p.x = 10 * 24 - 70; p.y = 5 * 24; p.dir = 2;
+    T.firePlayerNow();
+    let zapped = false;
+    for (let i = 0; i < 40; i++) { await Z(60); if (e.hp < 5 || e.dead) { zapped = true; break; } }
+    T.quit();
+    return zapped || JSON.stringify({ hp: e.hp });
+  });
+  await senseCheck("U10063 无潮时远敌不受感电", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setTileNow(10, 5, 3);
+    T.spawnFoeNow(10 * 24 + 60, 5 * 24 + 30, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 5; e.maxHp = 5; e.enterT = 0;
+    T.tideForceNow(null);
+    T.applyPowerupNow('boltShot');
+    const p = T.playerRefNow();
+    p.x = 10 * 24 - 70; p.y = 5 * 24; p.dir = 2;
+    T.firePlayerNow();
+    await Z(1200);
+    const safe = !e.dead && e.hp === 5;
+    T.quit();
+    return safe || JSON.stringify({ hp: e.hp });
+  });
+
+  // U10064–U10066: 元素大师
+  await senseCheck("U10064 点燃计入大师追踪", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setTileNow(10, 5, 4);
+    T.applyPowerupNow('fireShot');
+    const p = T.playerRefNow();
+    p.x = 10 * 24 - 70; p.y = 5 * 24; p.dir = 2;
+    T.firePlayerNow();
+    let marked = false;
+    for (let i = 0; i < 40; i++) { await Z(60); const m = T.elemMasteryNow(); if (m.ignite) { marked = true; break; } }
+    T.quit();
+    return marked || 'ignite not marked';
+  });
+  await senseCheck("U10065 融合计入大师追踪", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('fireShot');
+    T.applyPowerupNow('iceShot');
+    T.firePlayerNow();
+    let fused = false;
+    for (let i = 0; i < 20; i++) { await Z(60); if (T.elemMasteryNow().fuse) { fused = true; break; } }
+    T.quit();
+    return fused || 'fuse not marked';
+  });
+  await senseCheck("U10066 大师追踪字段齐全", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const m = T.elemMasteryNow();
+    T.quit();
+    const keys = ['ignite', 'zap', 'freeze', 'melt', 'resonate', 'fuse', 'mastered'];
+    return keys.every(k => typeof m[k] === 'boolean') || JSON.stringify({ m: Object.keys(m) });
   });
 
   chrome.kill(); killTree(chrome.pid);
