@@ -34678,6 +34678,35 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return (absorbed && l0 > 0) || JSON.stringify({ absorbed });
   });
 
+  // U10085–U10087: 工兵爆破
+  await senseCheck("U10085 爆破道具已注册", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('demolish');
+    T.quit();
+    return ok === true || 'apply failed';
+  });
+  await senseCheck("U10086 爆破清除近砖", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow();
+    if (!p) { T.quit(); return 'nop'; }
+    p.x = 10 * 24; p.y = 10 * 24;
+    T.setTileNow(11, 10, 1);
+    T.applyPowerupNow('demolish');
+    const cleared = T.tileAtNow(11, 10) === 0;
+    T.quit();
+    return cleared || JSON.stringify({ t: T.tileAtNow(11, 10) });
+  });
+  await senseCheck("U10087 钢墙不受爆破", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow();
+    p.x = 10 * 24; p.y = 10 * 24;
+    T.setTileNow(11, 10, 2);
+    T.applyPowerupNow('demolish');
+    const kept = T.tileAtNow(11, 10) === 2;
+    T.quit();
+    return kept || JSON.stringify({ t: T.tileAtNow(11, 10) });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
