@@ -34970,6 +34970,78 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return (l1 === 1 && l2 === 2 && l3 === 3) || JSON.stringify({ l1, l2, l3 });
   });
 
+  // U10113–U10120: 战术技能包+双槽位
+  await senseCheck("U10113 三新技已注册", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const st = T.skillStateNow();
+    const ok = typeof st.cds.barrage === 'number' && typeof st.cds.phase === 'number' && typeof st.cds.emp === 'number';
+    T.quit();
+    return ok || 'not registered';
+  });
+  await senseCheck("U10114 弹幕8向齐射", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.castSkillNow('barrage');
+    const bs = T.liveBulletsNow().filter(x => x.owner && x.owner.isPlayer && !x.dead);
+    const dirs = new Set(bs.map(x => x.dir));
+    const ok = bs.length >= 8 && dirs.size >= 8;
+    T.quit();
+    return ok || JSON.stringify({ n: bs.length, d: dirs.size });
+  });
+  await senseCheck("U10115 相位给无敌", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow();
+    p.spawnInv = 0;
+    T.castSkillNow('phase');
+    const inv = (p.spawnInv || 0) >= 150;
+    T.quit();
+    return inv || JSON.stringify({ si: p.spawnInv });
+  });
+  await senseCheck("U10116 EMP清空敌弹", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.stopSpawn(); T.clearMap();
+    T.spawnEBulletAt(300, 200, 4);
+    T.spawnEBulletAt(400, 200, 4);
+    T.castSkillNow('emp');
+    const left = T.liveBulletsNow().filter(x => x.owner && !x.owner.isPlayer && !x.dead).length;
+    T.quit();
+    return (left === 0) || JSON.stringify({ left });
+  });
+  await senseCheck("U10117 EMP麻痹敌人", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(400, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'nofoe'; }
+    e.freezeT = 0; e.enterT = 0;
+    T.castSkillNow('emp');
+    const froze = (e.freezeT || 0) >= 100;
+    T.quit();
+    return froze || JSON.stringify({ fz: e.freezeT });
+  });
+  await senseCheck("U10118 E槽独立冷却", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.selSkillNow('dash');
+    T.castSkillNow('dash');
+    const empCd = T.skillStateNow().cds.emp;
+    const ok = empCd === 0;
+    T.quit();
+    return ok || JSON.stringify({ empCd });
+  });
+  await senseCheck("U10119 E槽默认emp", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.stopSpawn(); T.clearMap();
+    const sel = T.skillStateNow().selE === 'emp';
+    T.quit();
+    return sel || JSON.stringify({ selE: T.skillStateNow().selE });
+  });
+  await senseCheck("U10120 相位计时衰减", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.castSkillNow('phase');
+    const t0 = T.skillStateNow().phaseT;
+    await Z(600);
+    const t1 = T.skillStateNow().phaseT;
+    T.quit();
+    return (t0 > 0 && t1 < t0) || JSON.stringify({ t0, t1 });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
