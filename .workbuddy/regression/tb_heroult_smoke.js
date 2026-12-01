@@ -35669,6 +35669,92 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return (n === 0) || JSON.stringify({ n });
   });
 
+
+  // U10185–U10192: 谐振印记
+  await senseCheck("U10185 命中叠加印记", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 300, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 99; e.x = 300; e.y = 300;
+    T.sonicBlastNow(311, 311, 3, 0);
+    const r0 = T.resoNow(e);
+    T.quit();
+    return (r0 === 1) || JSON.stringify({ r0 });
+  });
+  await senseCheck("U10186 三层粉碎即死", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 300, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 99; e.x = 300; e.y = 300;
+    T.sonicBlastNow(311, 311, 3, 0);
+    T.sonicBlastNow(311, 311, 3, 0);
+    T.sonicBlastNow(311, 311, 3, 0);
+    const dead = e.dead === true;
+    T.quit();
+    return dead || JSON.stringify({ hp: e.hp, reso: e.reso });
+  });
+  await senseCheck("U10187 两层不碎", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 300, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 99; e.x = 300; e.y = 300;
+    T.sonicBlastNow(311, 311, 3, 0);
+    T.sonicBlastNow(311, 311, 3, 0);
+    const alive = !e.dead && e.hp > 0;
+    T.quit();
+    return alive || 'shattered early';
+  });
+  await senseCheck("U10188 Boss免疫粉碎", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 300, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'noboss'; }
+    e.isBoss = true; e.freezeT = 1e9; e.hp = 99; e.x = 300; e.y = 300;
+    for (let i = 0; i < 4; i++) T.sonicBlastNow(311, 311, 3, 0);
+    const alive = !e.dead;
+    T.quit();
+    return alive || 'boss shattered';
+  });
+  await senseCheck("U10189 印记计时存在", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 300, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 99; e.x = 300; e.y = 300;
+    T.sonicBlastNow(311, 311, 3, 0);
+    const t0 = e.resoT;
+    T.quit();
+    return (t0 > 5) || JSON.stringify({ t0 });
+  });
+  await senseCheck("U10190 多敌独立印记", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 300, 'normal');
+    T.spawnFoeNow(600, 600, 'normal');
+    const es = T.r18enNow().filter(x => !x.dead);
+    es[0].freezeT = 1e9; es[0].hp = 99; es[0].x = 300; es[0].y = 300;
+    es[1].freezeT = 1e9; es[1].hp = 99; es[1].x = 600; es[1].y = 600;
+    T.sonicBlastNow(311, 311, 3, 0);
+    const ok = T.resoNow(es[0]) === 1 && T.resoNow(es[1]) === 0;
+    T.quit();
+    return ok || JSON.stringify({ r0: es[0].reso, r1: es[1].reso });
+  });
+  await senseCheck("U10191 粉碎也算击杀", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 300, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 99; e.x = 300; e.y = 300;
+    const k0 = T.stat().kills;
+    for (let i = 0; i < 3; i++) T.sonicBlastNow(311, 311, 3, 0);
+    const gained = T.stat().kills > k0;
+    T.quit();
+    return gained || 'no kill credit';
+  });
+  await senseCheck("U10192 印记钩子存在", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.resoNow === 'function';
+    T.quit();
+    return ok || 'no hook';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
