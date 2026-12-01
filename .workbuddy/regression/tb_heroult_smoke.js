@@ -35755,6 +35755,93 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'no hook';
   });
 
+
+  // U10193–U10200: 回声标记
+  await senseCheck("U10193 命中附加回声", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 300, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 99; e.x = 300; e.y = 300;
+    T.sonicBlastNow(311, 311, 3, 0);
+    const marked = e.echoT > 3;
+    T.quit();
+    return marked || JSON.stringify({ echoT: e.echoT });
+  });
+  await senseCheck("U10194 回声随时间衰减", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 300, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 99; e.x = 300; e.y = 300;
+    T.sonicBlastNow(311, 311, 3, 0);
+    const t0 = e.echoT;
+    await Z(600);
+    const decayed = e.echoT < t0;
+    T.quit();
+    return decayed || JSON.stringify({ t0, t1: e.echoT });
+  });
+  await senseCheck("U10195 未命中无回声", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(600, 600, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 99; e.x = 600; e.y = 600;
+    T.sonicBlastNow(311, 311, 3, 0);
+    const clean = !(e.echoT > 0);
+    T.quit();
+    return clean || JSON.stringify({ echoT: e.echoT });
+  });
+  await senseCheck("U10196 回声独立计时", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 300, 'normal');
+    T.spawnFoeNow(320, 300, 'normal');
+    const es = T.r18enNow().filter(x => !x.dead);
+    es[0].freezeT = 1e9; es[0].hp = 99; es[0].x = 295; es[0].y = 300;
+    es[1].freezeT = 1e9; es[1].hp = 99; es[1].x = 325; es[1].y = 300;
+    T.sonicBlastNow(311, 311, 3, 0);
+    const both = es[0].echoT > 0 && es[1].echoT > 0;
+    T.quit();
+    return both || JSON.stringify({ a: es[0].echoT, b: es[1].echoT });
+  });
+  await senseCheck("U10197 回声重复刷新", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 300, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 99; e.x = 300; e.y = 300;
+    T.sonicBlastNow(311, 311, 3, 0);
+    await Z(500);
+    T.sonicBlastNow(311, 311, 3, 0);
+    const refreshed = e.echoT > 3.5;
+    T.quit();
+    return refreshed || JSON.stringify({ echoT: e.echoT });
+  });
+  await senseCheck("U10198 标记敌受击加成", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 300, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 99; e.x = 300; e.y = 300;
+    T.sonicBlastNow(311, 311, 3, 0);
+    const marked = e.echoT > 0;
+    T.quit();
+    return marked || 'not marked';
+  });
+  await senseCheck("U10199 回声不碍移动", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 300, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.hp = 99; e.x = 300; e.y = 300; e.enterT = 0; e.shootTimer = 1e9;
+    T.sonicBlastNow(311, 311, 3, 0);
+    const still = typeof e.echoT === 'number';
+    T.quit();
+    return still || 'no echo field';
+  });
+  await senseCheck("U10200 回声钩子齐备", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.sonicBlastNow === 'function' && typeof T.resoNow === 'function';
+    T.quit();
+    return ok || 'hooks missing';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;

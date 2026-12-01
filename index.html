@@ -1881,7 +1881,7 @@
       <button id="errReload">立即刷新</button>
     </div>
   </div>
-  <div id="mark">DESIGNED BY QIAN · V1.4.2</div>
+  <div id="mark">DESIGNED BY QIAN · V1.4.3</div>
 
   <div id="upgradeBox">
     <div class="upTitle">关卡完成 · 强化三选一</div>
@@ -6517,6 +6517,7 @@
         const realDmg = sb1.isBoss ? Math.max(1, Math.floor(dmg / 2)) : dmg;
         sb1.hp -= realDmg; sb1.hitFlash = 4; hits++;
         sb1.reso = (sb1.reso || 0) + 1; sb1.resoT = 6;   // —— v1.4.2 谐振印记 ——
+        sb1.echoT = 4;   // —— v1.4.3 回声标记 ——
         if (!sb1.isBoss && sb1.reso >= 3) { sb1.hp = 0; sb1.dead = true; spawnParticles(sb1.x + sb1.size / 2, sb1.y + sb1.size / 2, '#d1c4e9', 16); onEnemyKilled(sb1); }   // —— v1.4.2 谐振粉碎 ——
         if (sb1.hp <= 0) { sb1.dead = true; onEnemyKilled(sb1); }
       }
@@ -7254,6 +7255,7 @@
     if (fx.decoys) for (let i37 = fx.decoys.length - 1; i37 >= 0; i37--) { const d37 = fx.decoys[i37]; d37.t -= dt; if (d37.t <= 0) fx.decoys.splice(i37, 1); }   // —— v1.3.37 诱饵时限 ——
     if (fx.salvage > 0) fx.salvage -= dt;   // —— v1.3.40 回收时限 ——
     for (const re42 of enemies) { if (!re42.dead && re42.resoT > 0) { re42.resoT -= dt; if (re42.resoT <= 0) { re42.resoT = 0; re42.reso = 0; } } }   // —— v1.4.2 印记消散 ——
+    for (const re43 of enemies) { if (!re43.dead && re43.echoT > 0) re43.echoT -= dt; }   // —— v1.4.3 回声衰减 ——
     for (const sk42 in skillState.cds) if (skillState.cds[sk42] > 0) skillState.cds[sk42] -= dt;   // —— v1.3.42 技能冷却 ——
     if (skillState.stasisT > 0) skillState.stasisT -= dt;   // —— v1.3.42 静域计时 ——
     if (skillState.phaseT > 0) skillState.phaseT -= dt;   // —— v1.3.44 相位计时 ——
@@ -29457,7 +29459,7 @@ function dangerClass(lives) { return lives <= 1 ? 'danger' : ''; }
     g.fillStyle = _gl; roundRect(g, W2 / 2 - 140, H2 - 126, 280, 10, 5); g.fill();
     g.fillStyle = '#0a0e1a'; g.font = '800 15px "Segoe UI", sans-serif';
     g.fillText('生涯评级 ' + _grade, W2 / 2, H2 - 100);
-    g.fillText('DESIGNED BY QIAN · V1.4.2', W2 / 2, H2 - 78);
+    g.fillText('DESIGNED BY QIAN · V1.4.3', W2 / 2, H2 - 78);
     const d = new Date(S.date || Date.now());
     const ds = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     g.fillStyle = 'rgba(90, 106, 138, 0.7)';
