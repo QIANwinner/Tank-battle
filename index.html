@@ -1881,7 +1881,7 @@
       <button id="errReload">立即刷新</button>
     </div>
   </div>
-  <div id="mark">DESIGNED BY QIAN · V1.3.51</div>
+  <div id="mark">DESIGNED BY QIAN · V1.4.1</div>
 
   <div id="upgradeBox">
     <div class="upTitle">关卡完成 · 强化三选一</div>
@@ -2132,6 +2132,7 @@
     demolish: { color: '#ff8a65', label: '工兵爆破' },   // —— v1.3.38 ——
     resupply: { color: '#c5e1a5', label: '弹药补给' },   // —— v1.3.39 ——
     salvage: { color: '#ffe082', label: '战场回收' },   // —— v1.3.40 ——
+    sonic: { color: '#b39ddb', label: '音波脉冲' },   // —— v1.4.1 ——
   };
   const POWERUP_LIST = Object.keys(POWERUP_DEF);
 
@@ -6503,6 +6504,23 @@
     ctx.restore();
   }
 
+  // —— v1.4.1 音波体系基座 ——
+  const sonicState = { amp: 0, lastUseT: -99, useCount: 0, shieldT: 0, stormN: 0, mode: 'bass', reverb: [] };
+  function sonicBlast(bx, by, radius, dmg) {
+    let hits = 0;
+    spawnParticles(bx, by, '#b39ddb', 20);
+    shake = Math.max(shake, 4);
+    for (const sb1 of enemies) {
+      if (sb1.dead) continue;
+      const dd1 = Math.hypot(sb1.x + sb1.size / 2 - bx, sb1.y + sb1.size / 2 - by);
+      if (dd1 <= radius * TILE) {
+        const realDmg = sb1.isBoss ? Math.max(1, Math.floor(dmg / 2)) : dmg;
+        sb1.hp -= realDmg; sb1.hitFlash = 4; hits++;
+        if (sb1.hp <= 0) { sb1.dead = true; onEnemyKilled(sb1); }
+      }
+    }
+    return hits;
+  }
   function applyPowerup(type) {
     battleSoundCue('pickup');
     sfxPickup();
@@ -6573,6 +6591,15 @@
       case 'swift': fx.swift = 10; break;   // —— v1.3.35 急速靴 10s ——
       case 'reflect': fx.reflect = 6; break;   // —— v1.3.36 反击盾 6s ——
       case 'salvage': fx.salvage = 8; break;   // —— v1.3.40 战场回收 8s ——
+      case 'sonic': {   // —— v1.4.1 音波脉冲 ——
+        if (player) {
+          const pcx1 = player.x + TANK_SIZE / 2, pcy1 = player.y + TANK_SIZE / 2;
+          sonicBlast(pcx1, pcy1, 3, 1);
+          sonicState.useCount++;
+          showToast('🎵 音波脉冲！');
+        }
+        break;
+      }
       case 'resupply': {   // —— v1.3.39 弹药补给:激活时限+8s ——
         for (const k39 of ['fireShot', 'iceShot', 'boltShot', 'plasmaShot', 'superShot', 'steamShot', 'smoke', 'wallpierce', 'swift', 'reflect', 'timewarp', 'split', 'barrier', 'salvage']) {
           if (fx[k39] > 0) fx[k39] += 8;
@@ -6991,7 +7018,9 @@
     baseAlive = true;
     fx = { rapid: 0, double: 0, freeze: 0, pierce: 0, slow: 0, spread: 0, homing: 0, rico: 0 }; baseGuard = 0;
     for (const fk29 in frozenTiles) delete frozenTiles[fk29];   // —— v1.3.29 冻水跨局清理 ——
-    for (const k42r in skillState.cds) skillState.cds[k42r] = 0; skillState.sel = 'dash'; skillState.selE = 'emp'; skillState.air = []; skillState.stasisT = 0; skillState.magnetT = 0; skillState.phaseT = 0; skillState.apocUsed = false; skillState.masterToasted = false;   // —— v1.3.42 技能态跨局重置 ——
+    for (const k42r in skillState.cds) skillState.cds[k42r] = 0;
+    sonicState.amp = 0; sonicState.lastUseT = -99; sonicState.useCount = 0; sonicState.shieldT = 0; sonicState.stormN = 0; sonicState.mode = 'bass'; sonicState.reverb = [];   // —— v1.4.1 音波跨局重置 ——
+    skillState.sel = 'dash'; skillState.selE = 'emp'; skillState.air = []; skillState.stasisT = 0; skillState.magnetT = 0; skillState.phaseT = 0; skillState.apocUsed = false; skillState.masterToasted = false;   // —— v1.3.42 技能态跨局重置 ——
     if (typeof comboState !== 'undefined') { comboState.lastId = null; comboState.lastT = -99; comboState.hits = 0; }   // —— v1.3.46 连携重置 ——
     if (typeof runeState !== 'undefined') { runeState.fire = 0; runeState.ice = 0; runeState.bolt = 0; }   // —— v1.3.45 符文重置 ——
     if (typeof energyState !== 'undefined') energyState.v = 0;   // —— v1.3.48 能量重置 ——
@@ -29425,7 +29454,7 @@ function dangerClass(lives) { return lives <= 1 ? 'danger' : ''; }
     g.fillStyle = _gl; roundRect(g, W2 / 2 - 140, H2 - 126, 280, 10, 5); g.fill();
     g.fillStyle = '#0a0e1a'; g.font = '800 15px "Segoe UI", sans-serif';
     g.fillText('生涯评级 ' + _grade, W2 / 2, H2 - 100);
-    g.fillText('DESIGNED BY QIAN · V1.3.51', W2 / 2, H2 - 78);
+    g.fillText('DESIGNED BY QIAN · V1.4.1', W2 / 2, H2 - 78);
     const d = new Date(S.date || Date.now());
     const ds = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     g.fillStyle = 'rgba(90, 106, 138, 0.7)';
@@ -32192,6 +32221,7 @@ function dangerClass(lives) { return lives <= 1 ? 'danger' : ''; }
       dayIdxNow: (n) => dayIdxOf(n),
       applyPowerupNow: (t) => { if (!POWERUP_DEF[t]) return false; applyPowerup(t); return true; },
       castSkillNow: (id) => castSkill(id), skillStateNow: () => skillState, selSkillNow: (id) => { if (SKILL_DEF[id]) skillState.sel = id; },   // —— v1.3.42 技能钩子 ——
+      sonicStateNow: () => sonicState, sonicBlastNow: (x, y, r, d) => sonicBlast(x, y, r, d),   // —— v1.4.1 音波钩子 ——
       skillXPNow: () => skillXP, skillLvNow: (id) => skillLv(id), skillCDValNow: (id) => skillCDNow(id), powerupsNow: () => powerups,   // —— v1.3.43 成长钩子 ——
       runeStateNow: () => runeState, giveRuneNow: (k) => { runeState[k] = (runeState[k] || 0) + 1; },   // —— v1.3.45 符文钩子 ——
       comboStateNow: () => comboState,   // —— v1.3.46 连携钩子 ——

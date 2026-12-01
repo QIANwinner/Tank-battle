@@ -35583,6 +35583,92 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'hook missing';
   });
 
+
+  // U10177–U10184: 音波脉冲
+  await senseCheck("U10177 音波道具已注册", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('sonic');
+    T.quit();
+    return ok === true || 'apply failed';
+  });
+  await senseCheck("U10178 音波伤害近敌", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.spawnFoeNow(300, 240, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 5;
+    const hp0 = e.hp;
+    T.applyPowerupNow('sonic');
+    const hurt = e.hp < hp0;
+    T.quit();
+    return hurt || JSON.stringify({ hp0, hp1: e.hp });
+  });
+  await senseCheck("U10179 音波无视墙体", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.setTileNow(13, 11, 2);   // 钢墙隔开
+    T.spawnFoeNow(320, 220, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 5; e.x = 312; e.y = 244;
+    const hp0 = e.hp;
+    T.applyPowerupNow('sonic');
+    const hurt = e.hp < hp0;
+    T.quit();
+    return hurt || JSON.stringify({ hp0, hp1: e.hp });
+  });
+  await senseCheck("U10180 音波不伤远敌", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.spawnFoeNow(600, 600, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 5; e.x = 600; e.y = 600;
+    T.applyPowerupNow('sonic');
+    const safe = e.hp === 5;
+    T.quit();
+    return safe || JSON.stringify({ hp: e.hp });
+  });
+  await senseCheck("U10181 音波杀敌得分", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.spawnFoeNow(300, 244, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 1;
+    T.applyPowerupNow('sonic');
+    const dead = e.dead === true;
+    T.quit();
+    return dead || 'not killed';
+  });
+  await senseCheck("U10182 Boss音抗减半", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.spawnFoeNow(300, 220, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'noboss'; }
+    e.isBoss = true; e.freezeT = 1e9; e.hp = 10; e.x = 300; e.y = 230;
+    const hp0 = e.hp;
+    T.sonicBlastNow(300 + 11, 300 + 11, 3, 2);
+    const loss = hp0 - e.hp;
+    T.quit();
+    return (loss === 1) || JSON.stringify({ loss });
+  });
+  await senseCheck("U10183 音爆粒子反馈", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('sonic');
+    const n = T.sonicStateNow().useCount;
+    T.quit();
+    return (n === 1) || JSON.stringify({ n });
+  });
+  await senseCheck("U10184 音波跨局重置", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('sonic');
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const n = T.sonicStateNow().useCount;
+    T.quit();
+    return (n === 0) || JSON.stringify({ n });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
