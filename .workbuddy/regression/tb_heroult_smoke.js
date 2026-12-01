@@ -37462,6 +37462,68 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'no hook';
   });
 
+
+  // U10361–U10368: 暗影契约
+  await senseCheck("U10361 契约已注册", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('shadowpact');
+    T.quit();
+    return ok === true || 'apply failed';
+  });
+  await senseCheck("U10362 契约腐化加二", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('shadowpact');
+    const c = T.curseStateNow().corruption;
+    T.quit();
+    return (c === 2) || JSON.stringify({ c });
+  });
+  await senseCheck("U10363 契约腐化顶五", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    for (let i = 0; i < 3; i++) T.applyPowerupNow('shadowpact');
+    const c = T.curseStateNow().corruption;
+    T.quit();
+    return (c === 5) || JSON.stringify({ c });
+  });
+  await senseCheck("U10364 暗影场激活", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('shadowpact');
+    const t = T.curseStateNow().shadowT;
+    T.quit();
+    return (t > 3) || JSON.stringify({ t });
+  });
+  await senseCheck("U10365 暗影限时4秒", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('shadowpact');
+    const t = T.curseStateNow().shadowT;
+    T.quit();
+    return (t <= 4 && t > 3) || JSON.stringify({ t });
+  });
+  await senseCheck("U10366 暗影护体生效", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('shadowpact');
+    await Z(300);
+    const inv = (T.playerRefNow().spawnInv || 0) > 0;
+    T.quit();
+    return inv || 'not protected';
+  });
+  await senseCheck("U10367 暗影跨局清零", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('shadowpact');
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const s = T.curseStateNow();
+    const ok = s.shadowT === 0 && s.corruption === 0;
+    T.quit();
+    return ok || JSON.stringify({ t: s.shadowT, c: s.corruption });
+  });
+  await senseCheck("U10368 契约钩子齐备", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.curseStateNow === 'function';
+    T.quit();
+    return ok || 'no hook';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
