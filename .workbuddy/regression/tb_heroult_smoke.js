@@ -38110,6 +38110,87 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'hooks missing';
   });
 
+
+  // U10433–U10440: 炮塔集群
+  await senseCheck("U10433 上限提升至3", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const cap = T.legionStateNow().maxT;
+    T.quit();
+    return (cap === 3) || JSON.stringify({ cap });
+  });
+  await senseCheck("U10434 双塔可并存", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('turret');
+    p.x = 400;
+    T.applyPowerupNow('turret');
+    const n = T.turretsNow().length;
+    T.quit();
+    return (n === 2) || JSON.stringify({ n });
+  });
+  await senseCheck("U10435 三塔可并存", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('turret');
+    p.x = 400;
+    T.applyPowerupNow('turret');
+    p.x = 350; p.y = 400;
+    T.applyPowerupNow('turret');
+    const n = T.turretsNow().length;
+    T.quit();
+    return (n === 3) || JSON.stringify({ n });
+  });
+  await senseCheck("U10436 四塔被拒绝", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    if (T.setLegionKillsNow) T.setLegionKillsNow(0);
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    for (let i = 0; i < 4; i++) { p.x = 260 + i * 40; T.applyPowerupNow('turret'); }
+    const n = T.turretsNow().length;
+    T.quit();
+    return (n === 3) || JSON.stringify({ n });
+  });
+  await senseCheck("U10437 塔位各自独立", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('turret');
+    p.x = 400;
+    T.applyPowerupNow('turret');
+    const ts = T.turretsNow();
+    const distinct = ts.length === 2 && Math.abs(ts[0].x - ts[1].x) > 50;
+    T.quit();
+    return distinct || JSON.stringify({ xs: ts.map(t => t.x) });
+  });
+  await senseCheck("U10438 塔计时各自走", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('turret');
+    T.turretsNow()[0].t = 5;
+    p.x = 400;
+    T.applyPowerupNow('turret');
+    const ts = T.turretsNow();
+    const indep = ts.length === 2 && ts[0].t < 6 && ts[1].t > 9;
+    T.quit();
+    return indep || JSON.stringify({ ts: ts.map(t => t.t) });
+  });
+  await senseCheck("U10439 集群跨局清空", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('turret');
+    p.x = 400;
+    T.applyPowerupNow('turret');
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const n = T.turretsNow().length;
+    T.quit();
+    return (n === 0) || JSON.stringify({ n });
+  });
+  await senseCheck("U10440 集群钩子齐备", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.turretsNow === 'function';
+    T.quit();
+    return ok || 'no hook';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
