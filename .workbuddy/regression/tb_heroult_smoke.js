@@ -39081,6 +39081,101 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return both || JSON.stringify({ i: s.iron, r: s.rage });
   });
 
+
+  // U10537–U10544: 补给空投
+  await senseCheck("U10537 空投钩子在册", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.trialStateNow === 'function';
+    T.quit();
+    return ok || 'no hook';
+  });
+  await senseCheck("U10538 空投伴随试炼胜", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('trial');
+    T.spawnBossAsNow('bastion');
+    const b = T.r18enNow().filter(x => x.isBoss && !x.dead).pop();
+    b.hp = 1; b.x = 300; b.y = 200; b.enterT = 0;
+    const p = T.playerRefNow(); p.x = 300; p.y = 330; p.spawnInv = 0; p.dir = 0;
+    T.fireOnce();
+    await Z(1500);
+    const w = T.trialStateNow().won;
+    T.quit();
+    return (w === 1) || JSON.stringify({ w, dead: b.dead, hp: b.hp });
+  });
+  await senseCheck("U10539 普通boss无空投", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnBossAsNow('bastion');
+    const b = T.r18enNow().filter(x => x.isBoss && !x.dead).pop();
+    b.hp = 1; b.x = 300; b.y = 200; b.enterT = 0;
+    const p = T.playerRefNow(); p.x = 300; p.y = 330; p.spawnInv = 0; p.dir = 0;
+    T.fireOnce();
+    await Z(1500);
+    const w = T.trialStateNow().won;
+    T.quit();
+    return (w === 0) || JSON.stringify({ w });
+  });
+  await senseCheck("U10540 空投不误普通敌", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('trial');
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead && !x.isBoss).pop();
+    e.hp = 1; e.x = 300; e.y = 200; e.freezeT = 1e9;
+    const p = T.playerRefNow(); p.x = 300; p.y = 330; p.spawnInv = 0; p.dir = 0;
+    T.fireOnce();
+    await Z(1400);
+    const w = T.trialStateNow().won;
+    T.quit();
+    return (w === 0) || JSON.stringify({ w });
+  });
+  await senseCheck("U10541 空投后试炼复位", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('trial');
+    T.spawnBossAsNow('bastion');
+    const b = T.r18enNow().filter(x => x.isBoss && !x.dead).pop();
+    b.hp = 1; b.x = 300; b.y = 200; b.enterT = 0;
+    const p = T.playerRefNow(); p.x = 300; p.y = 330; p.spawnInv = 0; p.dir = 0;
+    T.fireOnce();
+    await Z(1500);
+    const s = T.trialStateNow();
+    const reset = s.active === false;
+    T.quit();
+    return reset || JSON.stringify({ act: s.active });
+  });
+  await senseCheck("U10542 空投链仍计数", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('trial');
+    T.spawnBossAsNow('bastion');
+    const b = T.r18enNow().filter(x => x.isBoss && !x.dead).pop();
+    b.hp = 1; b.x = 300; b.y = 200; b.enterT = 0;
+    const p = T.playerRefNow(); p.x = 300; p.y = 330; p.spawnInv = 0; p.dir = 0;
+    T.fireOnce();
+    await Z(1500);
+    const c = T.trialStateNow().chain;
+    T.quit();
+    return (c === 1) || JSON.stringify({ c });
+  });
+  await senseCheck("U10543 空投体系跨局净", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('trial');
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const s = T.trialStateNow();
+    const ok = s.armed === false && s.won === 0 && s.chain === 0;
+    T.quit();
+    return ok || JSON.stringify({ a: s.armed, w: s.won, c: s.chain });
+  });
+  await senseCheck("U10544 空投钩子齐备", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.trialWinTotalNow === 'function';
+    T.quit();
+    return ok || 'no hook';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
