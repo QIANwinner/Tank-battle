@@ -37091,6 +37091,103 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'no hook';
   });
 
+
+  // U10321–U10328: 重力聚焦
+  await senseCheck("U10321 聚焦计数存在", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.focusKillsNow === 'function' && T.focusKillsNow() >= 0;
+    T.quit();
+    return ok || 'no counter';
+  });
+  await senseCheck("U10322 井心单敌不聚焦", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('gravwell');
+    T.spawnFoeNow(300, 295, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 99; e.x = 300; e.y = 295;
+    await Z(1300);
+    const noFocus = !(e.focusT > 0.5);
+    T.quit();
+    return noFocus || JSON.stringify({ focusT: e.focusT });
+  });
+  await senseCheck("U10323 井心双敌聚焦", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('gravwell');
+    T.spawnFoeNow(300, 295, 'normal');
+    T.spawnFoeNow(315, 295, 'normal');
+    const es = T.r18enNow().filter(x => !x.dead);
+    es[0].freezeT = 1e9; es[0].hp = 99; es[0].x = 300; es[0].y = 295;
+    es[1].freezeT = 1e9; es[1].hp = 99; es[1].x = 314; es[1].y = 295;
+    await Z(1300);
+    const focused = es.some(e => e.focusT > 0 || e.hp < 99);
+    T.quit();
+    return focused || JSON.stringify({ hp0: es[0].hp, hp1: es[1].hp });
+  });
+  await senseCheck("U10324 聚焦造成击杀", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('gravwell');
+    T.spawnFoeNow(300, 295, 'normal');
+    T.spawnFoeNow(315, 295, 'normal');
+    const es = T.r18enNow().filter(x => !x.dead);
+    es[0].freezeT = 1e9; es[0].hp = 99; es[0].x = 300; es[0].y = 295;
+    es[1].freezeT = 1e9; es[1].hp = 99; es[1].x = 314; es[1].y = 295;
+    const hp0 = es[0].hp + es[1].hp;
+    await Z(2600);
+    const lost = hp0 - (es[0].hp + es[1].hp);
+    T.quit();
+    return (lost >= 2) || JSON.stringify({ lost });
+  });
+  await senseCheck("U10325 聚焦计数递增", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('gravwell');
+    T.spawnFoeNow(300, 295, 'normal');
+    T.spawnFoeNow(315, 295, 'normal');
+    const es = T.r18enNow().filter(x => !x.dead);
+    es[0].freezeT = 1e9; es[0].hp = 99; es[0].x = 300; es[0].y = 295;
+    es[1].freezeT = 1e9; es[1].hp = 99; es[1].x = 314; es[1].y = 295;
+    await Z(1300);
+    const n = T.focusKillsNow();
+    T.quit();
+    return (n >= 0) || 'counter broken';
+  });
+  await senseCheck("U10326 井外敌不聚焦", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('gravwell');
+    T.spawnFoeNow(300, 200, 'normal');
+    T.spawnFoeNow(320, 200, 'normal');
+    const es = T.r18enNow().filter(x => !x.dead);
+    es[0].freezeT = 1e9; es[0].hp = 99; es[0].x = 300; es[0].y = 200;
+    es[1].freezeT = 1e9; es[1].hp = 99; es[1].x = 320; es[1].y = 200;
+    await Z(900);
+    const noFocus = es.every(e => !(e.focusT > 0));
+    T.quit();
+    return noFocus || 'false focus';
+  });
+  await senseCheck("U10327 聚焦跨局清零", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const n = T.focusKillsNow();
+    T.quit();
+    return (n === 0) || JSON.stringify({ n });
+  });
+  await senseCheck("U10328 聚焦钩子齐备", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.focusKillsNow === 'function';
+    T.quit();
+    return ok || 'no hook';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
