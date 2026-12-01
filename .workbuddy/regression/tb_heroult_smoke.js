@@ -36258,6 +36258,82 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'no hook';
   });
 
+
+  // U10241–U10248: 音波风暴
+  await senseCheck("U10241 首用不风暴", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('sonic');
+    const n = T.sonicStormNow();
+    T.quit();
+    return (n === 0) || JSON.stringify({ n });
+  });
+  await senseCheck("U10242 五用触发风暴", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    for (let i = 0; i < 5; i++) T.applyPowerupNow('sonic');
+    const n = T.sonicStormNow();
+    T.quit();
+    return (n === 1) || JSON.stringify({ n });
+  });
+  await senseCheck("U10243 十用二次风暴", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    for (let i = 0; i < 10; i++) T.applyPowerupNow('sonic');
+    const n = T.sonicStormNow();
+    T.quit();
+    return (n === 2) || JSON.stringify({ n });
+  });
+  await senseCheck("U10244 风暴三重伤害", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    for (let i = 0; i < 4; i++) T.applyPowerupNow('sonic');
+    T.spawnFoeNow(300, 280, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 99; e.x = 300; e.y = 285;
+    const hp0 = e.hp;
+    T.applyPowerupNow('sonic');   // 第5次 高音2伤×3=6
+    const loss = hp0 - e.hp;
+    T.quit();
+    return (loss >= 5) || JSON.stringify({ loss });
+  });
+  await senseCheck("U10245 四用仍无风暴", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    for (let i = 0; i < 4; i++) T.applyPowerupNow('sonic');
+    const n = T.sonicStormNow();
+    T.quit();
+    return (n === 0) || JSON.stringify({ n });
+  });
+  await senseCheck("U10246 风暴亦叠谐振", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    for (let i = 0; i < 4; i++) T.applyPowerupNow('sonic');
+    T.spawnFoeNow(300, 280, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 99; e.x = 300; e.y = 285;
+    T.applyPowerupNow('sonic');   // 第5次 三连爆 直接3层粉碎
+    const dead = e.dead === true;
+    T.quit();
+    return dead || JSON.stringify({ reso: e.reso, hp: e.hp });
+  });
+  await senseCheck("U10247 风暴跨局清零", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    for (let i = 0; i < 5; i++) T.applyPowerupNow('sonic');
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const n = T.sonicStormNow();
+    T.quit();
+    return (n === 0) || JSON.stringify({ n });
+  });
+  await senseCheck("U10248 风暴钩子存在", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.sonicStormNow === 'function';
+    T.quit();
+    return ok || 'no hook';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
