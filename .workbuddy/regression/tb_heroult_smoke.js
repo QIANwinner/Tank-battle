@@ -38419,6 +38419,83 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'no hook';
   });
 
+
+  // U10465–U10472: 穿甲炮塔
+  await senseCheck("U10465 穿甲已注册", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('armoredbullet');
+    T.quit();
+    return ok === true || 'apply failed';
+  });
+  await senseCheck("U10466 穿甲标记激活", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('armoredbullet');
+    const pz = T.legionStateNow().pierce;
+    T.quit();
+    return (pz === true) || JSON.stringify({ pz });
+  });
+  await senseCheck("U10467 无穿甲标记假", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const pz = T.legionStateNow().pierce;
+    T.quit();
+    return (pz === false) || JSON.stringify({ pz });
+  });
+  await senseCheck("U10468 穿甲弹带余量", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('armoredbullet');
+    T.applyPowerupNow('turret');
+    T.spawnFoeNow(311, 210, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 99; e.x = 300; e.y = 210;
+    let pen = false;
+    for (let i = 0; i < 40 && !pen; i++) {
+      await Z(80);
+      if (T.liveBulletsNow().some(b => b.owner && b.owner.legion && b.pen > 0)) pen = true;
+    }
+    T.quit();
+    return pen || 'no pen bullets in sampling';
+  });
+  await senseCheck("U10469 无穿甲弹无余量", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('turret');
+    T.spawnFoeNow(311, 240, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 99; e.x = 300; e.y = 240;
+    await Z(1300);
+    const bs = T.liveBulletsNow().filter(b => b.owner && b.owner.legion && b.pen > 0);
+    const noPen = bs.length === 0;
+    T.quit();
+    return noPen || 'pen without upgrade';
+  });
+  await senseCheck("U10470 穿甲跨局清零", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('armoredbullet');
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const pz = T.legionStateNow().pierce;
+    T.quit();
+    return (pz === false) || JSON.stringify({ pz });
+  });
+  await senseCheck("U10471 穿甲双管并存", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('armoredbullet');
+    T.applyPowerupNow('doublegun');
+    const s = T.legionStateNow();
+    const both = s.pierce === true && s.double === true;
+    T.quit();
+    return both || JSON.stringify({ p: s.pierce, d: s.double });
+  });
+  await senseCheck("U10472 穿甲钩子齐备", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.legionStateNow === 'function';
+    T.quit();
+    return ok || 'no hook';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
