@@ -37726,6 +37726,81 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'no hook';
   });
 
+
+  // U10393–U10400: 混沌转移
+  await senseCheck("U10393 转移已注册", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('transfer');
+    T.quit();
+    return ok === true || 'apply failed';
+  });
+  await senseCheck("U10394 转移清腐化", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    for (let i = 0; i < 3; i++) T.applyPowerupNow('bloodrage');
+    T.applyPowerupNow('transfer');
+    const c = T.curseStateNow().corruption;
+    T.quit();
+    return (c === 0) || JSON.stringify({ c });
+  });
+  await senseCheck("U10395 转移伤敌对应", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 9;
+    for (let i = 0; i < 3; i++) T.applyPowerupNow('bloodrage');
+    T.applyPowerupNow('transfer');
+    const loss = 9 - e.hp;
+    T.quit();
+    return (loss === 3) || JSON.stringify({ hp: e.hp, loss });
+  });
+  await senseCheck("U10396 转移可杀敌", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 2;
+    for (let i = 0; i < 3; i++) T.applyPowerupNow('bloodrage');
+    T.applyPowerupNow('transfer');
+    const dead = e.dead === true;
+    T.quit();
+    return dead || JSON.stringify({ hp: e.hp });
+  });
+  await senseCheck("U10397 无腐化不伤敌", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 9;
+    T.applyPowerupNow('transfer');
+    const safe = e.hp === 9;
+    T.quit();
+    return safe || JSON.stringify({ hp: e.hp });
+  });
+  await senseCheck("U10398 转移及全场敌", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    T.spawnFoeNow(400, 200, 'normal');
+    const es = T.r18enNow().filter(x => !x.dead);
+    es.forEach(e => { e.freezeT = 1e9; e.hp = 9; });
+    T.applyPowerupNow('bloodrage');
+    T.applyPowerupNow('transfer');
+    const all = es.every(e => e.hp === 8);
+    T.quit();
+    return all || JSON.stringify({ hps: es.map(e => e.hp) });
+  });
+  await senseCheck("U10399 转移不计净化", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('bloodrage');
+    T.applyPowerupNow('transfer');
+    const n = T.purifyNNow();
+    T.quit();
+    return (n === 0) || JSON.stringify({ n });
+  });
+  await senseCheck("U10400 转移钩子齐备", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.curseStateNow === 'function';
+    T.quit();
+    return ok || 'no hook';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
