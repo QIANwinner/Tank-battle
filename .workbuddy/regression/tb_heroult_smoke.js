@@ -38588,6 +38588,76 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'no hook';
   });
 
+
+  // U10481–U10488: 维修工会
+  await senseCheck("U10481 维修已注册", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('maintenance');
+    T.quit();
+    return ok === true || 'apply failed';
+  });
+  await senseCheck("U10482 延寿标记激活", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('maintenance');
+    const l = T.legionStateNow().lifeAdd;
+    T.quit();
+    return (l === 4) || JSON.stringify({ l });
+  });
+  await senseCheck("U10483 维修塔寿14秒", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('maintenance');
+    T.applyPowerupNow('turret');
+    const tu = T.turretsNow()[0];
+    const ok = tu && tu.t > 13;
+    T.quit();
+    return ok || JSON.stringify({ t: tu && tu.t });
+  });
+  await senseCheck("U10484 无维修塔寿10", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('turret');
+    const tu = T.turretsNow()[0];
+    const ok = tu && tu.t <= 10 && tu.t > 9;
+    T.quit();
+    return ok || JSON.stringify({ t: tu && tu.t });
+  });
+  await senseCheck("U10485 维修不溯前塔", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('turret');
+    const t1 = T.turretsNow()[0].t;
+    T.applyPowerupNow('maintenance');
+    const t1after = T.turretsNow()[0].t;
+    const same = Math.abs(t1after - t1) < 1;
+    T.quit();
+    return same || JSON.stringify({ t1, t1after });
+  });
+  await senseCheck("U10486 维修跨局清零", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('maintenance');
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const l = T.legionStateNow().lifeAdd;
+    T.quit();
+    return (l === 0) || JSON.stringify({ l });
+  });
+  await senseCheck("U10487 维修自爆并存", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('maintenance');
+    T.applyPowerupNow('selfdestruct');
+    const s = T.legionStateNow();
+    const both = s.lifeAdd === 4 && s.blastOnEnd === true;
+    T.quit();
+    return both || JSON.stringify({ l: s.lifeAdd, b: s.blastOnEnd });
+  });
+  await senseCheck("U10488 维修钩子齐备", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.legionStateNow === 'function';
+    T.quit();
+    return ok || 'no hook';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
