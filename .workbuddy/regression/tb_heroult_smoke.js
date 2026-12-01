@@ -37867,6 +37867,78 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'no hook';
   });
 
+
+  // U10409–U10416: 诅咒大师
+  await senseCheck("U10409 诅咒计数存在", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.curseUseTotalNow === 'function' && T.curseUseTotalNow() >= 0;
+    T.quit();
+    return ok || 'no counter';
+  });
+  await senseCheck("U10410 未满百非大师", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const k0 = T.curseUseTotalNow();
+    T.setCurseUseTotalNow(50);
+    const m = T.curseMasteredNow();
+    T.setCurseUseTotalNow(k0);
+    T.quit();
+    return (m === false) || 'should not master';
+  });
+  await senseCheck("U10411 满百大师成就", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const k0 = T.curseUseTotalNow();
+    T.setCurseUseTotalNow(100);
+    const m = T.curseMasteredNow();
+    T.setCurseUseTotalNow(k0);
+    T.quit();
+    return (m === true) || 'not mastered';
+  });
+  await senseCheck("U10412 非大师上限5", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const k0 = T.curseUseTotalNow();
+    T.setCurseUseTotalNow(0);
+    const cap = T.curseCapNow();
+    T.setCurseUseTotalNow(k0);
+    T.quit();
+    return (cap === 5) || JSON.stringify({ cap });
+  });
+  await senseCheck("U10413 大师上限7", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const k0 = T.curseUseTotalNow();
+    T.setCurseUseTotalNow(100);
+    const cap = T.curseCapNow();
+    T.setCurseUseTotalNow(k0);
+    T.quit();
+    return (cap === 7) || JSON.stringify({ cap });
+  });
+  await senseCheck("U10414 大师腐化至6", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const k0 = T.curseUseTotalNow();
+    T.setCurseUseTotalNow(100);
+    for (let i = 0; i < 6; i++) T.applyPowerupNow('bloodrage');
+    const c = T.curseStateNow().corruption;
+    T.setCurseUseTotalNow(k0);
+    T.quit();
+    return (c === 6) || JSON.stringify({ c });
+  });
+  await senseCheck("U10415 使用计数累加", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const k0 = T.curseUseTotalNow();
+    T.setCurseUseTotalNow(0);
+    T.applyPowerupNow('bloodrage');
+    T.applyPowerupNow('bloodrage');
+    const n = T.curseUseTotalNow();
+    T.setCurseUseTotalNow(k0);
+    T.quit();
+    return (n === 2) || JSON.stringify({ n });
+  });
+  await senseCheck("U10416 大师钩子齐备", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.curseMasteredNow === 'function' && typeof T.curseCapNow === 'function';
+    T.quit();
+    return ok || 'hooks missing';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
