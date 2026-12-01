@@ -36997,6 +36997,100 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'no hook';
   });
 
+
+  // U10313–U10320: 引力乱流
+  await senseCheck("U10313 井仍牵引敌", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('gravwell');
+    T.spawnFoeNow(300, 240, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 99; e.x = 300; e.y = 240;
+    await Z(500);
+    const moved = Math.abs(e.x - 300) > 0.5 || Math.abs(e.y - 240) > 0.5;
+    T.quit();
+    return moved || 'no movement';
+  });
+  await senseCheck("U10314 乱流位移存在", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('gravwell');
+    T.spawnFoeNow(300, 240, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 99; e.x = 300; e.y = 240;
+    let totalMove = 0, lx = e.x, ly = e.y;
+    for (let i = 0; i < 5; i++) {
+      await Z(400);
+      totalMove += Math.abs(e.x - lx) + Math.abs(e.y - ly);
+      lx = e.x; ly = e.y;
+    }
+    T.quit();
+    return (totalMove > 8) || JSON.stringify({ totalMove });
+  });
+  await senseCheck("U10315 乱流不伤敌", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('gravwell');
+    T.spawnFoeNow(300, 240, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 99; e.x = 300; e.y = 240;
+    await Z(900);
+    const safe = e.hp === 99;
+    T.quit();
+    return safe || JSON.stringify({ hp: e.hp });
+  });
+  await senseCheck("U10316 远敌仍免疫", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('gravwell');
+    T.spawnFoeNow(500, 500, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 99; e.x = 500; e.y = 500;
+    await Z(800);
+    const still = Math.abs(e.x - 500) < 1 && Math.abs(e.y - 500) < 1;
+    T.quit();
+    return still || 'moved';
+  });
+  await senseCheck("U10317 井寿命不变", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap(); if (T.setGravKillsNow) T.setGravKillsNow(0);
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('gravwell');
+    const w = T.wellsNow()[0];
+    const ok = w && w.t > 2.5 && w.t <= 3;
+    T.quit();
+    return ok || JSON.stringify({ t: w && w.t });
+  });
+  await senseCheck("U10318 乱流不碍井消", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap(); if (T.setGravKillsNow) T.setGravKillsNow(0);
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('gravwell');
+    await Z(3400);
+    const n = T.wellsNow().length;
+    T.quit();
+    return (n === 0) || 'well persists';
+  });
+  await senseCheck("U10319 多井各自潮汐", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('gravwell');
+    p.x = 500; p.y = 300;
+    T.applyPowerupNow('gravwell');
+    const n = T.wellsNow().length;
+    T.quit();
+    return (n === 2) || JSON.stringify({ n });
+  });
+  await senseCheck("U10320 乱流钩子齐备", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.wellsNow === 'function';
+    T.quit();
+    return ok || 'no hook';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
