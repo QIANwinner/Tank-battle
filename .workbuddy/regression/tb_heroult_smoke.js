@@ -37524,6 +37524,74 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'no hook';
   });
 
+
+  // U10369–U10376: 腐化反哺
+  await senseCheck("U10369 三层腐化可达", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('shadowpact');
+    T.applyPowerupNow('bloodrage');
+    const c = T.curseStateNow().corruption;
+    T.quit();
+    return (c === 3) || JSON.stringify({ c });
+  });
+  await senseCheck("U10370 反哺激活判据", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('shadowpact');
+    T.applyPowerupNow('bloodrage');
+    const active = T.curseStateNow().corruption >= 3;
+    T.quit();
+    return active || 'not active';
+  });
+  await senseCheck("U10371 两层不反哺", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('shadowpact');
+    const c = T.curseStateNow().corruption;
+    const inactive = c === 2 && c < 3;
+    T.quit();
+    return inactive || JSON.stringify({ c });
+  });
+  await senseCheck("U10372 净化取消反哺", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('shadowpact');
+    T.applyPowerupNow('bloodrage');
+    T.applyPowerupNow('purify');
+    const c = T.curseStateNow().corruption;
+    const inactive = c < 3;
+    T.quit();
+    return inactive || JSON.stringify({ c });
+  });
+  await senseCheck("U10373 反哺与血怒叠加", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('shadowpact');
+    T.applyPowerupNow('bloodrage');
+    const s = T.curseStateNow();
+    const both = s.corruption >= 3 && s.bloodT > 0;
+    T.quit();
+    return both || JSON.stringify({ c: s.corruption, t: s.bloodT });
+  });
+  await senseCheck("U10374 五层仍反哺", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    for (let i = 0; i < 5; i++) T.applyPowerupNow('bloodrage');
+    const active = T.curseStateNow().corruption >= 3;
+    T.quit();
+    return active || 'not active';
+  });
+  await senseCheck("U10375 反哺跨局清零", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    for (let i = 0; i < 3; i++) T.applyPowerupNow('bloodrage');
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const c = T.curseStateNow().corruption;
+    T.quit();
+    return (c === 0) || JSON.stringify({ c });
+  });
+  await senseCheck("U10376 反哺钩子齐备", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.curseStateNow === 'function';
+    T.quit();
+    return ok || 'no hook';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
