@@ -1881,7 +1881,7 @@
       <button id="errReload">立即刷新</button>
     </div>
   </div>
-  <div id="mark">DESIGNED BY QIAN · V1.4.20</div>
+  <div id="mark">DESIGNED BY QIAN · V1.4.21</div>
 
   <div id="upgradeBox">
     <div class="upTitle">关卡完成 · 强化三选一</div>
@@ -2138,6 +2138,7 @@
     gravshot: { color: '#b388ff', label: '曲射弹头' },   // —— v1.4.14 ——
     gravflip: { color: '#ea80fc', label: '重力反转' },   // —— v1.4.15 ——
     orbit: { color: '#ffab40', label: '轨道碎石' },   // —— v1.4.17 ——
+    bloodrage: { color: '#ff1744', label: '血怒诅咒' },   // —— v1.4.21 ——
   };
   const POWERUP_LIST = Object.keys(POWERUP_DEF);
 
@@ -4916,7 +4917,7 @@
     if (!isBlocked(bx, t.y, t.size) && !tankHitsTank(bx, t.y, t.size, t)) t.x = bx;
   }
   function moveTank(t, k) {
-    const spd142 = t.speed * tileSpeedMulEnt(t) * (!t.isPlayer && fx.timewarp > 0 ? 0.5 : 1) * (coldActT > 0 ? 0.5 : 1) * btMoveMul(t) * (!t.isPlayer && fx.lowgravT > 0 ? 0.6 : 1);   // —— v1.4.13 低重力减速 ——   // —— v1.2.142 地形倍率 · v1.2.160 时间缓流 · v1.2.186 寒潮 · v1.3.12 子弹时间 ——
+    const spd142 = t.speed * tileSpeedMulEnt(t) * (!t.isPlayer && fx.timewarp > 0 ? 0.5 : 1) * (coldActT > 0 ? 0.5 : 1) * btMoveMul(t) * (!t.isPlayer && fx.lowgravT > 0 ? 0.6 : 1) * (t.isPlayer && curseState.bloodT > 0 ? 0.75 : 1);   // —— v1.4.21 血怒减速 ——   // —— v1.2.142 地形倍率 · v1.2.160 时间缓流 · v1.2.186 寒潮 · v1.3.12 子弹时间 ——
     const nx = t.x + DX[t.dir] * spd142 * k;
     const ny = t.y + DY[t.dir] * spd142 * k;
     let moved = false;
@@ -5572,7 +5573,7 @@
             const extra = ((upgrades.bigbullet || 0) > 0 && e.hp > 1) ? 1 : 0;
             const weak97 = e.isBoss && b.dir === e.dir;   // —— v1.2.97 背后弱点 ——
             const crit112 = critForce || rng() < 0.10;   // —— v1.2.112 暴击弹 ——
-            let dmg112 = ((b.charged ? 3 : 1) + extra + (weak97 ? 1 : 0)) * (crit112 ? 2 : 1);   // —— v1.2.121 蓄力弹伤3 ——
+            let dmg112 = ((b.charged ? 3 : 1) + extra + (weak97 ? 1 : 0) + (curseState.bloodT > 0 ? 1 : 0)) * (crit112 ? 2 : 1);   // —— v1.2.121 蓄力弹伤3 · v1.4.21 血怒加伤 ——
             if (b.loadout === 'machine') dmg112 = Math.max(1, Math.round(dmg112 * 0.5));   // —— v1.2.202 机枪伤害减半 ——
             if (b.loadout === 'laser' && !b.refract210) {   // —— v1.2.210 激光折射 ——
               let best210 = null, bd210 = 99999;
@@ -6532,6 +6533,8 @@
     ctx.restore();
   }
 
+  // —— v1.4.21 诅咒体系基座 ——
+  const curseState = { bloodT: 0, corruption: 0, shadowT: 0, purifyN: 0, curseUseN: 0, echoT: 0 };
   // —— v1.4.20 重力大师 ——
   const LS_GRAVKILL = 'tank-battle-gravkills';
   let gravKills = 0;
@@ -6641,6 +6644,7 @@
       case 'gravshot':  fx.gravshotT = 6; showToast('🧲 曲射弹头！'); break;   // —— v1.4.14 曲射 ——
       case 'gravflip':  fx.gravflipT = 4; showToast('🔄 重力反转！'); break;   // —— v1.4.15 反转 ——
       case 'orbit':     gravState.orbitT = 6; showToast('☄ 轨道碎石！'); break;   // —— v1.4.17 碎石 ——
+      case 'bloodrage':   curseState.bloodT = 8; curseState.corruption = Math.min(5, curseState.corruption + 1); curseState.curseUseN++; showToast('🩸 血怒诅咒！腐化+1'); break;   // —— v1.4.21 ——
       case 'gravwell': {   // —— v1.4.11 重力井 ——
         if (player) {
           gravState.wells.push({ x: player.x + TANK_SIZE / 2, y: player.y + TANK_SIZE / 2, t: gravMastered() ? 4 : 3 });   // —— v1.4.20 大师延井 ——
@@ -7093,6 +7097,7 @@
     for (const k42r in skillState.cds) skillState.cds[k42r] = 0;
     sonicState.amp = 0; sonicState.lastUseT = -99; sonicState.useCount = 0; sonicState.shieldT = 0; sonicState.stormN = 0; sonicState.mode = 'bass'; sonicState.reverb = [];   // —— v1.4.1 音波跨局重置 ——
     gravState.wells = []; gravState.slowT = 0; gravState.orbitT = 0; gravState.orbitA = 0; gravState.inverT = 0; gravState.focusKills = 0;   // —— v1.4.11 重力跨局重置 ——
+    curseState.bloodT = 0; curseState.corruption = 0; curseState.shadowT = 0; curseState.purifyN = 0; curseState.curseUseN = 0; curseState.echoT = 0;   // —— v1.4.21 诅咒跨局重置 ——
     skillState.sel = 'dash'; skillState.selE = 'emp'; skillState.air = []; skillState.stasisT = 0; skillState.magnetT = 0; skillState.phaseT = 0; skillState.apocUsed = false; skillState.masterToasted = false;   // —— v1.3.42 技能态跨局重置 ——
     if (typeof comboState !== 'undefined') { comboState.lastId = null; comboState.lastT = -99; comboState.hits = 0; }   // —— v1.3.46 连携重置 ——
     if (typeof runeState !== 'undefined') { runeState.fire = 0; runeState.ice = 0; runeState.bolt = 0; }   // —— v1.3.45 符文重置 ——
@@ -7327,6 +7332,8 @@
     if (fx.lowgravT > 0) fx.lowgravT -= dt;   // —— v1.4.13 低重力计时 ——
     if (fx.gravshotT > 0) fx.gravshotT -= dt;   // —— v1.4.14 曲射计时 ——
     if (fx.gravflipT > 0) fx.gravflipT -= dt;   // —— v1.4.15 反转计时 ——
+    if (curseState.bloodT > 0) curseState.bloodT -= dt;   // —— v1.4.21 血怒计时 ——
+    if (curseState.shadowT > 0) curseState.shadowT -= dt;   // —— v1.4.21 暗影计时 ——
     if (gravState.orbitT > 0) {   // —— v1.4.17 碎石环绕 ——
       gravState.orbitT -= dt;
       gravState.orbitA += dt * 3;
@@ -29598,7 +29605,7 @@ function dangerClass(lives) { return lives <= 1 ? 'danger' : ''; }
     g.fillStyle = _gl; roundRect(g, W2 / 2 - 140, H2 - 126, 280, 10, 5); g.fill();
     g.fillStyle = '#0a0e1a'; g.font = '800 15px "Segoe UI", sans-serif';
     g.fillText('生涯评级 ' + _grade, W2 / 2, H2 - 100);
-    g.fillText('DESIGNED BY QIAN · V1.4.20', W2 / 2, H2 - 78);
+    g.fillText('DESIGNED BY QIAN · V1.4.21', W2 / 2, H2 - 78);
     const d = new Date(S.date || Date.now());
     const ds = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     g.fillStyle = 'rgba(90, 106, 138, 0.7)';
@@ -32371,6 +32378,7 @@ function dangerClass(lives) { return lives <= 1 ? 'danger' : ''; }
       sonicAmpNow: () => sonicState.amp,   // —— v1.4.7 增幅钩子 ——
       sonicShieldNow: () => sonicState.shieldT,   // —— v1.4.8 护壁钩子 ——
       sonicStormNow: () => sonicState.stormN,   // —— v1.4.9 风暴钩子 ——
+      curseStateNow: () => curseState,   // —— v1.4.21 钩子 ——
       gravKillsNow: () => gravKills, gravMasteredNow: () => gravMastered(), setGravKillsNow: (n) => { gravKills = n; },   // —— v1.4.20 钩子 ——
       focusKillsNow: () => gravState.focusKills,   // —— v1.4.19 钩子 ——
       orbitNow: () => gravState.orbitT,   // —— v1.4.17 钩子 ——

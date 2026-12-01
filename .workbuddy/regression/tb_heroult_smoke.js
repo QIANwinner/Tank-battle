@@ -37267,6 +37267,69 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'hooks missing';
   });
 
+
+  // U10337–U10344: 血怒诅咒
+  await senseCheck("U10337 血怒已注册", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('bloodrage');
+    T.quit();
+    return ok === true || 'apply failed';
+  });
+  await senseCheck("U10338 血怒场激活", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('bloodrage');
+    const t = T.curseStateNow().bloodT;
+    T.quit();
+    return (t > 7) || JSON.stringify({ t });
+  });
+  await senseCheck("U10339 血怒腐化加一", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('bloodrage');
+    const c = T.curseStateNow().corruption;
+    T.quit();
+    return (c === 1) || JSON.stringify({ c });
+  });
+  await senseCheck("U10340 腐化上限五层", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap(); if (T.setCurseUseTotalNow) T.setCurseUseTotalNow(0);
+    for (let i = 0; i < 7; i++) T.applyPowerupNow('bloodrage');
+    const c = T.curseStateNow().corruption;
+    T.quit();
+    return (c === 5) || JSON.stringify({ c });
+  });
+  await senseCheck("U10341 血怒限时8秒", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('bloodrage');
+    const t = T.curseStateNow().bloodT;
+    T.quit();
+    return (t <= 8 && t > 7) || JSON.stringify({ t });
+  });
+  await senseCheck("U10342 血怒计时衰减", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('bloodrage');
+    const t0 = T.curseStateNow().bloodT;
+    await Z(600);
+    const decayed = T.curseStateNow().bloodT < t0;
+    T.quit();
+    return decayed || 'no decay';
+  });
+  await senseCheck("U10343 血怒跨局清零", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('bloodrage');
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const s = T.curseStateNow();
+    const ok = s.bloodT === 0 && s.corruption === 0;
+    T.quit();
+    return ok || JSON.stringify({ t: s.bloodT, c: s.corruption });
+  });
+  await senseCheck("U10344 诅咒钩子齐备", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.curseStateNow === 'function';
+    T.quit();
+    return ok || 'no hook';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
