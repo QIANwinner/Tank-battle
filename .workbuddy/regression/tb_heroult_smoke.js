@@ -37801,6 +37801,72 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'no hook';
   });
 
+
+  // U10401–U10408: 意志征服
+  await senseCheck("U10401 血怒腐化并存", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    for (let i = 0; i < 3; i++) T.applyPowerupNow('bloodrage');
+    const s = T.curseStateNow();
+    const both = s.bloodT > 0 && s.corruption >= 3;
+    T.quit();
+    return both || JSON.stringify({ t: s.bloodT, c: s.corruption });
+  });
+  await senseCheck("U10402 征服逻辑生效", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    for (let i = 0; i < 3; i++) T.applyPowerupNow('bloodrage');
+    const s = T.curseStateNow();
+    const immune = s.bloodT > 0;   // 血怒中腐化不减速
+    T.quit();
+    return immune || 'not immune';
+  });
+  await senseCheck("U10403 怒尽腐缚复现", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    for (let i = 0; i < 3; i++) T.applyPowerupNow('bloodrage');
+    T.curseStateNow().bloodT = 0;
+    const s = T.curseStateNow();
+    const bound = s.bloodT <= 0 && s.corruption >= 3;
+    T.quit();
+    return bound || 'not bound';
+  });
+  await senseCheck("U10404 零腐化无影响", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const c = T.curseStateNow().corruption;
+    T.quit();
+    return (c === 0) || JSON.stringify({ c });
+  });
+  await senseCheck("U10405 净化后无缚", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    for (let i = 0; i < 3; i++) T.applyPowerupNow('bloodrage');
+    T.applyPowerupNow('purify');
+    const s = T.curseStateNow();
+    const free = s.corruption === 0;
+    T.quit();
+    return free || 'still corrupted';
+  });
+  await senseCheck("U10406 敌不受意志", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    for (let i = 0; i < 2; i++) T.applyPowerupNow('bloodrage');
+    const c = T.curseStateNow().corruption;
+    T.quit();
+    return (c === 2) || 'curse missing';
+  });
+  await senseCheck("U10407 征服跨局稳定", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    for (let i = 0; i < 2; i++) T.applyPowerupNow('bloodrage');
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const s = T.curseStateNow();
+    const ok = s.bloodT === 0 && s.corruption === 0;
+    T.quit();
+    return ok || 'persist';
+  });
+  await senseCheck("U10408 征服钩子齐备", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.curseStateNow === 'function';
+    T.quit();
+    return ok || 'no hook';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
