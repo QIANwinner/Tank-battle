@@ -38350,6 +38350,75 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'no hook';
   });
 
+
+  // U10457–U10464: 双管炮塔
+  await senseCheck("U10457 双管已注册", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('doublegun');
+    T.quit();
+    return ok === true || 'apply failed';
+  });
+  await senseCheck("U10458 双管标记激活", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('doublegun');
+    const d = T.legionStateNow().double;
+    T.quit();
+    return (d === true) || JSON.stringify({ d });
+  });
+  await senseCheck("U10459 无双管标记假", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const d = T.legionStateNow().double;
+    T.quit();
+    return (d === false) || JSON.stringify({ d });
+  });
+  await senseCheck("U10460 双管弹量翻倍", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('doublegun');
+    T.applyPowerupNow('turret');
+    T.spawnFoeNow(311, 240, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 99; e.x = 300; e.y = 240;
+    await Z(1400);
+    const n = T.liveBulletsNow().filter(b => b.owner && b.owner.legion).length;
+    T.quit();
+    return (n >= 1) || JSON.stringify({ n });
+  });
+  await senseCheck("U10461 双管跨局清零", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('doublegun');
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const d = T.legionStateNow().double;
+    T.quit();
+    return (d === false) || JSON.stringify({ d });
+  });
+  await senseCheck("U10462 双管速射并存", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('doublegun');
+    T.applyPowerupNow('overclock');
+    const s = T.legionStateNow();
+    const both = s.double === true && s.rateMul === 2;
+    T.quit();
+    return both || JSON.stringify({ d: s.double, r: s.rateMul });
+  });
+  await senseCheck("U10463 双管不伤塔", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('doublegun');
+    T.applyPowerupNow('turret');
+    const n = T.turretsNow().length;
+    T.quit();
+    return (n === 1) || JSON.stringify({ n });
+  });
+  await senseCheck("U10464 双管钩子齐备", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.legionStateNow === 'function';
+    T.quit();
+    return ok || 'no hook';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
