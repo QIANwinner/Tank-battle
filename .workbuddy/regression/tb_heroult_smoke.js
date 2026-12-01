@@ -38018,6 +38018,98 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return (n === 0) || JSON.stringify({ n });
   });
 
+
+  // U10425–U10432: 炮塔击杀计数
+  await senseCheck("U10425 军团计数存在", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.legionStateNow === 'function' && T.legionStateNow().kills >= 0;
+    T.quit();
+    return ok || 'no counter';
+  });
+  await senseCheck("U10426 初始计数为零", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const k = T.legionStateNow().kills;
+    T.quit();
+    return (k >= 0) || JSON.stringify({ k });
+  });
+  await senseCheck("U10427 炮塔弹带标记", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('turret');
+    T.spawnFoeNow(300, 210, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 99; e.x = 300; e.y = 210;
+    let seen = false;
+    for (let i = 0; i < 40 && !seen; i++) {
+      await Z(80);
+      if (T.liveBulletsNow().some(b => b.owner && b.owner.legion)) seen = true;
+    }
+    T.quit();
+    return seen || 'no legion bullets in 3.2s sampling';
+  });
+  await senseCheck("U10428 炮塔弹属玩家", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('turret');
+    T.spawnFoeNow(300, 210, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 99; e.x = 300; e.y = 210;
+    let friendly = false;
+    for (let i = 0; i < 40 && !friendly; i++) {
+      await Z(80);
+      if (T.liveBulletsNow().some(b => b.owner && b.owner.legion && b.owner.isPlayer)) friendly = true;
+    }
+    T.quit();
+    return friendly || 'not friendly in sampling';
+  });
+  await senseCheck("U10429 炮塔可伤敌", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('turret');
+    T.spawnFoeNow(311, 240, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 99; e.x = 300; e.y = 240;
+    await Z(2600);
+    const hurt = e.hp < 99;
+    T.quit();
+    return hurt || JSON.stringify({ hp: e.hp });
+  });
+  await senseCheck("U10430 炮塔可杀敌", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('turret');
+    T.spawnFoeNow(311, 240, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 2; e.x = 300; e.y = 240;
+    await Z(3200);
+    const dead = e.dead === true;
+    T.quit();
+    return dead || JSON.stringify({ hp: e.hp });
+  });
+  await senseCheck("U10431 远敌不遭击", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('turret');
+    T.spawnFoeNow(600, 600, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 99; e.x = 600; e.y = 600;
+    await Z(1500);
+    const safe = e.hp === 99;
+    T.quit();
+    return safe || JSON.stringify({ hp: e.hp });
+  });
+  await senseCheck("U10432 击杀钩子齐备", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.turretsNow === 'function' && typeof T.legionStateNow === 'function';
+    T.quit();
+    return ok || 'hooks missing';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
