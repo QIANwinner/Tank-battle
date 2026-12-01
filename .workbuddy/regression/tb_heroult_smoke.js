@@ -38875,6 +38875,68 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'no hook';
   });
 
+
+  // U10513–U10520: 猎手契约
+  await senseCheck("U10513 契约已注册", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('hunterpact');
+    T.quit();
+    return ok === true || 'apply failed';
+  });
+  await senseCheck("U10514 契约标记激活", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('hunterpact');
+    const p = T.trialStateNow().pact;
+    T.quit();
+    return (p === true) || JSON.stringify({ p });
+  });
+  await senseCheck("U10515 无契约标记假", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.trialStateNow().pact;
+    T.quit();
+    return (p === false) || JSON.stringify({ p });
+  });
+  await senseCheck("U10516 契约狂怒并存", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('hunterpact');
+    T.applyPowerupNow('ragetrial');
+    const s = T.trialStateNow();
+    const both = s.pact === true && s.rage === true;
+    T.quit();
+    return both || JSON.stringify({ p: s.pact, r: s.rage });
+  });
+  await senseCheck("U10517 契约跨局清零", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('hunterpact');
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const p = T.trialStateNow().pact;
+    T.quit();
+    return (p === false) || JSON.stringify({ p });
+  });
+  await senseCheck("U10518 契约不激活试炼", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('hunterpact');
+    const s = T.trialStateNow();
+    const ok = s.armed === false && s.active === false;
+    T.quit();
+    return ok || 'pact armed trial';
+  });
+  await senseCheck("U10519 契约后仍可武装", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('hunterpact');
+    T.applyPowerupNow('trial');
+    const a = T.trialStateNow().armed;
+    T.quit();
+    return (a === true) || JSON.stringify({ a });
+  });
+  await senseCheck("U10520 契约钩子齐备", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.trialStateNow === 'function';
+    T.quit();
+    return ok || 'no hook';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
