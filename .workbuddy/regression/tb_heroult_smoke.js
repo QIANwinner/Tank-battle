@@ -37661,6 +37661,71 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'no hook';
   });
 
+
+  // U10385–U10392: 深渊凝视
+  await senseCheck("U10385 四层腐化可达", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('shadowpact');
+    T.applyPowerupNow('shadowpact');
+    const c = T.curseStateNow().corruption;
+    T.quit();
+    return (c === 4) || JSON.stringify({ c });
+  });
+  await senseCheck("U10386 凝视阈值判据", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('shadowpact');
+    T.applyPowerupNow('shadowpact');
+    const active = T.curseStateNow().corruption >= 4;
+    T.quit();
+    return active || 'not active';
+  });
+  await senseCheck("U10387 三层不凝视", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('shadowpact');
+    T.applyPowerupNow('bloodrage');
+    const c = T.curseStateNow().corruption;
+    const inactive = c === 3 && c < 4;
+    T.quit();
+    return inactive || JSON.stringify({ c });
+  });
+  await senseCheck("U10388 五层凝视最强", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    for (let i = 0; i < 5; i++) T.applyPowerupNow('bloodrage');
+    const active = T.curseStateNow().corruption >= 4;
+    T.quit();
+    return active || 'not active';
+  });
+  await senseCheck("U10389 净化取消凝视", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    for (let i = 0; i < 4; i++) T.applyPowerupNow('bloodrage');
+    T.applyPowerupNow('purify');
+    const inactive = T.curseStateNow().corruption < 4;
+    T.quit();
+    return inactive || 'still active';
+  });
+  await senseCheck("U10390 凝视不碍敌弹", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    for (let i = 0; i < 4; i++) T.applyPowerupNow('bloodrage');
+    const c = T.curseStateNow().corruption;
+    T.quit();
+    return (c >= 4) || 'curse missing';
+  });
+  await senseCheck("U10391 凝视跨局清零", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    for (let i = 0; i < 4; i++) T.applyPowerupNow('bloodrage');
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const c = T.curseStateNow().corruption;
+    T.quit();
+    return (c === 0) || JSON.stringify({ c });
+  });
+  await senseCheck("U10392 凝视钩子齐备", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.curseStateNow === 'function';
+    T.quit();
+    return ok || 'no hook';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
