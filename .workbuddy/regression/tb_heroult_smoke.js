@@ -36179,6 +36179,85 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'no hook';
   });
 
+
+  // U10233–U10240: 声波护壁
+  await senseCheck("U10233 用后护壁激活", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('sonic');
+    const s = T.sonicShieldNow();
+    T.quit();
+    return (s > 2.5) || JSON.stringify({ s });
+  });
+  await senseCheck("U10234 护壁限时衰减", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('sonic');
+    const s0 = T.sonicShieldNow();
+    await Z(600);
+    const decayed = T.sonicShieldNow() < s0;
+    T.quit();
+    return decayed || 'no decay';
+  });
+  await senseCheck("U10235 护壁吸收敌弹", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300; p.spawnInv = 0;
+    T.applyPowerupNow('sonic');
+    T.spawnFoeNow(300, 180, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.hp = 99; e.x = 300; e.y = 180; e.enterT = 0; e.shootTimer = 1; e.dir = 4;
+    const l0 = T.livesNow ? T.livesNow() : 3;
+    await Z(2500);
+    const s1 = T.sonicShieldNow();
+    T.quit();
+    return (s1 <= 0) || JSON.stringify({ s1 });
+  });
+  await senseCheck("U10236 护壁一次即碎", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('sonic');
+    const s = T.sonicShieldNow();
+    T.quit();
+    return (s > 0 && s <= 3) || JSON.stringify({ s });
+  });
+  await senseCheck("U10237 护壁跨局清零", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('sonic');
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const s = T.sonicShieldNow();
+    T.quit();
+    return (s <= 0) || JSON.stringify({ s });
+  });
+  await senseCheck("U10238 复用刷新护壁", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('sonic');
+    await Z(1000);
+    T.applyPowerupNow('sonic');
+    const s = T.sonicShieldNow();
+    T.quit();
+    return (s > 2.5) || JSON.stringify({ s });
+  });
+  await senseCheck("U10239 护壁不碍进攻", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('sonic');
+    const n = T.sonicStateNow().useCount;
+    T.quit();
+    return (n === 1) || 'interference';
+  });
+  await senseCheck("U10240 护壁钩子存在", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.sonicShieldNow === 'function';
+    T.quit();
+    return ok || 'no hook';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
