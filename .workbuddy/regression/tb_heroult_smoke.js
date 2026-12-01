@@ -39176,6 +39176,74 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'no hook';
   });
 
+
+  // U10545–U10552: 裂隙试炼
+  await senseCheck("U10545 裂隙已注册", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('rifttrial');
+    T.quit();
+    return ok === true || 'apply failed';
+  });
+  await senseCheck("U10546 裂隙标记激活", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('rifttrial');
+    const r = T.trialStateNow().rift;
+    T.quit();
+    return (r === true) || JSON.stringify({ r });
+  });
+  await senseCheck("U10547 无裂隙标记假", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const r = T.trialStateNow().rift;
+    T.quit();
+    return (r === false) || JSON.stringify({ r });
+  });
+  await senseCheck("U10548 裂隙boss速降", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('rifttrial');
+    T.applyPowerupNow('trial');
+    T.spawnBossAsNow('bastion');
+    const b = T.r18enNow().filter(x => x.isBoss && !x.dead).pop();
+    const fast = b && b.enterT <= 0.5;
+    T.quit();
+    return fast || JSON.stringify({ et: b && b.enterT });
+  });
+  await senseCheck("U10549 无裂隙常速降", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('trial');
+    T.spawnBossAsNow('bastion');
+    const b = T.r18enNow().filter(x => x.isBoss && !x.dead).pop();
+    const normal = b && b.enterT >= 1;
+    T.quit();
+    return normal || JSON.stringify({ et: b && b.enterT });
+  });
+  await senseCheck("U10550 裂隙不绑试炼无效", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('rifttrial');
+    T.spawnBossAsNow('bastion');
+    const b = T.r18enNow().filter(x => x.isBoss && !x.dead).pop();
+    const normal = b && b.enterT >= 1;
+    T.quit();
+    return normal || 'rift alone affected';
+  });
+  await senseCheck("U10551 裂隙跨局清零", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('rifttrial');
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const r = T.trialStateNow().rift;
+    T.quit();
+    return (r === false) || JSON.stringify({ r });
+  });
+  await senseCheck("U10552 裂隙钢铁并存", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('rifttrial');
+    T.applyPowerupNow('irontrial');
+    const s = T.trialStateNow();
+    const both = s.rift === true && s.iron === true;
+    T.quit();
+    return both || JSON.stringify({ r: s.rift, i: s.iron });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
