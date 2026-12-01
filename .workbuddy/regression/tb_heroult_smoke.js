@@ -36103,6 +36103,82 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'interference';
   });
 
+
+  // U10225–U10232: 音波增幅
+  await senseCheck("U10225 首次无增幅", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('sonic');
+    const a = T.sonicAmpNow();
+    T.quit();
+    return (a === 0) || JSON.stringify({ a });
+  });
+  await senseCheck("U10226 连用增幅+1", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('sonic');
+    T.applyPowerupNow('sonic');
+    const a = T.sonicAmpNow();
+    T.quit();
+    return (a === 1) || JSON.stringify({ a });
+  });
+  await senseCheck("U10227 增幅上限+3", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    for (let i = 0; i < 6; i++) T.applyPowerupNow('sonic');
+    const a = T.sonicAmpNow();
+    T.quit();
+    return (a === 3) || JSON.stringify({ a });
+  });
+  await senseCheck("U10228 增幅扩大半径", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    for (let i = 0; i < 3; i++) T.applyPowerupNow('sonic');
+    T.spawnFoeNow(300, 150, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 9; e.x = 300; e.y = 200;   // 距中心约5格 基础4格不及,增幅后及
+    const hp0 = e.hp;
+    T.applyPowerupNow('sonic');
+    const hurt = e.hp < hp0;
+    T.quit();
+    return hurt || JSON.stringify({ hp0, hp1: e.hp, amp: T.sonicAmpNow() });
+  });
+  await senseCheck("U10229 增幅跨局清零", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    for (let i = 0; i < 3; i++) T.applyPowerupNow('sonic');
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const a = T.sonicAmpNow();
+    T.quit();
+    return (a === 0) || JSON.stringify({ a });
+  });
+  await senseCheck("U10230 余音随增幅扩域", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    for (let i = 0; i < 3; i++) T.applyPowerupNow('sonic');
+    const z = T.reverbNow().pop();
+    const ok = z && z.r >= 6;
+    T.quit();
+    return ok || JSON.stringify(z || {});
+  });
+  await senseCheck("U10231 高音增幅同效", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('sonic');   // 低音
+    T.applyPowerupNow('sonic');   // 高音 amp1
+    const a = T.sonicAmpNow();
+    const m = T.sonicModeNow();
+    T.quit();
+    return (a === 1 && m === 'bass') || JSON.stringify({ a, m });
+  });
+  await senseCheck("U10232 增幅钩子存在", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.sonicAmpNow === 'function';
+    T.quit();
+    return ok || 'no hook';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
