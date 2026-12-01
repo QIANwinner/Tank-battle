@@ -37592,6 +37592,75 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'no hook';
   });
 
+
+  // U10377–U10384: 血怒回响
+  await senseCheck("U10377 首用血怒8秒", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('bloodrage');
+    const t = T.curseStateNow().bloodT;
+    T.quit();
+    return (t <= 8 && t > 7) || JSON.stringify({ t });
+  });
+  await senseCheck("U10378 回响加4秒", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('bloodrage');
+    const t1 = T.curseStateNow().bloodT;
+    T.applyPowerupNow('bloodrage');
+    const t2 = T.curseStateNow().bloodT;
+    const extended = t2 >= t1 + 3.9;
+    T.quit();
+    return extended || JSON.stringify({ t1, t2 });
+  });
+  await senseCheck("U10379 回响上限16秒", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    for (let i = 0; i < 6; i++) T.applyPowerupNow('bloodrage');
+    const t = T.curseStateNow().bloodT;
+    T.quit();
+    return (t <= 16) || JSON.stringify({ t });
+  });
+  await senseCheck("U10380 回响仍积腐化", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('bloodrage');
+    T.applyPowerupNow('bloodrage');
+    const c = T.curseStateNow().corruption;
+    T.quit();
+    return (c === 2) || JSON.stringify({ c });
+  });
+  await senseCheck("U10381 冷却后再用重置", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('bloodrage');
+    T.curseStateNow().bloodT = 0;   // 模拟过期
+    T.applyPowerupNow('bloodrage');
+    const t = T.curseStateNow().bloodT;
+    T.quit();
+    return (t <= 8 && t > 7) || JSON.stringify({ t });
+  });
+  await senseCheck("U10382 回响三连延烧", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('bloodrage');
+    T.applyPowerupNow('bloodrage');
+    T.applyPowerupNow('bloodrage');
+    const t = T.curseStateNow().bloodT;
+    T.quit();
+    return (t > 12) || JSON.stringify({ t });
+  });
+  await senseCheck("U10383 回响跨局清零", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('bloodrage');
+    T.applyPowerupNow('bloodrage');
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const t = T.curseStateNow().bloodT;
+    T.quit();
+    return (t === 0) || JSON.stringify({ t });
+  });
+  await senseCheck("U10384 回响钩子齐备", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.curseStateNow === 'function';
+    T.quit();
+    return ok || 'no hook';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
