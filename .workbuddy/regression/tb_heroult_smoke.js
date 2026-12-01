@@ -31268,6 +31268,8 @@ async function main() {
     let n1 = n0;
     for (let i = 0; i < 30; i++) {
       await Z(100);
+      const fm98 = T.foeMinesNow()[0];   // —— flake修复2:漂移可逃出触发半径,每轮重贴雷面 ——
+      if (fm98) { T.tp(fm98.x - 11, fm98.y - 11); const pr98b = T.playerRefNow ? T.playerRefNow() : null; if (pr98b) pr98b.spawnInv = 0; }
       n1 = T.foeMinesNow().length;
       if (n1 < n0) break;
     }
@@ -38490,6 +38492,96 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return both || JSON.stringify({ p: s.pierce, d: s.double });
   });
   await senseCheck("U10472 穿甲钩子齐备", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.legionStateNow === 'function';
+    T.quit();
+    return ok || 'no hook';
+  });
+
+
+  // U10473–U10480: 自爆协议
+  await senseCheck("U10473 自爆已注册", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('selfdestruct');
+    T.quit();
+    return ok === true || 'apply failed';
+  });
+  await senseCheck("U10474 自爆标记激活", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('selfdestruct');
+    const b = T.legionStateNow().blastOnEnd;
+    T.quit();
+    return (b === true) || JSON.stringify({ b });
+  });
+  await senseCheck("U10475 殉爆伤近敌", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('selfdestruct');
+    T.applyPowerupNow('turret');
+    T.spawnFoeNow(311, 280, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 9; e.x = 300; e.y = 285;   // 塔心26px内
+    T.turretsNow()[0].cd = 999; T.turretsNow()[0].t = 0.05;
+    await Z(500);
+    const hurt = e.hp < 9;
+    T.quit();
+    return hurt || JSON.stringify({ hp: e.hp });
+  });
+  await senseCheck("U10476 殉爆不伤远敌", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('selfdestruct');
+    T.applyPowerupNow('turret');
+    T.spawnFoeNow(311, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 9; e.x = 300; e.y = 200;   // 距塔心111px超2格
+    T.turretsNow()[0].cd = 999; T.turretsNow()[0].t = 0.05;
+    await Z(500);
+    const safe = e.hp === 9;
+    T.quit();
+    return safe || JSON.stringify({ hp: e.hp });
+  });
+  await senseCheck("U10477 无协议不殉爆", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('turret');
+    T.spawnFoeNow(311, 280, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 9; e.x = 300; e.y = 285;
+    T.turretsNow()[0].cd = 999; T.turretsNow()[0].t = 0.05;
+    await Z(500);
+    const safe = e.hp === 9;
+    T.quit();
+    return safe || JSON.stringify({ hp: e.hp });
+  });
+  await senseCheck("U10478 殉爆可杀敌", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('selfdestruct');
+    T.applyPowerupNow('turret');
+    T.spawnFoeNow(311, 280, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 2; e.x = 300; e.y = 285;
+    T.turretsNow()[0].cd = 999; T.turretsNow()[0].t = 0.05;
+    await Z(500);
+    const dead = e.dead === true;
+    T.quit();
+    return dead || JSON.stringify({ hp: e.hp });
+  });
+  await senseCheck("U10479 自爆跨局清零", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('selfdestruct');
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const b = T.legionStateNow().blastOnEnd;
+    T.quit();
+    return (b === false) || JSON.stringify({ b });
+  });
+  await senseCheck("U10480 自爆钩子齐备", async (T,$) => {
     T.startGame(); T.skipIntro();
     const ok = typeof T.legionStateNow === 'function';
     T.quit();
