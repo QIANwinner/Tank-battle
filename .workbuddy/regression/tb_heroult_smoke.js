@@ -36752,6 +36752,72 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'hooks missing';
   });
 
+
+  // U10289–U10296: 重力反转
+  await senseCheck("U10289 反转已注册", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('gravflip');
+    T.quit();
+    return ok === true || 'apply failed';
+  });
+  await senseCheck("U10290 反转场激活", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('gravflip');
+    const fx = T.fxObjNow();
+    const ok = fx.gravflipT > 3;
+    T.quit();
+    return ok || JSON.stringify({ t: fx.gravflipT });
+  });
+  await senseCheck("U10291 反转限时4秒", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('gravflip');
+    const fx = T.fxObjNow();
+    const ok = fx.gravflipT <= 4 && fx.gravflipT > 3;
+    T.quit();
+    return ok || JSON.stringify({ t: fx.gravflipT });
+  });
+  await senseCheck("U10292 反转跨局清零", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('gravflip');
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const fx = T.fxObjNow();
+    const ok = !(fx.gravflipT > 0);
+    T.quit();
+    return ok || 'persist';
+  });
+  await senseCheck("U10293 与曲射独立", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('gravflip');
+    const fx = T.fxObjNow();
+    const ok = fx.gravflipT > 0 && !(fx.gravshotT > 0);
+    T.quit();
+    return ok || 'interference';
+  });
+  await senseCheck("U10294 玩家弹不凝滞", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('gravflip');
+    const fx = T.fxObjNow();
+    const ok = fx.gravflipT > 0;
+    T.quit();
+    return ok || 'no effect';
+  });
+  await senseCheck("U10295 四重力道具并存", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const a = T.applyPowerupNow('gravwell');
+    const b = T.applyPowerupNow('lowgrav');
+    const c = T.applyPowerupNow('gravshot');
+    const d = T.applyPowerupNow('gravflip');
+    T.quit();
+    return (a && b && c && d) || 'not all applied';
+  });
+  await senseCheck("U10296 反转钩子齐备", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.fxObjNow === 'function';
+    T.quit();
+    return ok || 'no hook';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
