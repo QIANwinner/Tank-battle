@@ -38191,6 +38191,81 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'no hook';
   });
 
+
+  // U10441–U10448: 雷达阵列
+  await senseCheck("U10441 雷达已注册", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('radararray');
+    T.quit();
+    return ok === true || 'apply failed';
+  });
+  await senseCheck("U10442 雷达射程加3", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('radararray');
+    const r = T.legionStateNow().rangeAdd;
+    T.quit();
+    return (r === 3) || JSON.stringify({ r });
+  });
+  await senseCheck("U10443 无雷达射程0", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const r = T.legionStateNow().rangeAdd;
+    T.quit();
+    return (r === 0) || JSON.stringify({ r });
+  });
+  await senseCheck("U10444 雷达远敌可及", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('radararray');
+    T.applyPowerupNow('turret');
+    T.spawnFoeNow(311, 150, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 99; e.x = 300; e.y = 150;
+    await Z(2200);
+    const hurt = e.hp < 99;
+    T.quit();
+    return hurt || JSON.stringify({ hp: e.hp });
+  });
+  await senseCheck("U10445 无雷达远敌免", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('turret');
+    T.spawnFoeNow(311, 150, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 99; e.x = 300; e.y = 150;
+    await Z(1500);
+    const bs = T.liveBulletsNow().filter(b => b.owner && b.owner.legion);
+    const silent = bs.length === 0;
+    T.quit();
+    return silent || 'fired without radar';
+  });
+  await senseCheck("U10446 雷达跨局清零", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('radararray');
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const r = T.legionStateNow().rangeAdd;
+    T.quit();
+    return (r === 0) || JSON.stringify({ r });
+  });
+  await senseCheck("U10447 雷达不伤敌", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 9;
+    T.applyPowerupNow('radararray');
+    const safe = e.hp === 9;
+    T.quit();
+    return safe || 'radar hurt';
+  });
+  await senseCheck("U10448 雷达钩子齐备", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.legionStateNow === 'function';
+    T.quit();
+    return ok || 'no hook';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
