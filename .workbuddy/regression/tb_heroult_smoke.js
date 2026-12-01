@@ -38731,6 +38731,85 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'hooks missing';
   });
 
+
+  // U10497–U10504: 远征基座
+  await senseCheck("U10497 试炼已注册", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('trial');
+    T.quit();
+    return ok === true || 'apply failed';
+  });
+  await senseCheck("U10498 试炼武装待命", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('trial');
+    const a = T.trialStateNow().armed;
+    T.quit();
+    return (a === true) || JSON.stringify({ a });
+  });
+  await senseCheck("U10499 无试炼不武装", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const a = T.trialStateNow().armed;
+    T.quit();
+    return (a === false) || JSON.stringify({ a });
+  });
+  await senseCheck("U10500 试炼boss血量强化", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnBossAsNow('bastion');
+    const b0 = T.r18enNow().filter(x => x.isBoss && !x.dead).pop();
+    const hp0 = b0 ? b0.maxHp : 0;
+    T.quit();
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('trial');
+    T.spawnBossAsNow('bastion');
+    const b1 = T.r18enNow().filter(x => x.isBoss && !x.dead).pop();
+    const hp1 = b1 ? b1.maxHp : 0;
+    T.quit();
+    const ratio = hp0 > 0 ? hp1 / hp0 : 0;
+    return (ratio >= 1.4 && ratio <= 1.6) || JSON.stringify({ hp0, hp1, ratio });
+  });
+  await senseCheck("U10501 试炼激活标记", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('trial');
+    T.forceSpawnBoss();
+    const s = T.trialStateNow();
+    const ok = s.active === true && s.armed === false;
+    T.quit();
+    return ok || JSON.stringify({ act: s.active, arm: s.armed });
+  });
+  await senseCheck("U10502 无武装不激活", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.forceSpawnBoss();
+    const s = T.trialStateNow();
+    const ok = s.active === false;
+    T.quit();
+    return ok || JSON.stringify({ act: s.active });
+  });
+  await senseCheck("U10503 试炼击杀得分", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const sc0 = T.scoreNow ? T.scoreNow() : 0;
+    T.applyPowerupNow('trial');
+    T.forceSpawnBoss();
+    const b = T.r18enNow().filter(x => x.isBoss && !x.dead).pop();
+    b.hp = 1; b.enterT = 0; b.x = 300; b.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    T.fireOnce();
+    await Z(1500);
+    const w = T.trialStateNow().won;
+    T.quit();
+    return (w === 1) || JSON.stringify({ w, hp: b.hp, dead: b.dead });
+  });
+  await senseCheck("U10504 试炼跨局清零", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('trial');
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const s = T.trialStateNow();
+    const ok = s.armed === false && s.active === false && s.won === 0;
+    T.quit();
+    return ok || JSON.stringify({ a: s.armed, act: s.active, w: s.won });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
