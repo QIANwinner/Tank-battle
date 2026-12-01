@@ -1881,7 +1881,7 @@
       <button id="errReload">立即刷新</button>
     </div>
   </div>
-  <div id="mark">DESIGNED BY QIAN · V1.4.34</div>
+  <div id="mark">DESIGNED BY QIAN · V1.4.35</div>
 
   <div id="upgradeBox">
     <div class="upTitle">关卡完成 · 强化三选一</div>
@@ -2144,6 +2144,7 @@
     transfer: { color: '#ff6e40', label: '混沌转移' },   // —— v1.4.28 ——
     turret: { color: '#90a4ae', label: '哨戒炮塔' },   // —— v1.4.31 ——
     radararray: { color: '#4fc3f7', label: '雷达阵列' },   // —— v1.4.34 ——
+    overclock: { color: '#ffd54f', label: '速射协议' },   // —— v1.4.35 ——
   };
   const POWERUP_LIST = Object.keys(POWERUP_DEF);
 
@@ -6670,6 +6671,7 @@
       case 'bloodrage':   if (curseState.bloodT > 0) { curseState.bloodT = Math.min(16, curseState.bloodT + 4); showToast('🩸 血怒回响 +4s！'); } else { curseState.bloodT = 8; showToast('🩸 血怒诅咒！腐化+1'); } curseState.corruption = Math.min(curseCap(), curseState.corruption + 1); curseState.curseUseN++; curseUseTotal++; try { localStorage.setItem(LS_CURSEUSE, String(curseUseTotal)); } catch (e30) {} break;   // —— v1.4.21/26/30 ——
       case 'shadowpact':   curseState.shadowT = 4; curseState.corruption = Math.min(curseCap(), curseState.corruption + 2); curseState.curseUseN++; curseUseTotal++; try { localStorage.setItem(LS_CURSEUSE, String(curseUseTotal)); } catch (e30b) {} showToast('🌑 暗影契约！腐化+2'); break;   // —— v1.4.24/30 ——
       case 'radararray':   legionState.rangeAdd = 3; showToast('📡 雷达阵列！射程+3'); break;   // —— v1.4.34 ——
+      case 'overclock':   legionState.rateMul = 2; showToast('⚡ 速射协议！射速×2'); break;   // —— v1.4.35 ——
       case 'turret': {   // —— v1.4.31 哨戒炮塔 ——
         if (player && legionState.turrets.length < legionState.maxT) {
           legionState.turrets.push({ x: player.x + TANK_SIZE / 2, y: player.y + TANK_SIZE / 2, t: 10 + legionState.lifeAdd, cd: 0 });
@@ -29677,7 +29679,7 @@ function dangerClass(lives) { return lives <= 1 ? 'danger' : ''; }
     g.fillStyle = _gl; roundRect(g, W2 / 2 - 140, H2 - 126, 280, 10, 5); g.fill();
     g.fillStyle = '#0a0e1a'; g.font = '800 15px "Segoe UI", sans-serif';
     g.fillText('生涯评级 ' + _grade, W2 / 2, H2 - 100);
-    g.fillText('DESIGNED BY QIAN · V1.4.34', W2 / 2, H2 - 78);
+    g.fillText('DESIGNED BY QIAN · V1.4.35', W2 / 2, H2 - 78);
     const d = new Date(S.date || Date.now());
     const ds = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     g.fillStyle = 'rgba(90, 106, 138, 0.7)';

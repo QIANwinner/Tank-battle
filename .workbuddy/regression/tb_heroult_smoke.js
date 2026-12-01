@@ -38266,6 +38266,90 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'no hook';
   });
 
+
+  // U10449–U10456: 速射协议
+  await senseCheck("U10449 速射已注册", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('overclock');
+    T.quit();
+    return ok === true || 'apply failed';
+  });
+  await senseCheck("U10450 速射倍率2", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('overclock');
+    const r = T.legionStateNow().rateMul;
+    T.quit();
+    return (r === 2) || JSON.stringify({ r });
+  });
+  await senseCheck("U10451 无速射倍率1", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const r = T.legionStateNow().rateMul;
+    T.quit();
+    return (r === 1) || JSON.stringify({ r });
+  });
+  await senseCheck("U10452 速射冷却减半", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('overclock');
+    T.applyPowerupNow('turret');
+    T.spawnFoeNow(311, 240, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 99; e.x = 300; e.y = 240;
+    await Z(1500);
+    const tu = T.turretsNow()[0];
+    const cdOk = tu && tu.cd <= 0.5 + 0.01;
+    T.quit();
+    return cdOk || JSON.stringify({ cd: tu && tu.cd });
+  });
+  await senseCheck("U10453 速射弹量更多", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('turret');
+    T.spawnFoeNow(311, 240, 'normal');
+    let e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 99; e.x = 300; e.y = 240;
+    await Z(2000);
+    const baseDrop = 99 - e.hp;
+    T.quit();
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p2 = T.playerRefNow(); p2.x = 300; p2.y = 300;
+    T.applyPowerupNow('overclock');
+    T.applyPowerupNow('turret');
+    T.spawnFoeNow(311, 240, 'normal');
+    e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 99; e.x = 300; e.y = 240;
+    await Z(2000);
+    const fastDrop = 99 - e.hp;
+    T.quit();
+    return (fastDrop > baseDrop) || JSON.stringify({ baseDrop, fastDrop });
+  });
+  await senseCheck("U10454 速射跨局清零", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('overclock');
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const r = T.legionStateNow().rateMul;
+    T.quit();
+    return (r === 1) || JSON.stringify({ r });
+  });
+  await senseCheck("U10455 速射雷达并存", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('overclock');
+    T.applyPowerupNow('radararray');
+    const s = T.legionStateNow();
+    const both = s.rateMul === 2 && s.rangeAdd === 3;
+    T.quit();
+    return both || JSON.stringify({ r: s.rateMul, rg: s.rangeAdd });
+  });
+  await senseCheck("U10456 速射钩子齐备", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.legionStateNow === 'function';
+    T.quit();
+    return ok || 'no hook';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
