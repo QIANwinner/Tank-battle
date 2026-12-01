@@ -36818,6 +36818,118 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'no hook';
   });
 
+
+  // U10297–U10304: 质量共振
+  await senseCheck("U10297 重敌牵引加强", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('gravwell');
+    T.spawnFoeNow(300, 240, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 5; e.x = 300; e.y = 240;
+    const d0 = Math.hypot(311 - (e.x + 11), 311 - (e.y + 11));
+    await Z(900);
+    const pulled = d0 - Math.hypot(311 - (e.x + 11), 311 - (e.y + 11));
+    T.quit();
+    return (pulled > 10) || JSON.stringify({ pulled });
+  });
+  await senseCheck("U10298 轻敌牵引减弱", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    if (T.setGravKillsNow) T.setGravKillsNow(0);
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('gravwell');
+    T.spawnFoeNow(300, 240, 'normal');
+    T.spawnFoeNow(300, 240, 'normal');
+    const es = T.r18enNow().filter(x => !x.dead);
+    const light = es[0], mid = es[1];
+    light.freezeT = 1e9; light.hp = 1; light.x = 260; light.y = 240;
+    mid.freezeT = 1e9; mid.hp = 3; mid.x = 340; mid.y = 240;
+    const dl0 = Math.hypot(311 - (light.x + 11), 311 - (light.y + 11));
+    const dm0 = Math.hypot(311 - (mid.x + 11), 311 - (mid.y + 11));
+    await Z(900);
+    const pl = dl0 - Math.hypot(311 - (light.x + 11), 311 - (light.y + 11));
+    const pm = dm0 - Math.hypot(311 - (mid.x + 11), 311 - (mid.y + 11));
+    T.quit();
+    return (pm > pl + 4) || JSON.stringify({ pl, pm });
+  });
+  await senseCheck("U10299 中敌牵引基准", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('gravwell');
+    T.spawnFoeNow(300, 240, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 2; e.x = 300; e.y = 240;
+    const d0 = Math.hypot(311 - (e.x + 11), 311 - (e.y + 11));
+    await Z(900);
+    const pulled = d0 - Math.hypot(311 - (e.x + 11), 311 - (e.y + 11));
+    T.quit();
+    return (pulled > 5) || JSON.stringify({ pulled });
+  });
+  await senseCheck("U10300 hp4阈值生效", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('gravwell');
+    T.spawnFoeNow(300, 240, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 4; e.x = 300; e.y = 240;
+    const d0 = Math.hypot(311 - (e.x + 11), 311 - (e.y + 11));
+    await Z(900);
+    const pulled = d0 - Math.hypot(311 - (e.x + 11), 311 - (e.y + 11));
+    T.quit();
+    return (pulled > 10) || JSON.stringify({ pulled });
+  });
+  await senseCheck("U10301 hp2不为重", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    if (T.setGravKillsNow) T.setGravKillsNow(0);
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('gravwell');
+    T.spawnFoeNow(300, 240, 'normal');
+    T.spawnFoeNow(300, 240, 'normal');
+    const es = T.r18enNow().filter(x => !x.dead);
+    const heavy = es[0], mid = es[1];
+    heavy.freezeT = 1e9; heavy.hp = 5; heavy.x = 260; heavy.y = 240;
+    mid.freezeT = 1e9; mid.hp = 2; mid.x = 340; mid.y = 240;
+    const dh0 = Math.hypot(311 - (heavy.x + 11), 311 - (heavy.y + 11));
+    const dm0 = Math.hypot(311 - (mid.x + 11), 311 - (mid.y + 11));
+    await Z(900);
+    const ph = dh0 - Math.hypot(311 - (heavy.x + 11), 311 - (heavy.y + 11));
+    const pm = dm0 - Math.hypot(311 - (mid.x + 11), 311 - (mid.y + 11));
+    T.quit();
+    return (ph > pm + 4) || JSON.stringify({ ph, pm });
+  });
+  await senseCheck("U10302 质量不伤敌", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('gravwell');
+    T.spawnFoeNow(300, 240, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 5; e.x = 300; e.y = 240;
+    await Z(800);
+    const safe = e.hp === 5;
+    T.quit();
+    return safe || JSON.stringify({ hp: e.hp });
+  });
+  await senseCheck("U10303 质量共振无痕", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('gravwell');
+    const n = T.wellsNow().length;
+    T.quit();
+    return (n === 1) || 'interference';
+  });
+  await senseCheck("U10304 井钩子仍齐备", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.wellsNow === 'function';
+    T.quit();
+    return ok || 'no hook';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
