@@ -35925,6 +35925,89 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return (m === 'bass') || JSON.stringify({ m });
   });
 
+
+  // U10209–U10216: 余音区域
+  await senseCheck("U10209 音爆留余音区", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('sonic');
+    const n = T.reverbNow().length;
+    T.quit();
+    return (n === 1) || JSON.stringify({ n });
+  });
+  await senseCheck("U10210 余音区参数正确", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('sonic');
+    const z = T.reverbNow()[0];
+    const ok = z && z.t > 3.5 && z.r === 4;
+    T.quit();
+    return ok || JSON.stringify(z || {});
+  });
+  await senseCheck("U10211 余音侵蚀近敌", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('sonic');
+    T.spawnFoeNow(300, 310, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 9; e.x = 300; e.y = 310;
+    const hp0 = e.hp;
+    await Z(2400);
+    const hurt = e.hp < hp0;
+    T.quit();
+    return hurt || JSON.stringify({ hp0, hp1: e.hp });
+  });
+  await senseCheck("U10212 余音不伤远敌", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('sonic');
+    T.spawnFoeNow(600, 600, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 9; e.x = 600; e.y = 600;
+    await Z(2400);
+    const safe = e.hp === 9;
+    T.quit();
+    return safe || JSON.stringify({ hp: e.hp });
+  });
+  await senseCheck("U10213 余音限时消散", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('sonic');
+    await Z(4400);
+    const n = T.reverbNow().length;
+    T.quit();
+    return (n === 0) || JSON.stringify({ n });
+  });
+  await senseCheck("U10214 多区独立存在", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('sonic');
+    p.x = 500; p.y = 500;
+    T.applyPowerupNow('sonic');
+    const n = T.reverbNow().length;
+    T.quit();
+    return (n === 2) || JSON.stringify({ n });
+  });
+  await senseCheck("U10215 余音跨局清空", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('sonic');
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const n = T.reverbNow().length;
+    T.quit();
+    return (n === 0) || JSON.stringify({ n });
+  });
+  await senseCheck("U10216 余音钩子存在", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.reverbNow === 'function';
+    T.quit();
+    return ok || 'no hook';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
