@@ -38658,6 +38658,79 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'no hook';
   });
 
+
+  // U10489–U10496: 军团大师
+  await senseCheck("U10489 生涯计数存在", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.legionKillTotalNow === 'function' && T.legionKillTotalNow() >= 0;
+    T.quit();
+    return ok || 'no counter';
+  });
+  await senseCheck("U10490 未满50非大师", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const k0 = T.legionKillTotalNow();
+    T.setLegionKillsNow(30);
+    const m = T.legionMasteredNow();
+    T.setLegionKillsNow(k0);
+    T.quit();
+    return (m === false) || 'should not master';
+  });
+  await senseCheck("U10491 满50大师成就", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const k0 = T.legionKillTotalNow();
+    T.setLegionKillsNow(50);
+    const m = T.legionMasteredNow();
+    T.setLegionKillsNow(k0);
+    T.quit();
+    return (m === true) || 'not mastered';
+  });
+  await senseCheck("U10492 非大师炮位3", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const k0 = T.legionKillTotalNow();
+    T.setLegionKillsNow(0);
+    const cap = T.legionCapNow();
+    T.setLegionKillsNow(k0);
+    T.quit();
+    return (cap === 3) || JSON.stringify({ cap });
+  });
+  await senseCheck("U10493 大师炮位4", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const k0 = T.legionKillTotalNow();
+    T.setLegionKillsNow(50);
+    const cap = T.legionCapNow();
+    T.setLegionKillsNow(k0);
+    T.quit();
+    return (cap === 4) || JSON.stringify({ cap });
+  });
+  await senseCheck("U10494 大师四塔可部", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const k0 = T.legionKillTotalNow();
+    T.setLegionKillsNow(50);
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    for (let i = 0; i < 4; i++) { p.x = 280 + i * 40; T.applyPowerupNow('turret'); }
+    const n = T.turretsNow().length;
+    T.setLegionKillsNow(k0);
+    T.quit();
+    return (n === 4) || JSON.stringify({ n });
+  });
+  await senseCheck("U10495 非大师限3塔", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const k0 = T.legionKillTotalNow();
+    T.setLegionKillsNow(0);
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    for (let i = 0; i < 4; i++) { p.x = 280 + i * 40; T.applyPowerupNow('turret'); }
+    const n = T.turretsNow().length;
+    T.setLegionKillsNow(k0);
+    T.quit();
+    return (n === 3) || JSON.stringify({ n });
+  });
+  await senseCheck("U10496 大师钩子齐备", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.legionMasteredNow === 'function' && typeof T.legionCapNow === 'function';
+    T.quit();
+    return ok || 'hooks missing';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
