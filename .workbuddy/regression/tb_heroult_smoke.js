@@ -38810,6 +38810,71 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || JSON.stringify({ a: s.armed, act: s.active, w: s.won });
   });
 
+
+  // U10505–U10512: 狂怒徽记
+  await senseCheck("U10505 狂怒已注册", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('ragetrial');
+    T.quit();
+    return ok === true || 'apply failed';
+  });
+  await senseCheck("U10506 狂怒标记激活", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('ragetrial');
+    const r = T.trialStateNow().rage;
+    T.quit();
+    return (r === true) || JSON.stringify({ r });
+  });
+  await senseCheck("U10507 无徽记不狂怒", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const r = T.trialStateNow().rage;
+    T.quit();
+    return (r === false) || JSON.stringify({ r });
+  });
+  await senseCheck("U10508 狂怒boss加速", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('ragetrial');
+    T.applyPowerupNow('trial');
+    T.forceSpawnBoss();
+    const b = T.r18enNow().filter(x => x.isBoss && !x.dead).pop();
+    const fast = b && b.speed > 0.5;
+    T.quit();
+    return fast || JSON.stringify({ sp: b && b.speed });
+  });
+  await senseCheck("U10509 无狂怒原速", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('trial');
+    T.forceSpawnBoss();
+    const b = T.r18enNow().filter(x => x.isBoss && !x.dead).pop();
+    const base = b && b.speed <= 0.65;
+    T.quit();
+    return base || JSON.stringify({ sp: b && b.speed });
+  });
+  await senseCheck("U10510 狂怒不绑试炼无效", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('ragetrial');
+    T.forceSpawnBoss();
+    const s = T.trialStateNow();
+    const ok = s.active === false;
+    T.quit();
+    return ok || 'rage alone activated';
+  });
+  await senseCheck("U10511 狂怒跨局清零", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('ragetrial');
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const r = T.trialStateNow().rage;
+    T.quit();
+    return (r === false) || JSON.stringify({ r });
+  });
+  await senseCheck("U10512 狂怒钩子齐备", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.trialStateNow === 'function';
+    T.quit();
+    return ok || 'no hook';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
