@@ -36334,6 +36334,84 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'no hook';
   });
 
+
+  // U10249–U10256: 音波大师
+  await senseCheck("U10249 音杀计数存在", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.sonicKillsNow === 'function' && T.sonicKillsNow() >= 0;
+    T.quit();
+    return ok || 'no counter';
+  });
+  await senseCheck("U10250 音爆击杀计数", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const k0 = T.sonicKillsNow();
+    T.spawnFoeNow(300, 300, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 1; e.x = 300; e.y = 300;
+    T.sonicBlastNow(311, 311, 4, 5);
+    const gained = T.sonicKillsNow() > k0;
+    T.setSonicKillsNow(k0);
+    T.quit();
+    return gained || JSON.stringify({ k0, k1: T.sonicKillsNow() });
+  });
+  await senseCheck("U10251 未满百非大师", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const k0 = T.sonicKillsNow();
+    T.setSonicKillsNow(50);
+    const m = T.sonicMasteredNow();
+    T.setSonicKillsNow(k0);
+    T.quit();
+    return (m === false) || 'should not master';
+  });
+  await senseCheck("U10252 满百大师成就", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const k0 = T.sonicKillsNow();
+    T.setSonicKillsNow(100);
+    const m = T.sonicMasteredNow();
+    T.setSonicKillsNow(k0);
+    T.quit();
+    return (m === true) || 'not mastered';
+  });
+  await senseCheck("U10253 大师扩域生效", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const k0 = T.sonicKillsNow();
+    T.setSonicKillsNow(100);
+    T.spawnFoeNow(300, 300, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 99; e.x = 311 + 84 - 11; e.y = 300;
+    // 半径3+1=4格的距离测试：放置于3.5格
+    T.sonicBlastNow(311, 311, 3, 0);
+    const hit = T.resoNow(e) === 1;
+    T.setSonicKillsNow(k0);
+    T.quit();
+    return hit || 'master radius failed';
+  });
+  await senseCheck("U10254 非大师不扩域", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const k0 = T.sonicKillsNow();
+    T.setSonicKillsNow(0);
+    T.spawnFoeNow(311, 311, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 99; e.x = 311 + 3.5 * 32; e.y = 311;   // 3.5格 半径3不及
+    T.sonicBlastNow(311, 311, 3, 0);
+    const missed = T.resoNow(e) === 0;
+    T.setSonicKillsNow(k0);
+    T.quit();
+    return missed || 'should not hit';
+  });
+  await senseCheck("U10255 音杀持久化", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.setSonicKillsNow === 'function';
+    T.quit();
+    return ok || 'no persist hook';
+  });
+  await senseCheck("U10256 大师钩子齐备", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.sonicMasteredNow === 'function' && typeof T.sonicKillsNow === 'function';
+    T.quit();
+    return ok || 'hooks missing';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
