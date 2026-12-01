@@ -39314,6 +39314,85 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'hooks missing';
   });
 
+
+  // U10561–U10568: 连锁试炼
+  await senseCheck("U10561 连锁初始为零", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const c = T.trialStateNow().chain;
+    T.quit();
+    return (c === 0) || JSON.stringify({ c });
+  });
+  await senseCheck("U10562 连锁随胜递增", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('trial');
+    T.spawnBossAsNow('bastion');
+    const b = T.r18enNow().filter(x => x.isBoss && !x.dead).pop();
+    b.hp = 1; b.x = 300; b.y = 200; b.enterT = 0;
+    const p = T.playerRefNow(); p.x = 300; p.y = 330; p.spawnInv = 0; p.dir = 0;
+    T.fireOnce();
+    await Z(1500);
+    const c = T.trialStateNow().chain;
+    T.quit();
+    return (c === 1) || JSON.stringify({ c });
+  });
+  await senseCheck("U10563 连锁跨局清零", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('trial');
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const c = T.trialStateNow().chain;
+    T.quit();
+    return (c === 0) || JSON.stringify({ c });
+  });
+  await senseCheck("U10564 连锁不影响武装", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('trial');
+    const a = T.trialStateNow().armed;
+    T.quit();
+    return (a === true) || JSON.stringify({ a });
+  });
+  await senseCheck("U10565 连锁与胜场同步", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('trial');
+    T.spawnBossAsNow('bastion');
+    const b = T.r18enNow().filter(x => x.isBoss && !x.dead).pop();
+    b.hp = 1; b.x = 300; b.y = 200; b.enterT = 0;
+    const p = T.playerRefNow(); p.x = 300; p.y = 330; p.spawnInv = 0; p.dir = 0;
+    T.fireOnce();
+    await Z(1500);
+    const s = T.trialStateNow();
+    const sync = s.won === 1 && s.chain === 1;
+    T.quit();
+    return sync || JSON.stringify({ w: s.won, c: s.chain });
+  });
+  await senseCheck("U10566 连锁勋章并存", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.trialWinTotalNow === 'function' && typeof T.trialStateNow === 'function';
+    T.quit();
+    return ok || 'hooks missing';
+  });
+  await senseCheck("U10567 普通杀不连锁", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead && !x.isBoss).pop();
+    e.hp = 1; e.x = 300; e.y = 200; e.freezeT = 1e9;
+    const p = T.playerRefNow(); p.x = 300; p.y = 330; p.spawnInv = 0; p.dir = 0;
+    T.fireOnce();
+    await Z(1400);
+    const c = T.trialStateNow().chain;
+    T.quit();
+    return (c === 0) || JSON.stringify({ c });
+  });
+  await senseCheck("U10568 连锁钩子齐备", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.trialStateNow === 'function';
+    T.quit();
+    return ok || 'no hook';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
