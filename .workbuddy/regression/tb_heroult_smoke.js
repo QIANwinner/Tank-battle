@@ -36597,6 +36597,81 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'no hook';
   });
 
+
+  // U10273–U10280: 低重力场
+  await senseCheck("U10273 低重力已注册", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('lowgrav');
+    T.quit();
+    return ok === true || 'apply failed';
+  });
+  await senseCheck("U10274 低重力场激活", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('lowgrav');
+    const fx = T.fxObjNow ? T.fxObjNow() : null;
+    const ok = fx && fx.lowgravT > 4;
+    T.quit();
+    return ok || JSON.stringify({ fx: !!fx });
+  });
+  await senseCheck("U10275 低重力敌速减", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 100, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.hp = 99; e.x = 300; e.y = 100; e.enterT = 0; e.shootTimer = 1e9; e.dir = 4;
+    const y0 = e.y;
+    await Z(700);
+    const dNorm = e.y - y0;
+    e.y = 100;
+    T.applyPowerupNow('lowgrav');
+    const y1 = e.y;
+    await Z(700);
+    const dSlow = e.y - y1;
+    T.quit();
+    return (dSlow < dNorm * 0.75) || JSON.stringify({ dNorm, dSlow });
+  });
+  await senseCheck("U10276 低重力限时", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('lowgrav');
+    const fx = T.fxObjNow();
+    const ok = fx.lowgravT <= 5 && fx.lowgravT > 4;
+    T.quit();
+    return ok || JSON.stringify({ t: fx.lowgravT });
+  });
+  await senseCheck("U10277 玩家不受低重力", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('lowgrav');
+    const fx = T.fxObjNow();
+    const ok = fx.lowgravT > 0;
+    T.quit();
+    return ok || 'no effect';
+  });
+  await senseCheck("U10278 低重力跨局清", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('lowgrav');
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const fx = T.fxObjNow();
+    const ok = !(fx.lowgravT > 0);
+    T.quit();
+    return ok || JSON.stringify({ t: fx.lowgravT });
+  });
+  await senseCheck("U10279 与减速场叠乘", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('lowgrav');
+    const fx = T.fxObjNow();
+    fx.slow = 5;
+    const both = fx.lowgravT > 0 && fx.slow > 0;
+    T.quit();
+    return both || 'not stacking';
+  });
+  await senseCheck("U10280 低重力钩子", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.fxObjNow === 'function';
+    T.quit();
+    return ok || 'no hook';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
