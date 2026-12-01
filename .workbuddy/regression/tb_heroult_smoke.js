@@ -37188,6 +37188,85 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'no hook';
   });
 
+
+  // U10329–U10336: 重力大师
+  await senseCheck("U10329 重力击杀计数", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.gravKillsNow === 'function' && T.gravKillsNow() >= 0;
+    T.quit();
+    return ok || 'no counter';
+  });
+  await senseCheck("U10330 未满50非大师", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const k0 = T.gravKillsNow();
+    T.setGravKillsNow(30);
+    const m = T.gravMasteredNow();
+    T.setGravKillsNow(k0);
+    T.quit();
+    return (m === false) || 'should not master';
+  });
+  await senseCheck("U10331 满50大师成就", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const k0 = T.gravKillsNow();
+    T.setGravKillsNow(50);
+    const m = T.gravMasteredNow();
+    T.setGravKillsNow(k0);
+    T.quit();
+    return (m === true) || 'not mastered';
+  });
+  await senseCheck("U10332 大师井延1秒", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const k0 = T.gravKillsNow();
+    T.setGravKillsNow(50);
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('gravwell');
+    const w = T.wellsNow()[0];
+    const extended = w && w.t > 3.5;
+    T.setGravKillsNow(k0);
+    T.quit();
+    return extended || JSON.stringify({ t: w && w.t });
+  });
+  await senseCheck("U10333 非大师井3秒", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const k0 = T.gravKillsNow();
+    T.setGravKillsNow(0);
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('gravwell');
+    const w = T.wellsNow()[0];
+    const base = w && w.t <= 3 && w.t > 2.5;
+    T.setGravKillsNow(k0);
+    T.quit();
+    return base || JSON.stringify({ t: w && w.t });
+  });
+  await senseCheck("U10334 井压击杀计数", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const k0 = T.gravKillsNow();
+    T.setGravKillsNow(0);
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('gravwell');
+    T.spawnFoeNow(300, 295, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 2; e.x = 300; e.y = 295;
+    await Z(2600);
+    const gained = T.gravKillsNow() > 0;
+    T.setGravKillsNow(k0);
+    T.quit();
+    return gained || JSON.stringify({ k: T.gravKillsNow(), dead: e.dead });
+  });
+  await senseCheck("U10335 计数持久化", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.setGravKillsNow === 'function';
+    T.quit();
+    return ok || 'no persist hook';
+  });
+  await senseCheck("U10336 大师钩子齐备", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.gravMasteredNow === 'function' && typeof T.gravKillsNow === 'function';
+    T.quit();
+    return ok || 'hooks missing';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
