@@ -37396,6 +37396,72 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'no hook';
   });
 
+
+  // U10353–U10360: 净化圣水
+  await senseCheck("U10353 圣水已注册", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('purify');
+    T.quit();
+    return ok === true || 'apply failed';
+  });
+  await senseCheck("U10354 圣水清腐化", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    for (let i = 0; i < 3; i++) T.applyPowerupNow('bloodrage');
+    T.applyPowerupNow('purify');
+    const c = T.curseStateNow().corruption;
+    T.quit();
+    return (c === 0) || JSON.stringify({ c });
+  });
+  await senseCheck("U10355 净化计数累积", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    for (let i = 0; i < 3; i++) T.applyPowerupNow('bloodrage');
+    T.applyPowerupNow('purify');
+    const n = T.purifyNNow();
+    T.quit();
+    return (n === 3) || JSON.stringify({ n });
+  });
+  await senseCheck("U10356 空净不加计数", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('purify');
+    const n = T.purifyNNow();
+    T.quit();
+    return (n === 0) || JSON.stringify({ n });
+  });
+  await senseCheck("U10357 净化不清血怒", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('bloodrage');
+    T.applyPowerupNow('purify');
+    const s = T.curseStateNow();
+    const ok = s.corruption === 0 && s.bloodT > 0;
+    T.quit();
+    return ok || JSON.stringify({ c: s.corruption, t: s.bloodT });
+  });
+  await senseCheck("U10358 圣水跨局计数清", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('bloodrage');
+    T.applyPowerupNow('purify');
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const n = T.purifyNNow();
+    T.quit();
+    return (n === 0) || JSON.stringify({ n });
+  });
+  await senseCheck("U10359 净化再诅咒", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('bloodrage');
+    T.applyPowerupNow('purify');
+    T.applyPowerupNow('bloodrage');
+    const c = T.curseStateNow().corruption;
+    T.quit();
+    return (c === 1) || JSON.stringify({ c });
+  });
+  await senseCheck("U10360 圣水钩子齐备", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.purifyNNow === 'function';
+    T.quit();
+    return ok || 'no hook';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
