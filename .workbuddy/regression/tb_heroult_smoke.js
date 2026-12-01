@@ -36008,6 +36008,101 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'no hook';
   });
 
+
+  // U10217–U10224: 静音冲击
+  await senseCheck("U10217 命中附加静音", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 300, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 99; e.x = 300; e.y = 300;
+    T.sonicBlastNow(311, 311, 4, 0);
+    const j = e.jammedT;
+    T.quit();
+    return (j > 2) || JSON.stringify({ j });
+  });
+  await senseCheck("U10218 静音敌不开火", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.hp = 99; e.x = 300; e.y = 230; e.enterT = 0; e.shootTimer = 1;
+    T.sonicBlastNow(311, 311, 4, 0);
+    const b0 = T.liveBulletsNow().length;
+    await Z(1200);
+    const fired = T.liveBulletsNow().filter(b => b.owner && !b.owner.isPlayer).length > 0;
+    T.quit();
+    return (!fired) || 'fired while jammed';
+  });
+  await senseCheck("U10219 静音随时间衰减", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 300, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 99; e.x = 300; e.y = 300;
+    T.sonicBlastNow(311, 311, 4, 0);
+    const j0 = e.jammedT;
+    await Z(600);
+    const decayed = e.jammedT < j0;
+    T.quit();
+    return decayed || JSON.stringify({ j0, j1: e.jammedT });
+  });
+  await senseCheck("U10220 Boss静音减半", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 300, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    if (!e) { T.quit(); return 'noboss'; }
+    e.isBoss = true; e.freezeT = 1e9; e.hp = 99; e.x = 300; e.y = 300;
+    T.sonicBlastNow(311, 311, 4, 0);
+    const j = e.jammedT;
+    T.quit();
+    return (j > 1 && j <= 1.3) || JSON.stringify({ j });
+  });
+  await senseCheck("U10221 未命中无静音", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(600, 600, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 99; e.x = 600; e.y = 600;
+    T.sonicBlastNow(311, 311, 4, 0);
+    const clean = !(e.jammedT > 0);
+    T.quit();
+    return clean || JSON.stringify({ j: e.jammedT });
+  });
+  await senseCheck("U10222 静音场状态独立", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 300, 'normal');
+    T.spawnFoeNow(600, 600, 'normal');
+    const es = T.r18enNow().filter(x => !x.dead);
+    es[0].freezeT = 1e9; es[0].hp = 99; es[0].x = 300; es[0].y = 300;
+    es[1].freezeT = 1e9; es[1].hp = 99; es[1].x = 600; es[1].y = 600;
+    T.sonicBlastNow(311, 311, 4, 0);
+    const ok = es[0].jammedT > 0 && !(es[1].jammedT > 0);
+    T.quit();
+    return ok || JSON.stringify({ a: es[0].jammedT, b: es[1].jammedT });
+  });
+  await senseCheck("U10223 重复命中刷新", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 300, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 99; e.x = 300; e.y = 300;
+    T.sonicBlastNow(311, 311, 4, 0);
+    await Z(500);
+    T.sonicBlastNow(311, 311, 4, 0);
+    const refreshed = e.jammedT > 2.2;
+    T.quit();
+    return refreshed || JSON.stringify({ j: e.jammedT });
+  });
+  await senseCheck("U10224 静音不碍冻结", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 300, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 99; e.x = 300; e.y = 300;
+    T.sonicBlastNow(311, 311, 4, 0);
+    const ok = e.freezeT > 0 && e.jammedT > 0;
+    T.quit();
+    return ok || 'interference';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
