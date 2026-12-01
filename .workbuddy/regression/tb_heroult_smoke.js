@@ -39244,6 +39244,76 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return both || JSON.stringify({ r: s.rift, i: s.iron });
   });
 
+
+  // U10553–U10560: 远征大师
+  await senseCheck("U10553 大师判定存在", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.trialMasteredNow === 'function';
+    T.quit();
+    return ok || 'no hook';
+  });
+  await senseCheck("U10554 未满10非大师", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const k0 = T.trialWinTotalNow();
+    T.setTrialWinsNow(5);
+    const m = T.trialMasteredNow();
+    T.setTrialWinsNow(k0);
+    T.quit();
+    return (m === false) || 'should not master';
+  });
+  await senseCheck("U10555 满10大师成就", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const k0 = T.trialWinTotalNow();
+    T.setTrialWinsNow(10);
+    const m = T.trialMasteredNow();
+    T.setTrialWinsNow(k0);
+    T.quit();
+    return (m === true) || 'not mastered';
+  });
+  await senseCheck("U10556 大师零胜假", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const k0 = T.trialWinTotalNow();
+    T.setTrialWinsNow(0);
+    const m = T.trialMasteredNow();
+    T.setTrialWinsNow(k0);
+    T.quit();
+    return (m === false) || 'zero mastered';
+  });
+  await senseCheck("U10557 大师边界9假", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const k0 = T.trialWinTotalNow();
+    T.setTrialWinsNow(9);
+    const m = T.trialMasteredNow();
+    T.setTrialWinsNow(k0);
+    T.quit();
+    return (m === false) || 'edge 9';
+  });
+  await senseCheck("U10558 大师恢复计数", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const k0 = T.trialWinTotalNow();
+    T.setTrialWinsNow(99);
+    const v = T.trialWinTotalNow();
+    T.setTrialWinsNow(k0);
+    const back = T.trialWinTotalNow();
+    T.quit();
+    return (v === 99 && back === k0) || JSON.stringify({ v, back, k0 });
+  });
+  await senseCheck("U10559 大师不污本局", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const k0 = T.trialWinTotalNow();
+    T.setTrialWinsNow(10);
+    const w = T.trialStateNow().won;
+    T.setTrialWinsNow(k0);
+    T.quit();
+    return (w === 0) || JSON.stringify({ w });
+  });
+  await senseCheck("U10560 大师钩子齐备", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.trialMasteredNow === 'function' && typeof T.setTrialWinsNow === 'function';
+    T.quit();
+    return ok || 'hooks missing';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
