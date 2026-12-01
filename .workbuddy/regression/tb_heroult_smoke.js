@@ -35842,6 +35842,89 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'hooks missing';
   });
 
+
+  // U10201–U10208: 音频调谐
+  await senseCheck("U10201 初始低音模式", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const m = T.sonicModeNow();
+    T.quit();
+    return (m === 'bass') || JSON.stringify({ m });
+  });
+  await senseCheck("U10202 使用后轮换", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('sonic');
+    const m = T.sonicModeNow();
+    T.quit();
+    return (m === 'treble') || JSON.stringify({ m });
+  });
+  await senseCheck("U10203 低音广域四格", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.spawnFoeNow(300, 190, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 9; e.x = 300; e.y = 225;   // 距玩家中心约110px=3.4格 低音4格可及
+    T.applyPowerupNow('sonic');
+    const hurt = e.hp < 9;
+    T.quit();
+    return hurt || JSON.stringify({ hp: e.hp });
+  });
+  await senseCheck("U10204 高音聚焦重击", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('sonic');   // 低音用掉,轮换到高音
+    T.spawnFoeNow(300, 260, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 9; e.x = 300; e.y = 265;
+    const hp0 = e.hp;
+    T.applyPowerupNow('sonic');   // 高音 2伤
+    const loss = hp0 - e.hp;
+    T.quit();
+    return (loss === 2) || JSON.stringify({ loss });
+  });
+  await senseCheck("U10205 高音超出无伤害", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('sonic');
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 9; e.x = 300; e.y = 200;   // 距离约3.4格 高音2格不可及
+    T.applyPowerupNow('sonic');
+    const safe = e.hp === 9;
+    T.quit();
+    return safe || JSON.stringify({ hp: e.hp });
+  });
+  await senseCheck("U10206 双用回到低音", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('sonic');
+    T.applyPowerupNow('sonic');
+    const m = T.sonicModeNow();
+    T.quit();
+    return (m === 'bass') || JSON.stringify({ m });
+  });
+  await senseCheck("U10207 调谐不影响谐振", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.spawnFoeNow(300, 270, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 99; e.x = 300; e.y = 270;
+    T.applyPowerupNow('sonic');
+    const r0 = T.resoNow(e);
+    T.quit();
+    return (r0 === 1) || JSON.stringify({ r0 });
+  });
+  await senseCheck("U10208 音频跨局重置", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('sonic');
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const m = T.sonicModeNow();
+    T.quit();
+    return (m === 'bass') || JSON.stringify({ m });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
