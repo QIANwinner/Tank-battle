@@ -37939,6 +37939,85 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'hooks missing';
   });
 
+
+  // U10417–U10424: 哨戒炮塔
+  await senseCheck("U10417 炮塔已注册", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('turret');
+    T.quit();
+    return ok === true || 'apply failed';
+  });
+  await senseCheck("U10418 炮塔部署成功", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('turret');
+    const n = T.turretsNow().length;
+    T.quit();
+    return (n === 1) || JSON.stringify({ n });
+  });
+  await senseCheck("U10419 炮塔位玩家处", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('turret');
+    const tu = T.turretsNow()[0];
+    const ok = tu && Math.abs(tu.x - 311) < 2;
+    T.quit();
+    return ok || JSON.stringify({ x: tu && tu.x });
+  });
+  await senseCheck("U10420 炮塔限时10秒", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('turret');
+    const tu = T.turretsNow()[0];
+    const ok = tu && tu.t <= 10 && tu.t > 9;
+    T.quit();
+    return ok || JSON.stringify({ t: tu && tu.t });
+  });
+  await senseCheck("U10421 炮塔自动索敌", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('turret');
+    T.spawnFoeNow(300, 220, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 99; e.x = 300; e.y = 240;
+    await Z(1800);
+    const hurt = e.hp < 99;
+    T.quit();
+    return hurt || JSON.stringify({ hp: e.hp });
+  });
+  await senseCheck("U10422 炮位满不再部", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    if (T.setLegionKillsNow) T.setLegionKillsNow(0);
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    const cap = T.legionStateNow().maxT;
+    for (let i = 0; i < cap + 1; i++) { p.x = 280 + i * 40; T.applyPowerupNow('turret'); }
+    const n = T.turretsNow().length;
+    T.quit();
+    return (n === cap) || JSON.stringify({ n, cap });
+  });
+  await senseCheck("U10423 炮塔限时消失", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('turret');
+    T.turretsNow()[0].t = 0.05;
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    await Z(500);
+    const n = T.turretsNow().length;
+    T.quit();
+    return (n === 0) || JSON.stringify({ n });
+  });
+  await senseCheck("U10424 炮塔跨局清空", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('turret');
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const n = T.turretsNow().length;
+    T.quit();
+    return (n === 0) || JSON.stringify({ n });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
