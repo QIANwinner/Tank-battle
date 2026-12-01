@@ -36672,6 +36672,86 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'no hook';
   });
 
+
+  // U10281–U10288: 弹丸曲射
+  await senseCheck("U10281 曲射已注册", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('gravshot');
+    T.quit();
+    return ok === true || 'apply failed';
+  });
+  await senseCheck("U10282 曲射场激活", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('gravshot');
+    const fx = T.fxObjNow();
+    const ok = fx.gravshotT > 5;
+    T.quit();
+    return ok || JSON.stringify({ t: fx.gravshotT });
+  });
+  await senseCheck("U10283 子弹向敌弯曲", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300; p.dir = 2;
+    T.applyPowerupNow('gravshot');
+    T.spawnFoeNow(340, 260, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 99; e.x = 345; e.y = 255;
+    T.firePlayerNow();
+    await Z(900);
+    const hit = e.hp < 99;
+    T.quit();
+    return hit || JSON.stringify({ hp: e.hp });
+  });
+  await senseCheck("U10284 无敌直线飞行", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300; p.dir = 2;
+    T.applyPowerupNow('gravshot');
+    T.firePlayerNow();
+    await Z(300);
+    const bs = T.liveBulletsNow().filter(b => b.owner && b.owner.isPlayer);
+    const straight = bs.length && bs[0].dir === 2;
+    T.quit();
+    return straight || JSON.stringify({ dir: bs[0] && bs[0].dir });
+  });
+  await senseCheck("U10285 曲射限时6秒", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('gravshot');
+    const fx = T.fxObjNow();
+    const ok = fx.gravshotT <= 6 && fx.gravshotT > 5;
+    T.quit();
+    return ok || JSON.stringify({ t: fx.gravshotT });
+  });
+  await senseCheck("U10286 敌弹不受曲射", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('gravshot');
+    T.spawnFoeNow(300, 180, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.hp = 99; e.x = 300; e.y = 180; e.enterT = 0; e.shootTimer = 1; e.dir = 4;
+    await Z(1400);
+    const ebs = T.liveBulletsNow().filter(b => b.owner && !b.owner.isPlayer);
+    const straight = ebs.length === 0 || ebs.every(b => b.dir === 4);
+    T.quit();
+    return straight || 'enemy curved';
+  });
+  await senseCheck("U10287 曲射跨局清", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('gravshot');
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const fx = T.fxObjNow();
+    const ok = !(fx.gravshotT > 0);
+    T.quit();
+    return ok || 'persist';
+  });
+  await senseCheck("U10288 曲射钩子齐备", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.fxObjNow === 'function' && typeof T.firePlayerNow === 'function';
+    T.quit();
+    return ok || 'hooks missing';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
