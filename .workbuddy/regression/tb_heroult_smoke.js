@@ -36412,6 +36412,103 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'hooks missing';
   });
 
+
+  // U10257–U10264: 重力井
+  await senseCheck("U10257 重力井已注册", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('gravwell');
+    T.quit();
+    return ok === true || 'apply failed';
+  });
+  await senseCheck("U10258 井部署在玩家处", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('gravwell');
+    const w = T.wellsNow()[0];
+    const ok = w && Math.abs(w.x - 311) < 2 && w.t > 2.5;
+    T.quit();
+    return ok || JSON.stringify(w || {});
+  });
+  await senseCheck("U10259 引力拉近敌", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('gravwell');
+    T.spawnFoeNow(300, 240, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 99; e.x = 300; e.y = 240;
+    const d0 = Math.hypot(311 - (e.x + 11), 311 - (e.y + 11));
+    await Z(900);
+    const d1 = Math.hypot(311 - (e.x + 11), 311 - (e.y + 11));
+    T.quit();
+    return (d1 < d0 - 8) || JSON.stringify({ d0, d1 });
+  });
+  await senseCheck("U10260 远敌不受引力", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('gravwell');
+    T.spawnFoeNow(500, 500, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 99; e.x = 500; e.y = 500;
+    const x0 = e.x, y0 = e.y;
+    await Z(800);
+    const still = Math.abs(e.x - x0) < 1 && Math.abs(e.y - y0) < 1;
+    T.quit();
+    return still || JSON.stringify({ dx: e.x - x0, dy: e.y - y0 });
+  });
+  await senseCheck("U10261 井限时消失", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap(); if (T.setGravKillsNow) T.setGravKillsNow(0);
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('gravwell');
+    await Z(3400);
+    const n = T.wellsNow().length;
+    T.quit();
+    return (n === 0) || JSON.stringify({ n });
+  });
+  await senseCheck("U10262 Boss引力半抗", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    if (T.setGravKillsNow) T.setGravKillsNow(0);
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('gravwell');
+    T.spawnFoeNow(300, 240, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.isBoss = true; e.freezeT = 1e9; e.hp = 2; e.x = 300; e.y = 240;
+    const d0 = Math.hypot(311 - (e.x + 11), 311 - (e.y + 11));
+    await Z(900);
+    const d1 = Math.hypot(311 - (e.x + 11), 311 - (e.y + 11));
+    const pulled = d0 - d1;
+    T.quit();
+    return (pulled > 3 && pulled < 26) || JSON.stringify({ pulled });
+  });
+  await senseCheck("U10263 多敌同受牵引", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('gravwell');
+    T.spawnFoeNow(300, 240, 'normal');
+    T.spawnFoeNow(320, 240, 'normal');
+    const es = T.r18enNow().filter(x => !x.dead);
+    es[0].freezeT = 1e9; es[0].hp = 99; es[0].x = 295; es[0].y = 240;
+    es[1].freezeT = 1e9; es[1].hp = 99; es[1].x = 325; es[1].y = 240;
+    await Z(900);
+    const both = es.every(e => Math.hypot(311 - (e.x + 11), 311 - (e.y + 11)) < 60);
+    T.quit();
+    return both || JSON.stringify({ d0: Math.hypot(311 - es[0].x, 311 - es[0].y) });
+  });
+  await senseCheck("U10264 井跨局清空", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('gravwell');
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const n = T.wellsNow().length;
+    T.quit();
+    return (n === 0) || JSON.stringify({ n });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
