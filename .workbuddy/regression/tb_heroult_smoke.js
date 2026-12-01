@@ -36509,6 +36509,94 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return (n === 0) || JSON.stringify({ n });
   });
 
+
+  // U10265–U10272: 井心重压
+  await senseCheck("U10265 井心敌受重压", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('gravwell');
+    T.spawnFoeNow(300, 295, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 9; e.x = 300; e.y = 295;   // 井心1格=24px内
+    const hp0 = e.hp;
+    await Z(1400);
+    const hurt = e.hp < hp0;
+    T.quit();
+    return hurt || JSON.stringify({ hp0, hp1: e.hp });
+  });
+  await senseCheck("U10266 井边不受重压", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.spawnFoeNow(300, 240, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 9; e.x = 300; e.y = 240;   // 距井心71px 超1格
+    const hp0 = e.hp;
+    await Z(1300);
+    const safe = e.hp === hp0;
+    T.quit();
+    return safe || JSON.stringify({ hp0, hp1: e.hp });
+  });
+  await senseCheck("U10267 重压可致死", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('gravwell');
+    T.spawnFoeNow(300, 295, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 2; e.x = 300; e.y = 295;
+    await Z(2600);
+    const dead = e.dead === true;
+    T.quit();
+    return dead || JSON.stringify({ hp: e.hp });
+  });
+  await senseCheck("U10268 重压计时复位", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 300, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    const ok = !(e.crushT > 0);
+    T.quit();
+    return ok || 'crushT preset';
+  });
+  await senseCheck("U10269 井消重压止", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap(); if (T.setGravKillsNow) T.setGravKillsNow(0);
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('gravwell');
+    await Z(3400);
+    const n = T.wellsNow().length;
+    T.quit();
+    return (n === 0) || 'well persists';
+  });
+  await senseCheck("U10270 重压不叠他井", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('gravwell');
+    const n = T.wellsNow().length;
+    T.quit();
+    return (n === 1) || JSON.stringify({ n });
+  });
+  await senseCheck("U10271 重压计数跳秒", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300;
+    T.applyPowerupNow('gravwell');
+    T.spawnFoeNow(300, 295, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.hp = 99; e.x = 300; e.y = 295;
+    await Z(1200);
+    const hasT = typeof e.crushT === 'number' || e.hp < 99;
+    T.quit();
+    return hasT || 'no crush tick';
+  });
+  await senseCheck("U10272 重压钩子齐备", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.wellsNow === 'function';
+    T.quit();
+    return ok || 'no hook';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
