@@ -36930,6 +36930,73 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'no hook';
   });
 
+
+  // U10305–U10312: 轨道碎石
+  await senseCheck("U10305 碎石已注册", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('orbit');
+    T.quit();
+    return ok === true || 'apply failed';
+  });
+  await senseCheck("U10306 碎石场激活", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('orbit');
+    const t = T.orbitNow();
+    T.quit();
+    return (t > 5) || JSON.stringify({ t });
+  });
+  await senseCheck("U10307 碎石限时6秒", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('orbit');
+    const t = T.orbitNow();
+    T.quit();
+    return (t <= 6 && t > 5) || JSON.stringify({ t });
+  });
+  await senseCheck("U10308 碎石计时衰减", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('orbit');
+    const t0 = T.orbitNow();
+    await Z(600);
+    const decayed = T.orbitNow() < t0;
+    T.quit();
+    return decayed || 'no decay';
+  });
+  await senseCheck("U10309 碎石角度旋转", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('orbit');
+    const g0 = T.gravStateNow().orbitA;
+    await Z(500);
+    const rotated = T.gravStateNow().orbitA > g0;
+    T.quit();
+    return rotated || 'no rotation';
+  });
+  await senseCheck("U10310 碎石跨局清零", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('orbit');
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const t = T.orbitNow();
+    T.quit();
+    return (t <= 0) || JSON.stringify({ t });
+  });
+  await senseCheck("U10311 碎石角度复位", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('orbit');
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const a = T.gravStateNow().orbitA;
+    T.quit();
+    return (a === 0) || JSON.stringify({ a });
+  });
+  await senseCheck("U10312 碎石钩子存在", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.orbitNow === 'function';
+    T.quit();
+    return ok || 'no hook';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
