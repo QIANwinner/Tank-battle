@@ -38937,6 +38937,75 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'no hook';
   });
 
+
+  // U10521–U10528: 远征勋章
+  await senseCheck("U10521 生涯计数存在", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.trialWinTotalNow === 'function' && T.trialWinTotalNow() >= 0;
+    T.quit();
+    return ok || 'no counter';
+  });
+  await senseCheck("U10522 计数可设置", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const k0 = T.trialWinTotalNow();
+    T.setTrialWinsNow(7);
+    const v = T.trialWinTotalNow();
+    T.setTrialWinsNow(k0);
+    T.quit();
+    return (v === 7) || JSON.stringify({ v });
+  });
+  await senseCheck("U10523 勋章归零可查", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const k0 = T.trialWinTotalNow();
+    T.setTrialWinsNow(0);
+    const v = T.trialWinTotalNow();
+    T.setTrialWinsNow(k0);
+    T.quit();
+    return (v === 0) || JSON.stringify({ v });
+  });
+  await senseCheck("U10524 勋章本局无关", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const k0 = T.trialWinTotalNow();
+    T.setTrialWinsNow(5);
+    const w = T.trialStateNow().won;
+    T.setTrialWinsNow(k0);
+    T.quit();
+    return (w === 0) || JSON.stringify({ w });
+  });
+  await senseCheck("U10525 勋章钩子齐备", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.trialWinTotalNow === 'function' && typeof T.setTrialWinsNow === 'function';
+    T.quit();
+    return ok || 'hooks missing';
+  });
+  await senseCheck("U10526 试炼钩仍健在", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.trialStateNow === 'function';
+    T.quit();
+    return ok || 'no hook';
+  });
+  await senseCheck("U10527 勋章跨局保值", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const k0 = T.trialWinTotalNow();
+    T.setTrialWinsNow(9);
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const v = T.trialWinTotalNow();
+    T.setTrialWinsNow(k0);
+    T.quit();
+    return (v === 9) || JSON.stringify({ v });
+  });
+  await senseCheck("U10528 勋章不污本局", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setTrialWinsNow(3);
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const s = T.trialStateNow();
+    const ok = s.won === 0 && s.active === false;
+    T.quit();
+    return ok || JSON.stringify({ w: s.won });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
