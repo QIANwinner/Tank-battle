@@ -39393,6 +39393,80 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'no hook';
   });
 
+
+  // U10569–U10576: 终章·终极试炼
+  await senseCheck("U10569 终极已注册", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('ultimatetrial');
+    T.quit();
+    return ok === true || 'apply failed';
+  });
+  await senseCheck("U10570 终极武装即立", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('ultimatetrial');
+    const a = T.trialStateNow().armed;
+    T.quit();
+    return (a === true) || JSON.stringify({ a });
+  });
+  await senseCheck("U10571 终极全修饰齐", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('ultimatetrial');
+    const s = T.trialStateNow();
+    const all = s.rage === true && s.iron === true && s.pact === true && s.rift === true;
+    T.quit();
+    return all || JSON.stringify({ r: s.rage, i: s.iron, p: s.pact, rf: s.rift });
+  });
+  await senseCheck("U10572 终极boss全附体", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('ultimatetrial');
+    T.spawnBossAsNow('bastion');
+    const b = T.r18enNow().filter(x => x.isBoss && !x.dead).pop();
+    const full = b && b.ironHide === true && b.enterT <= 0.5 && b.speed > 0.5;
+    const act = T.trialStateNow().active === true;
+    T.quit();
+    return (full && act) || JSON.stringify({ ih: b && b.ironHide, et: b && b.enterT, sp: b && b.speed, act });
+  });
+  await senseCheck("U10573 终极血速双强化", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnBossAsNow('bastion');
+    const b0 = T.r18enNow().filter(x => x.isBoss && !x.dead).pop();
+    const hp0 = b0 ? b0.maxHp : 1;
+    T.quit();
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('ultimatetrial');
+    T.spawnBossAsNow('bastion');
+    const b1 = T.r18enNow().filter(x => x.isBoss && !x.dead).pop();
+    const hp1 = b1 ? b1.maxHp : 0;
+    T.quit();
+    const ratio = hp1 / hp0;
+    return (ratio >= 1.8) || JSON.stringify({ hp0, hp1, ratio });
+  });
+  await senseCheck("U10574 终极跨局清零", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('ultimatetrial');
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const s = T.trialStateNow();
+    const ok = s.armed === false && s.rage === false && s.iron === false && s.pact === false && s.rift === false;
+    T.quit();
+    return ok || JSON.stringify({ a: s.armed, r: s.rage });
+  });
+  await senseCheck("U10575 终章体系完备", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.trialStateNow === 'function' && typeof T.trialMasteredNow === 'function' && typeof T.trialWinTotalNow === 'function';
+    T.quit();
+    return ok || 'hooks missing';
+  });
+  await senseCheck("U10576 终章再武装", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('ultimatetrial');
+    T.applyPowerupNow('trial');
+    const s = T.trialStateNow();
+    const ok = s.armed === true;
+    T.quit();
+    return ok || JSON.stringify({ a: s.armed });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
