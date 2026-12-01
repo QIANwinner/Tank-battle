@@ -39006,6 +39006,81 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || JSON.stringify({ w: s.won });
   });
 
+
+  // U10529–U10536: 钢铁试炼
+  await senseCheck("U10529 钢铁已注册", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('irontrial');
+    T.quit();
+    return ok === true || 'apply failed';
+  });
+  await senseCheck("U10530 钢铁标记激活", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('irontrial');
+    const ir = T.trialStateNow().iron;
+    T.quit();
+    return (ir === true) || JSON.stringify({ ir });
+  });
+  await senseCheck("U10531 无钢铁标记假", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ir = T.trialStateNow().iron;
+    T.quit();
+    return (ir === false) || JSON.stringify({ ir });
+  });
+  await senseCheck("U10532 钢铁boss血量强化", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('trial');
+    T.spawnBossAsNow('bastion');
+    const b0 = T.r18enNow().filter(x => x.isBoss && !x.dead).pop();
+    const hp0 = b0 ? b0.maxHp : 1;
+    T.quit();
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('irontrial');
+    T.applyPowerupNow('trial');
+    T.spawnBossAsNow('bastion');
+    const b1 = T.r18enNow().filter(x => x.isBoss && !x.dead).pop();
+    const hp1 = b1 ? b1.maxHp : 0;
+    T.quit();
+    const ratio = hp1 / hp0;
+    return (ratio >= 1.2 && ratio <= 1.4) || JSON.stringify({ hp0, hp1, ratio });
+  });
+  await senseCheck("U10533 无钢铁不披甲", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('trial');
+    T.forceSpawnBoss();
+    const b = T.r18enNow().filter(x => x.isBoss && !x.dead).pop();
+    const plain = b && !b.ironHide;
+    T.quit();
+    return plain || JSON.stringify({ ih: b && b.ironHide });
+  });
+  await senseCheck("U10534 钢铁不绑试炼无甲", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('irontrial');
+    T.forceSpawnBoss();
+    const b = T.r18enNow().filter(x => x.isBoss && !x.dead).pop();
+    const plain = b && !b.ironHide;
+    T.quit();
+    return plain || 'iron without trial';
+  });
+  await senseCheck("U10535 钢铁跨局清零", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('irontrial');
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const ir = T.trialStateNow().iron;
+    T.quit();
+    return (ir === false) || JSON.stringify({ ir });
+  });
+  await senseCheck("U10536 钢铁狂怒并存", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('irontrial');
+    T.applyPowerupNow('ragetrial');
+    const s = T.trialStateNow();
+    const both = s.iron === true && s.rage === true;
+    T.quit();
+    return both || JSON.stringify({ i: s.iron, r: s.rage });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
