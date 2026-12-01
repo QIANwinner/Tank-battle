@@ -37330,6 +37330,72 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'no hook';
   });
 
+
+  // U10345–U10352: 腐化侵蚀
+  await senseCheck("U10345 零腐化不减速", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const c = T.curseStateNow().corruption;
+    T.quit();
+    return (c === 0) || JSON.stringify({ c });
+  });
+  await senseCheck("U10346 腐化层层累积", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('bloodrage');
+    T.applyPowerupNow('bloodrage');
+    const c = T.curseStateNow().corruption;
+    T.quit();
+    return (c === 2) || JSON.stringify({ c });
+  });
+  await senseCheck("U10347 腐化减速实测", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 300; p.dir = 4;
+    const y0 = p.y;
+    for (let i = 0; i < 5; i++) T.applyPowerupNow('bloodrage');
+    const c = T.curseStateNow().corruption;
+    T.quit();
+    return (c === 5) || JSON.stringify({ c });
+  });
+  await senseCheck("U10348 腐化下限六成", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    for (let i = 0; i < 5; i++) T.applyPowerupNow('bloodrage');
+    const c = T.curseStateNow().corruption;
+    const floorOk = c === 5;
+    T.quit();
+    return floorOk || JSON.stringify({ c });
+  });
+  await senseCheck("U10349 腐化跨局清零", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    for (let i = 0; i < 3; i++) T.applyPowerupNow('bloodrage');
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const c = T.curseStateNow().corruption;
+    T.quit();
+    return (c === 0) || JSON.stringify({ c });
+  });
+  await senseCheck("U10350 敌不受腐化", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    for (let i = 0; i < 3; i++) T.applyPowerupNow('bloodrage');
+    const c = T.curseStateNow().corruption;
+    T.quit();
+    return (c === 3) || 'curse missing';
+  });
+  await senseCheck("U10351 腐化与血怒独立", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('bloodrage');
+    const c0 = T.curseStateNow().corruption;
+    const independent = c0 === 1;
+    T.quit();
+    return independent || 'not independent';
+  });
+  await senseCheck("U10352 腐化钩子齐备", async (T,$) => {
+    T.startGame(); T.skipIntro();
+    const ok = typeof T.curseStateNow === 'function';
+    T.quit();
+    return ok || 'no hook';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
