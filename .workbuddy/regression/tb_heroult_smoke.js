@@ -40424,6 +40424,51 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'resonateT leaked';
   });
 
+
+  // U10684–U10687: 折射穿透
+  await senseCheck("U10684 透镜道具已注册", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('refractlens') === true;
+    T.quit();
+    return ok || 'not registered';
+  });
+  await senseCheck("U10685 透镜折射弹带穿透", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 400;
+    T.applyPowerupNow('refractlens');
+    T.crystForceNow(true);
+    T.fireOnce();
+    await Z(120);
+    const rf = T.liveBulletsNow().find(b => b.owner && b.owner.isPlayer && b.refract511);
+    T.crystForceNow(false);
+    const ok = rf && rf.pen >= 1;
+    T.quit();
+    return ok || JSON.stringify({ pen: rf && rf.pen });
+  });
+  await senseCheck("U10686 无透镜折射不穿透", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 400;
+    T.crystForceNow(true);
+    T.fireOnce();
+    await Z(120);
+    const rf = T.liveBulletsNow().find(b => b.owner && b.owner.isPlayer && b.refract511);
+    T.crystForceNow(false);
+    const ok = rf && !(rf.pen >= 1);
+    T.quit();
+    return ok || JSON.stringify({ pen: rf && rf.pen });
+  });
+  await senseCheck("U10687 透镜跨局清零", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.crystStateNow().pen = true;
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const ok = T.crystStateNow().pen === false;
+    T.quit();
+    return ok || 'pen leaked';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
