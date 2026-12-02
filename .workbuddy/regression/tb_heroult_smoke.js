@@ -40973,6 +40973,42 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok||'totems leaked';
   });
 
+
+  // U10748–U10751: 疾风图腾
+  await senseCheck("U10748 疾风图腾已注册",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const ok=T.applyPowerupNow('windtotem')===true;
+    T.quit();
+    return ok||'not registered';
+  });
+  await senseCheck("U10749 风图腾范围检测",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const p=T.playerRefNow();p.x=300;p.y=300;
+    T.deployTotemNow('wind',312,312);
+    const inR=T.nearTotemNow('wind');
+    const notBattle=T.nearTotemNow('battle');
+    T.quit();
+    return (inR===true&&notBattle===false)||JSON.stringify({inR,notBattle});
+  });
+  await senseCheck("U10750 范围外光环失效",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const p=T.playerRefNow();p.x=100;p.y=100;
+    T.deployTotemNow('wind',600,500);
+    const inR=T.nearTotemNow('wind');
+    T.quit();
+    return inR===false||'still in range';
+  });
+  await senseCheck("U10751 多类型共存",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const p=T.playerRefNow();p.x=300;p.y=300;
+    T.totemStateNow().cap=3;
+    T.deployTotemNow('wind',312,312);
+    T.deployTotemNow('battle',312,312);
+    const both=T.nearTotemNow('wind')&&T.nearTotemNow('battle');
+    T.quit();
+    return both===true||'not both';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
