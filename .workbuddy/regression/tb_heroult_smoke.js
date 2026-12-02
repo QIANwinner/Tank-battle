@@ -39578,6 +39578,73 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || JSON.stringify({ sh: T.geneStateNow().shards });
   });
 
+
+  // U10611–U10614: 基因激活
+  await senseCheck("U10611 满5碎片自动激活", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    T.applyMutationNow(e, 'hp');
+    e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    if (T.setGeneTotalNow) T.setGeneTotalNow(0);
+    T.geneSetShardsNow(4);
+    T.fireOnce();
+    await Z(1500);
+    const g = T.geneStateNow();
+    T.quit();
+    return (g.active === true && g.shards === 0) || JSON.stringify({ act: g.active, sh: g.shards });
+  });
+  await senseCheck("U10612 不足5碎片不激活", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    T.applyMutationNow(e, 'hp');
+    e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    if (T.setGeneTotalNow) T.setGeneTotalNow(0);
+    T.geneSetShardsNow(3);
+    T.fireOnce();
+    await Z(1500);
+    const g = T.geneStateNow();
+    T.quit();
+    return (g.active === false && g.shards === 4) || JSON.stringify({ act: g.active, sh: g.shards });
+  });
+  await senseCheck("U10613 激活后伤害提升", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    let e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.x = 300; e.y = 200; e.hp = 99; e.maxHp = 99;
+    let p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    T.fireOnce();
+    await Z(1200);
+    const hurt0 = 99 - e.hp;
+    T.quit();
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.geneStateNow().active = true;
+    T.spawnFoeNow(300, 200, 'normal');
+    e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.x = 300; e.y = 200; e.hp = 99; e.maxHp = 99;
+    p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    T.fireOnce();
+    await Z(1200);
+    const hurt1 = 99 - e.hp;
+    T.quit();
+    return (hurt1 > hurt0) || JSON.stringify({ hurt0, hurt1 });
+  });
+  await senseCheck("U10614 激活跨局重置", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.geneStateNow().active = true;
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const ok = T.geneStateNow().active === false;
+    T.quit();
+    return ok || 'active leaked';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
