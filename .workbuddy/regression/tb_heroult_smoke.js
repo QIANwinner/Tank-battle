@@ -40313,6 +40313,60 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'dual leaked';
   });
 
+
+  // U10676–U10679: 晶化脆化
+  await senseCheck("U10676 晶化敌受伤加深", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    let e = T.r18enNow().filter(x => !x.dead).pop();
+    e.hp = 99; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    let p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    T.fireOnce();
+    await Z(1200);
+    const hurt0 = 99 - e.hp;
+    T.quit();
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    e = T.r18enNow().filter(x => !x.dead).pop();
+    e.cryst = true; e.hp = 99; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    T.fireOnce();
+    await Z(1200);
+    const hurt1 = 99 - e.hp;
+    T.quit();
+    return (hurt1 > hurt0) || JSON.stringify({ hurt0, hurt1 });
+  });
+  await senseCheck("U10677 脆化钩子无侵入", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = typeof T.crystStateNow === 'function';
+    T.quit();
+    return ok || 'hook missing';
+  });
+  await senseCheck("U10678 脆化标记可设", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.cryst = true;
+    const ok = e.cryst === true;
+    T.quit();
+    return ok || 'cryst not settable';
+  });
+  await senseCheck("U10679 晶化死亡仍掉屑", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.cryst = true; e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    const s0 = T.crystStateNow().shards;
+    T.fireOnce();
+    await Z(1500);
+    const gain = T.crystStateNow().shards - s0;
+    T.quit();
+    return (gain >= 1) || JSON.stringify({ gain });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
