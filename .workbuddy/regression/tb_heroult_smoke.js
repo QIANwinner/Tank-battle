@@ -39598,7 +39598,7 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
   });
   await senseCheck("U10612 不足5碎片不激活", async (T,$) => {
     const Z = ms => new Promise(r => setTimeout(r, ms));
-    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap(); T.critForceNow(true);
     T.spawnFoeNow(300, 200, 'normal');
     const e = T.r18enNow().filter(x => !x.dead).pop();
     T.applyMutationNow(e, 'hp');
@@ -39614,7 +39614,7 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
   });
   await senseCheck("U10613 激活后伤害提升", async (T,$) => {
     const Z = ms => new Promise(r => setTimeout(r, ms));
-    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap(); T.critForceNow(true);
     T.spawnFoeNow(300, 200, 'normal');
     let e = T.r18enNow().filter(x => !x.dead).pop();
     e.freezeT = 1e9; e.x = 300; e.y = 200; e.hp = 99; e.maxHp = 99;
@@ -39623,7 +39623,7 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     await Z(1200);
     const hurt0 = 99 - e.hp;
     T.quit();
-    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap(); T.critForceNow(true);
     T.geneStateNow().active = true;
     T.spawnFoeNow(300, 200, 'normal');
     e = T.r18enNow().filter(x => !x.dead).pop();
@@ -40933,6 +40933,44 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     const ok=T.mechStateNow().omegaT===0;
     T.quit();
     return ok||'omegaT leaked';
+  });
+
+
+  // U10743–U10747: 图腾基座
+  await senseCheck("U10743 图腾钩子齐备",(T,$)=>{
+    const ok=!!(T.totemStateNow&&T.deployTotemNow&&T.nearTotemNow);
+    return ok===true||'totem hooks missing';
+  });
+  await senseCheck("U10744 战斗图腾已注册",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const ok=T.applyPowerupNow('battletotem')===true;
+    T.quit();
+    return ok||'not registered';
+  });
+  await senseCheck("U10745 部署产生图腾",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('battletotem');
+    const n=T.totemStateNow().totems.length;
+    const tp=T.totemStateNow().totems[0]&&T.totemStateNow().totems[0].type;
+    T.quit();
+    return (n===1&&tp==='battle')||JSON.stringify({n,tp});
+  });
+  await senseCheck("U10746 范围内光环生效",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const p=T.playerRefNow();p.x=300;p.y=300;
+    T.deployTotemNow('battle',312,312);
+    const inR=T.nearTotemNow('battle');
+    T.quit();
+    return inR===true||'not in range';
+  });
+  await senseCheck("U10747 图腾跨局清空",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.deployTotemNow('battle');
+    T.quit();
+    T.startGame();T.skipIntro();
+    const ok=T.totemStateNow().totems.length===0;
+    T.quit();
+    return ok||'totems leaked';
   });
 
   chrome.kill(); killTree(chrome.pid);
