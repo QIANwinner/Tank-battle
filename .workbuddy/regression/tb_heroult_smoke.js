@@ -40317,7 +40317,7 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
   // U10676–U10679: 晶化脆化
   await senseCheck("U10676 晶化敌受伤加深", async (T,$) => {
     const Z = ms => new Promise(r => setTimeout(r, ms));
-    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap(); T.critForceNow(true);
     T.spawnFoeNow(300, 200, 'normal');
     let e = T.r18enNow().filter(x => !x.dead).pop();
     e.hp = 99; e.freezeT = 1e9; e.x = 300; e.y = 200;
@@ -40326,7 +40326,7 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     await Z(1200);
     const hurt0 = 99 - e.hp;
     T.quit();
-    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap(); T.critForceNow(true);
     T.spawnFoeNow(300, 200, 'normal');
     e = T.r18enNow().filter(x => !x.dead).pop();
     e.cryst = true; e.hp = 99; e.freezeT = 1e9; e.x = 300; e.y = 200;
@@ -40338,13 +40338,13 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return (hurt1 > hurt0) || JSON.stringify({ hurt0, hurt1 });
   });
   await senseCheck("U10677 脆化钩子无侵入", (T,$) => {
-    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap(); T.critForceNow(true);
     const ok = typeof T.crystStateNow === 'function';
     T.quit();
     return ok || 'hook missing';
   });
   await senseCheck("U10678 脆化标记可设", (T,$) => {
-    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap(); T.critForceNow(true);
     T.spawnFoeNow(300, 200, 'normal');
     const e = T.r18enNow().filter(x => !x.dead).pop();
     e.cryst = true;
@@ -40365,6 +40365,63 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     const gain = T.crystStateNow().shards - s0;
     T.quit();
     return (gain >= 1) || JSON.stringify({ gain });
+  });
+
+
+  // U10680–U10683: 晶簇共鸣
+  await senseCheck("U10680 满8晶屑激活共鸣", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.cryst = true; e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    T.crystSetShardsNow(7);
+    T.fireOnce();
+    await Z(1500);
+    const c = T.crystStateNow();
+    T.quit();
+    return (c.resonateT > 0 && c.shards === 0) || JSON.stringify({ rt: c.resonateT, sh: c.shards });
+  });
+  await senseCheck("U10681 不足8不激活", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.cryst = true; e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    T.crystSetShardsNow(6);
+    T.fireOnce();
+    await Z(1500);
+    const c = T.crystStateNow();
+    T.quit();
+    return (!(c.resonateT > 0) && c.shards === 7) || JSON.stringify({ rt: c.resonateT, sh: c.shards });
+  });
+  await senseCheck("U10682 共鸣期射速提升", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 400;
+    T.fireOnce();
+    await Z(60);
+    const cd0 = p.cooldown;
+    T.quit();
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p2 = T.playerRefNow(); p2.x = 300; p2.y = 400;
+    T.crystStateNow().resonateT = 10;
+    T.fireOnce();
+    await Z(60);
+    const cd1 = p2.cooldown;
+    T.quit();
+    return (cd1 < cd0) || JSON.stringify({ cd0, cd1 });
+  });
+  await senseCheck("U10683 共鸣跨局清零", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.crystStateNow().resonateT = 6;
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const ok = T.crystStateNow().resonateT === 0;
+    T.quit();
+    return ok || 'resonateT leaked';
   });
 
   chrome.kill(); killTree(chrome.pid);
