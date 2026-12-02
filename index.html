@@ -1881,7 +1881,7 @@
       <button id="errReload">立即刷新</button>
     </div>
   </div>
-  <div id="mark">DESIGNED BY QIAN · V1.3.51</div>
+  <div id="mark">DESIGNED BY QIAN · V1.4.50</div>
 
   <div id="upgradeBox">
     <div class="upTitle">关卡完成 · 强化三选一</div>
@@ -2132,6 +2132,29 @@
     demolish: { color: '#ff8a65', label: '工兵爆破' },   // —— v1.3.38 ——
     resupply: { color: '#c5e1a5', label: '弹药补给' },   // —— v1.3.39 ——
     salvage: { color: '#ffe082', label: '战场回收' },   // —— v1.3.40 ——
+    sonic: { color: '#b39ddb', label: '音波脉冲' },   // —— v1.4.1 ——
+    gravwell: { color: '#7c4dff', label: '重力井' },   // —— v1.4.11 ——
+    lowgrav: { color: '#80d8ff', label: '低重力场' },   // —— v1.4.13 ——
+    gravshot: { color: '#b388ff', label: '曲射弹头' },   // —— v1.4.14 ——
+    gravflip: { color: '#ea80fc', label: '重力反转' },   // —— v1.4.15 ——
+    orbit: { color: '#ffab40', label: '轨道碎石' },   // —— v1.4.17 ——
+    bloodrage: { color: '#ff1744', label: '血怒诅咒' },   // —— v1.4.21 ——
+    purify: { color: '#64ffda', label: '净化圣水' },   // —— v1.4.23 ——
+    shadowpact: { color: '#7c4dff', label: '暗影契约' },   // —— v1.4.24 ——
+    transfer: { color: '#ff6e40', label: '混沌转移' },   // —— v1.4.28 ——
+    turret: { color: '#90a4ae', label: '哨戒炮塔' },   // —— v1.4.31 ——
+    radararray: { color: '#4fc3f7', label: '雷达阵列' },   // —— v1.4.34 ——
+    overclock: { color: '#ffd54f', label: '速射协议' },   // —— v1.4.35 ——
+    doublegun: { color: '#ff8a65', label: '双管炮塔' },   // —— v1.4.36 ——
+    armoredbullet: { color: '#b0bec5', label: '穿甲炮塔' },   // —— v1.4.37 ——
+    selfdestruct: { color: '#ff5252', label: '自爆协议' },   // —— v1.4.38 ——
+    maintenance: { color: '#aed581', label: '维修工会' },   // —— v1.4.39 ——
+    trial: { color: '#ffd700', label: '远征试炼' },   // —— v1.4.41 ——
+    ragetrial: { color: '#ff6d00', label: '狂怒徽记' },   // —— v1.4.42 ——
+    hunterpact: { color: '#c0ca33', label: '猎手契约' },   // —— v1.4.43 ——
+    irontrial: { color: '#90a4ae', label: '钢铁试炼' },   // —— v1.4.45 ——
+    rifttrial: { color: '#ab47bc', label: '裂隙试炼' },   // —— v1.4.47 ——
+    ultimatetrial: { color: '#ff1744', label: '终极试炼' },   // —— v1.4.50 终章 ——
   };
   const POWERUP_LIST = Object.keys(POWERUP_DEF);
 
@@ -4575,8 +4598,9 @@
     bossType = BOSS_TYPES[bossCount % BOSS_TYPES.length];
     bossCount++;
     const emBoss = endlessMode ? (1 + level * 0.3) : 1;   // —— v0.2.6 无尽模式 Boss 血量随波次 ——
-    bossMaxHp = Math.round((12 + Math.floor(level * 1.5)) * bossType.hpMul * diffMul().hp * emBoss);   // 类型血量系数 × 难度曲线 × 难度血量
+    bossMaxHp = Math.round((12 + Math.floor(level * 1.5)) * bossType.hpMul * diffMul().hp * emBoss * (trialState.armed ? 1.5 : 1));   // —— v1.4.41 试炼血量 ——   // 类型血量系数 × 难度曲线 × 难度血量
     bossHp = bossMaxHp;
+    if (trialState.armed) { trialState.armed = false; trialState.active = true; }   // —— v1.4.41 试炼激活 ——
     enemies.push({
       x: W / 2 - bossType.size / 2,
       y: -bossType.size - 8,               // 屏幕外上方，出场缓缓降下
@@ -4592,6 +4616,10 @@
       skillTimer: 200,                 // 首次技能倒计时（帧）
       state: 'idle', chargeT: 0, chargeDir: 0   // idle / charge_warn / charge
     });
+    const tb42 = enemies[enemies.length - 1];   // —— v1.4.42 狂怒附体 ——
+    if (tb42 && tb42.isBoss && trialState.active && trialState.rage) tb42.speed *= 1.4;
+    if (tb42 && tb42.isBoss && trialState.active && trialState.iron) { tb42.maxHp = Math.round(tb42.maxHp * 1.3); tb42.hp = tb42.maxHp; tb42.ironHide = true; }   // —— v1.4.45 钢铁附体 ——
+    if (tb42 && tb42.isBoss && trialState.active && trialState.rift) tb42.enterT = 0.5;   // —— v1.4.47 裂隙速降 ——
     bossWarn = 1.8;                 // 全屏警报
     sfxBoss();
     vibe([90, 60, 90, 60, 180]);
@@ -4910,7 +4938,7 @@
     if (!isBlocked(bx, t.y, t.size) && !tankHitsTank(bx, t.y, t.size, t)) t.x = bx;
   }
   function moveTank(t, k) {
-    const spd142 = t.speed * tileSpeedMulEnt(t) * (!t.isPlayer && fx.timewarp > 0 ? 0.5 : 1) * (coldActT > 0 ? 0.5 : 1) * btMoveMul(t);   // —— v1.2.142 地形倍率 · v1.2.160 时间缓流 · v1.2.186 寒潮 · v1.3.12 子弹时间 ——
+    const spd142 = t.speed * tileSpeedMulEnt(t) * (!t.isPlayer && fx.timewarp > 0 ? 0.5 : 1) * (coldActT > 0 ? 0.5 : 1) * btMoveMul(t) * (!t.isPlayer && fx.lowgravT > 0 ? 0.6 : 1) * (t.isPlayer && curseState.bloodT > 0 ? 0.75 : 1) * (t.isPlayer && curseState.bloodT <= 0 ? Math.max(0.6, 1 - curseState.corruption * 0.04) : 1);   // —— v1.4.22/29 意志征服 ——   // —— v1.2.142 地形倍率 · v1.2.160 时间缓流 · v1.2.186 寒潮 · v1.3.12 子弹时间 ——
     const nx = t.x + DX[t.dir] * spd142 * k;
     const ny = t.y + DY[t.dir] * spd142 * k;
     let moved = false;
@@ -5115,8 +5143,10 @@
     const shootMin = Math.max(22, 60 - level * 4);
     const shootMax = Math.max(80, 150 - level * 6);
     if ((e.shootTimer -= k) <= 0) {
+      if (e.jammedT > 0) { e.shootTimer = 30; } else {   // —— v1.4.6 静音禁火 ——
       e.shootTimer = Math.round(randInt(shootMin, shootMax) * (e.fury ? 0.55 : 1) * (e.rageT > 0 ? 0.5 : 1));   // —— v1.2.128 狂怒射速 ——
       fire(e);
+      }
     }
     // 分层目标锁定：精英追玩家，装甲/工兵直冲基地，快速游走
     // —— v0.2.7 双人：目标锁定最近存活玩家 ——
@@ -5397,12 +5427,27 @@
       for (const e of enemies) { if (e.dead) continue; const d = (e.x - b.x) * (e.x - b.x) + (e.y - b.y) * (e.y - b.y); if (d < td) { td = d; tgt = e; } }
       if (tgt) b.dir = dirFromVec(tgt.x - b.x, tgt.y - b.y);
     }
-    const dist = b.speed * k * (sandActT > 0 ? 0.8 : 1) * btBulletMul(b);   // —— v1.2.188 沙暴弹速 · v1.3.12 子弹时间敌弹减速 ——
+    const dist = b.speed * k * (sandActT > 0 ? 0.8 : 1) * btBulletMul(b) * (fx.gravflipT > 0 && b.owner && !b.owner.isPlayer ? 0.5 : 1) * (curseState.corruption >= 4 && b.owner && !b.owner.isPlayer ? 0.85 : 1);   // —— v1.4.15/27 深渊凝视 ——   // —— v1.2.188 沙暴弹速 · v1.3.12 子弹时间敌弹减速 ——
     const steps = Math.max(1, Math.ceil(dist));
     const stepLen = dist / steps;
     for (let s = 0; s < steps; s++) {
       b.x += DX[b.dir] * stepLen;
       b.y += DY[b.dir] * stepLen;
+      if (fx.gravshotT > 0 && b.owner && b.owner.isPlayer && !b.dead) {   // —— v1.4.14 引力曲射 ——
+        let bestG = null, bestD = 3 * TILE;
+        for (const ge14 of enemies) {
+          if (ge14.dead) continue;
+          const gd14 = Math.hypot(ge14.x + ge14.size / 2 - (b.x + b.size / 2), ge14.y + ge14.size / 2 - (b.y + b.size / 2));
+          if (gd14 < bestD) { bestD = gd14; bestG = ge14; }
+        }
+        if (bestG) {
+          const ga14 = dirFromVec(bestG.x + bestG.size / 2 - (b.x + b.size / 2), bestG.y + bestG.size / 2 - (b.y + b.size / 2));
+          if (ga14 !== b.dir) {
+            const diff = ((ga14 - b.dir) + 8) % 8;
+            b.dir = (b.dir + (diff <= 4 ? 1 : 7)) % 8;
+          }
+        }
+      }
       const cx = b.x + b.size / 2, cy = b.y + b.size / 2;
 
       if (b.x < 0 || b.y < 0 || b.x + b.size > W || b.y + b.size > H) { b.dead = true; return; }
@@ -5549,7 +5594,7 @@
             const extra = ((upgrades.bigbullet || 0) > 0 && e.hp > 1) ? 1 : 0;
             const weak97 = e.isBoss && b.dir === e.dir;   // —— v1.2.97 背后弱点 ——
             const crit112 = critForce || rng() < 0.10;   // —— v1.2.112 暴击弹 ——
-            let dmg112 = ((b.charged ? 3 : 1) + extra + (weak97 ? 1 : 0)) * (crit112 ? 2 : 1);   // —— v1.2.121 蓄力弹伤3 ——
+            let dmg112 = ((b.charged ? 3 : 1) + extra + (weak97 ? 1 : 0) + (curseState.bloodT > 0 ? 1 : 0) + (curseState.corruption >= 3 ? 1 : 0)) * (crit112 ? 2 : 1);   // —— v1.2.121 蓄力弹伤3 · v1.4.21 血怒加伤 · v1.4.25 腐化反哺 ——
             if (b.loadout === 'machine') dmg112 = Math.max(1, Math.round(dmg112 * 0.5));   // —— v1.2.202 机枪伤害减半 ——
             if (b.loadout === 'laser' && !b.refract210) {   // —— v1.2.210 激光折射 ——
               let best210 = null, bd210 = 99999;
@@ -5663,6 +5708,7 @@
                 bullets.push({ x: b.x + DX[dd154] * 10, y: b.y + DY[dd154] * 10, dir: dd154, speed: b.speed * 0.9, size: 3, owner: b.owner, dead: false, splitChild: true, splitFrom: e });
               }
             }
+            if (e.hp <= 0 && b.owner && b.owner.legion) { legionState.kills++; legionKillTotal++; try { localStorage.setItem(LS_LEGIONKILL, String(legionKillTotal)); } catch (e40) {} }   // —— v1.4.32/40 军团生涯计数 ——
             if (e.hp <= 0) { e.dead = true; onEnemyKilled(e); }
             else { sfxHit(); spawnParticles(cx, cy, e.color, 6); }
             // 穿透弹头：有穿透余量则继续飞行（同一帧可连中），否则销毁
@@ -5712,6 +5758,12 @@
               b.dir = (b.dir + 4) % 8; b.owner = p; b.x += DX[b.dir] * 4; b.y += DY[b.dir] * 4;
               spawnParticles(cx, cy, '#ea80fc', 8); sfxHit();
               addText(p.x + TANK_SIZE / 2, p.y - 12, '🛡 反击', '#ea80fc');
+              return;
+            }
+            if (sonicState.shieldT > 0) {   // —— v1.4.8 护壁吸弹 ——
+              sonicState.shieldT = 0; b.dead = true;
+              spawnParticles(cx, cy, '#b39ddb', 10); sfxHit();
+              addText(p.x + TANK_SIZE / 2, p.y - 12, '🎵 护壁', '#b39ddb');
               return;
             }
             lastHit = { how: 'shot', by: shooterLabel(b.owner) };
@@ -6117,6 +6169,18 @@
 
   function onEnemyKilled(e) {
     sfxBoom();
+    if (e.isBoss && trialState.active) {   // —— v1.4.41 试炼结算 ——
+      trialState.active = false; trialState.won++; trialState.chain++;
+      trialWinTotal++; try { localStorage.setItem(LS_TRIALWIN, String(trialWinTotal)); } catch (e44b) {}   // —— v1.4.44 勋章铭刻 ——
+      if (trialState.pact) { coins += 20; addText(e.x + e.size / 2, e.y - 26, '🪙 契约赏金 +20', '#c0ca33'); }   // —— v1.4.43 契约金币 ——
+      spawnPowerup(e.x + e.size / 2, e.y + e.size / 2);   // —— v1.4.46 补给空投 ——
+      let bonus42 = 500 + (trialState.rage ? 300 : 0) + (trialState.iron ? 400 : 0) + (trialState.rift ? 350 : 0);   // —— v1.4.42/45/47 试炼加赏 ——
+      if (trialState.rage && trialState.iron && trialState.rift) bonus42 += 500;   // —— v1.4.50 终极满堂赏 ——
+      bonus42 += Math.max(0, trialState.chain - 1) * 100;   // —— v1.4.49 连锁加成 ——
+      if (trialMastered()) bonus42 = Math.round(bonus42 * 1.5);   // —— v1.4.48 大师倍增 ——
+      score += bonus42;
+      addText(e.x + e.size / 2, e.y - 14, '⚔️ 试炼赏金 +' + bonus42, '#ffd700');
+    }
     if (fx.salvage > 0 && !e.isBoss) { coins += 2; addText(e.x + e.size / 2, e.y - 10, '+2🪙', '#ffe082'); }   // —— v1.3.40 回收掘金 ——
     runeDropMaybe(e);   // —— v1.3.45 符文掉落 ——
     modDropMaybe(e);   // —— v1.3.49 模组掉落 ——
@@ -6503,6 +6567,73 @@
     ctx.restore();
   }
 
+  // —— v1.4.41 试炼远征基座 ——
+  const trialState = { armed: false, active: false, won: 0, chain: 0, rage: false, iron: false, pact: false, rift: false };
+  // —— v1.4.44 远征勋章生涯 ——
+  const LS_TRIALWIN = 'tank-battle-trialwins';
+  let trialWinTotal = 0;
+  try { trialWinTotal = Number(localStorage.getItem(LS_TRIALWIN) || 0) || 0; } catch (e44) { trialWinTotal = 0; }
+  // —— v1.4.40 军团大师 ——
+  const LS_LEGIONKILL = 'tank-battle-legionkills';
+  let legionKillTotal = 0;
+  try { legionKillTotal = Number(localStorage.getItem(LS_LEGIONKILL) || 0) || 0; } catch (e) { legionKillTotal = 0; }
+  function legionMastered() { return legionKillTotal >= 50; }
+  function trialMastered() { return trialWinTotal >= 10; }   // —— v1.4.48 远征大师 ——
+  function legionCap() { return legionMastered() ? 4 : 3; }
+  // —— v1.4.31 军团体系基座 ——
+  const legionState = { turrets: [], kills: 0, maxT: 3, rateMul: 1, rangeAdd: 0, pierce: false, double: false, lifeAdd: 0, blastOnEnd: false, cmdT: 0 };   // —— v1.4.33 炮位3 ——
+  function legionNearest(tx, ty, range) {
+    let best = null, bd = range;
+    for (const le31 of enemies) {
+      if (le31.dead) continue;
+      const ld = Math.hypot(le31.x + le31.size / 2 - tx, le31.y + le31.size / 2 - ty);
+      if (ld < bd) { bd = ld; best = le31; }
+    }
+    return best;
+  }
+  // —— v1.4.30 诅咒大师 ——
+  const LS_CURSEUSE = 'tank-battle-curseuse';
+  let curseUseTotal = 0;
+  try { curseUseTotal = Number(localStorage.getItem(LS_CURSEUSE) || 0) || 0; } catch (e) { curseUseTotal = 0; }
+  function curseMastered() { return curseUseTotal >= 100; }
+  function curseCap() { return curseMastered() ? 7 : 5; }
+  // —— v1.4.21 诅咒体系基座 ——
+  const curseState = { bloodT: 0, corruption: 0, shadowT: 0, purifyN: 0, curseUseN: 0, echoT: 0 };
+  // —— v1.4.20 重力大师 ——
+  const LS_GRAVKILL = 'tank-battle-gravkills';
+  let gravKills = 0;
+  try { gravKills = Number(localStorage.getItem(LS_GRAVKILL) || 0) || 0; } catch (e) { gravKills = 0; }
+  function gravMastered() { return gravKills >= 50; }
+  function gravKillBump() { gravKills++; try { localStorage.setItem(LS_GRAVKILL, String(gravKills)); } catch (e2) {} }
+  // —— v1.4.11 重力体系基座 ——
+  const gravState = { wells: [], slowT: 0, orbitT: 0, orbitA: 0, inverT: 0, focusKills: 0 };
+  // —— v1.4.1 音波体系基座 ——
+  const LS_SONICKILL = 'tank-battle-sonickills';
+  let sonicKills = 0;
+  try { sonicKills = Number(localStorage.getItem(LS_SONICKILL) || 0) || 0; } catch (e) { sonicKills = 0; }
+  function sonicMastered() { return sonicKills >= 100; }   // —— v1.4.10 音波大师 ——
+  const sonicState = { amp: 0, lastUseT: -99, useCount: 0, shieldT: 0, stormN: 0, mode: 'bass', reverb: [] };
+  function sonicBlast(bx, by, radius, dmg) {
+    if (sonicMastered()) radius += 1;   // —— v1.4.10 大师扩域 ——
+    let hits = 0;
+    spawnParticles(bx, by, '#b39ddb', 20);
+    shake = Math.max(shake, 4);
+    for (const sb1 of enemies) {
+      if (sb1.dead) continue;
+      const dd1 = Math.hypot(sb1.x + sb1.size / 2 - bx, sb1.y + sb1.size / 2 - by);
+      if (dd1 <= radius * TILE) {
+        const realDmg = sb1.isBoss ? Math.max(1, Math.floor(dmg / 2)) : dmg;
+        sb1.hp -= realDmg; sb1.hitFlash = 4; hits++;
+        if (sb1.hp <= 0 && !sb1.dead) { sonicKills++; try { localStorage.setItem(LS_SONICKILL, String(sonicKills)); } catch (e2) {} }   // —— v1.4.10 音杀计数 ——
+        sb1.reso = (sb1.reso || 0) + 1; sb1.resoT = 6;   // —— v1.4.2 谐振印记 ——
+        sb1.echoT = 4;   // —— v1.4.3 回声标记 ——
+        sb1.jammedT = sb1.isBoss ? 1.25 : 2.5;   // —— v1.4.6 静音堵管 ——
+        if (!sb1.isBoss && sb1.reso >= 3) { sb1.hp = 0; sb1.dead = true; spawnParticles(sb1.x + sb1.size / 2, sb1.y + sb1.size / 2, '#d1c4e9', 16); onEnemyKilled(sb1); }   // —— v1.4.2 谐振粉碎 ——
+        if (sb1.hp <= 0) { sb1.dead = true; onEnemyKilled(sb1); }
+      }
+    }
+    return hits;
+  }
   function applyPowerup(type) {
     battleSoundCue('pickup');
     sfxPickup();
@@ -6573,6 +6704,84 @@
       case 'swift': fx.swift = 10; break;   // —— v1.3.35 急速靴 10s ——
       case 'reflect': fx.reflect = 6; break;   // —— v1.3.36 反击盾 6s ——
       case 'salvage': fx.salvage = 8; break;   // —— v1.3.40 战场回收 8s ——
+      case 'lowgrav':   fx.lowgravT = 5; showToast('🌙 低重力场！'); break;   // —— v1.4.13 低重力 ——
+      case 'gravshot':  fx.gravshotT = 6; showToast('🧲 曲射弹头！'); break;   // —— v1.4.14 曲射 ——
+      case 'gravflip':  fx.gravflipT = 4; showToast('🔄 重力反转！'); break;   // —— v1.4.15 反转 ——
+      case 'orbit':     gravState.orbitT = 6; showToast('☄ 轨道碎石！'); break;   // —— v1.4.17 碎石 ——
+      case 'bloodrage':   if (curseState.bloodT > 0) { curseState.bloodT = Math.min(16, curseState.bloodT + 4); showToast('🩸 血怒回响 +4s！'); } else { curseState.bloodT = 8; showToast('🩸 血怒诅咒！腐化+1'); } curseState.corruption = Math.min(curseCap(), curseState.corruption + 1); curseState.curseUseN++; curseUseTotal++; try { localStorage.setItem(LS_CURSEUSE, String(curseUseTotal)); } catch (e30) {} break;   // —— v1.4.21/26/30 ——
+      case 'shadowpact':   curseState.shadowT = 4; curseState.corruption = Math.min(curseCap(), curseState.corruption + 2); curseState.curseUseN++; curseUseTotal++; try { localStorage.setItem(LS_CURSEUSE, String(curseUseTotal)); } catch (e30b) {} showToast('🌑 暗影契约！腐化+2'); break;   // —— v1.4.24/30 ——
+      case 'radararray':   legionState.rangeAdd = 3; showToast('📡 雷达阵列！射程+3'); break;   // —— v1.4.34 ——
+      case 'overclock':   legionState.rateMul = 2; showToast('⚡ 速射协议！射速×2'); break;   // —— v1.4.35 ——
+      case 'doublegun':   legionState.double = true; showToast('🔫 双管炮塔！'); break;   // —— v1.4.36 ——
+      case 'armoredbullet':   legionState.pierce = true; showToast('🎯 穿甲炮塔！'); break;   // —— v1.4.37 ——
+      case 'selfdestruct':   legionState.blastOnEnd = true; showToast('💥 自爆协议！'); break;   // —— v1.4.38 ——
+      case 'maintenance':   legionState.lifeAdd = 4; showToast('🔧 维修工会！炮塔延寿'); break;   // —— v1.4.39 ——
+      case 'trial':   trialState.armed = true; showToast('⚔️ 远征试炼！下一Boss强化'); break;   // —— v1.4.41 ——
+      case 'ragetrial':   trialState.rage = true; showToast('🔥 狂怒徽记！试炼加赏'); break;   // —— v1.4.42 ——
+      case 'hunterpact':   trialState.pact = true; showToast('📜 猎手契约！金币赏金'); break;   // —— v1.4.43 ——
+      case 'irontrial':   trialState.iron = true; showToast('🛡️ 钢铁试炼！攻坚加赏'); break;   // —— v1.4.45 ——
+      case 'rifttrial':   trialState.rift = true; showToast('🌀 裂隙试炼！速降加赏'); break;   // —— v1.4.47 ——
+      case 'ultimatetrial':   trialState.armed = true; trialState.rage = true; trialState.iron = true; trialState.pact = true; trialState.rift = true; showToast('👑 终极试炼！万难加身'); break;   // —— v1.4.50 终章 ——
+      case 'turret': {   // —— v1.4.31 哨戒炮塔 ——
+        if (player && legionState.turrets.length < legionCap()) {   // —— v1.4.40 大师炮位 ——
+          legionState.turrets.push({ x: player.x + TANK_SIZE / 2, y: player.y + TANK_SIZE / 2, t: 10 + legionState.lifeAdd, cd: 0 });
+          spawnParticles(player.x + TANK_SIZE / 2, player.y + TANK_SIZE / 2, '#90a4ae', 12);
+          showToast('🗼 哨戒炮塔部署！');
+        } else showToast('🗼 炮位已满');
+        break;
+      }
+      case 'transfer': {   // —— v1.4.28 混沌转移 ——
+        const layers28 = curseState.corruption;
+        if (layers28 > 0) {
+          for (const te28 of enemies) {
+            if (te28.dead) continue;
+            te28.hp -= layers28; te28.hitFlash = 6;
+            spawnParticles(te28.x + te28.size / 2, te28.y + te28.size / 2, '#ff6e40', 8);
+            if (te28.hp <= 0) { te28.dead = true; onEnemyKilled(te28); }
+          }
+          showToast('🌀 转移 ' + layers28 + ' 层腐化！');
+        } else showToast('🌀 无腐化可转');
+        curseState.corruption = 0;
+        break;
+      }
+      case 'purify': {   // —— v1.4.23 净化 ——
+        const layers23 = curseState.corruption;
+        if (layers23 > 0) { score += layers23 * 150; curseState.purifyN += layers23; }
+        curseState.corruption = 0;
+        showToast(layers23 > 0 ? '💧 净化 ' + layers23 + ' 层腐化！' : '💧 圣水清明');
+        break;
+      }
+      case 'gravwell': {   // —— v1.4.11 重力井 ——
+        if (player) {
+          gravState.wells.push({ x: player.x + TANK_SIZE / 2, y: player.y + TANK_SIZE / 2, t: gravMastered() ? 4 : 3 });   // —— v1.4.20 大师延井 ——
+          spawnParticles(player.x + TANK_SIZE / 2, player.y + TANK_SIZE / 2, '#7c4dff', 16);
+          showToast('🕳 重力井部署！');
+        }
+        break;
+      }
+      case 'sonic': {   // —— v1.4.1 音波脉冲 ——
+        if (player) {
+          const pcx1 = player.x + TANK_SIZE / 2, pcy1 = player.y + TANK_SIZE / 2;
+          const isBass = sonicState.mode === 'bass';   // —— v1.4.4 音频调谐 ——
+          const now47 = performance.now() / 1000;
+          if (now47 - sonicState.lastUseT < 6) sonicState.amp = Math.min(3, sonicState.amp + 1); else sonicState.amp = 0;   // —— v1.4.7 音波增幅 ——
+          sonicState.lastUseT = now47;
+          const radius45 = (isBass ? 4 : 2) + sonicState.amp;
+          sonicBlast(pcx1, pcy1, radius45, isBass ? 1 : 2);
+          sonicState.reverb.push({ x: pcx1, y: pcy1, r: radius45, t: 4, tick: 0 });   // —— v1.4.5 余音区域 ——
+          sonicState.useCount++;
+          if (sonicState.useCount % 5 === 0) {   // —— v1.4.9 音波风暴 ——
+            sonicState.stormN++;
+            sonicBlast(pcx1, pcy1, radius45, isBass ? 1 : 2);
+            sonicBlast(pcx1, pcy1, radius45, isBass ? 1 : 2);
+            showToast('🌀 音波风暴·三连爆！');
+          }
+          showToast(isBass ? '🎵 低音震荡！' : '🎶 高音重击！');
+          sonicState.mode = isBass ? 'treble' : 'bass';
+          sonicState.shieldT = 3;   // —— v1.4.8 声波护壁 ——
+        }
+        break;
+      }
       case 'resupply': {   // —— v1.3.39 弹药补给:激活时限+8s ——
         for (const k39 of ['fireShot', 'iceShot', 'boltShot', 'plasmaShot', 'superShot', 'steamShot', 'smoke', 'wallpierce', 'swift', 'reflect', 'timewarp', 'split', 'barrier', 'salvage']) {
           if (fx[k39] > 0) fx[k39] += 8;
@@ -6991,7 +7200,13 @@
     baseAlive = true;
     fx = { rapid: 0, double: 0, freeze: 0, pierce: 0, slow: 0, spread: 0, homing: 0, rico: 0 }; baseGuard = 0;
     for (const fk29 in frozenTiles) delete frozenTiles[fk29];   // —— v1.3.29 冻水跨局清理 ——
-    for (const k42r in skillState.cds) skillState.cds[k42r] = 0; skillState.sel = 'dash'; skillState.selE = 'emp'; skillState.air = []; skillState.stasisT = 0; skillState.magnetT = 0; skillState.phaseT = 0; skillState.apocUsed = false; skillState.masterToasted = false;   // —— v1.3.42 技能态跨局重置 ——
+    for (const k42r in skillState.cds) skillState.cds[k42r] = 0;
+    sonicState.amp = 0; sonicState.lastUseT = -99; sonicState.useCount = 0; sonicState.shieldT = 0; sonicState.stormN = 0; sonicState.mode = 'bass'; sonicState.reverb = [];   // —— v1.4.1 音波跨局重置 ——
+    gravState.wells = []; gravState.slowT = 0; gravState.orbitT = 0; gravState.orbitA = 0; gravState.inverT = 0; gravState.focusKills = 0;   // —— v1.4.11 重力跨局重置 ——
+    curseState.bloodT = 0; curseState.corruption = 0; curseState.shadowT = 0; curseState.purifyN = 0; curseState.curseUseN = 0; curseState.echoT = 0;   // —— v1.4.21 诅咒跨局重置 ——
+    legionState.turrets = []; legionState.cmdT = 0; legionState.rangeAdd = 0; legionState.rateMul = 1; legionState.double = false; legionState.pierce = false; legionState.lifeAdd = 0; legionState.blastOnEnd = false;   // —— v1.4.31/34/36 军团跨局重置 ——
+    trialState.armed = false; trialState.active = false; trialState.won = 0; trialState.chain = 0; trialState.rage = false; trialState.iron = false; trialState.pact = false; trialState.rift = false;   // —— v1.4.41 试炼跨局重置 ——
+    skillState.sel = 'dash'; skillState.selE = 'emp'; skillState.air = []; skillState.stasisT = 0; skillState.magnetT = 0; skillState.phaseT = 0; skillState.apocUsed = false; skillState.masterToasted = false;   // —— v1.3.42 技能态跨局重置 ——
     if (typeof comboState !== 'undefined') { comboState.lastId = null; comboState.lastT = -99; comboState.hits = 0; }   // —— v1.3.46 连携重置 ——
     if (typeof runeState !== 'undefined') { runeState.fire = 0; runeState.ice = 0; runeState.bolt = 0; }   // —— v1.3.45 符文重置 ——
     if (typeof energyState !== 'undefined') energyState.v = 0;   // —— v1.3.48 能量重置 ——
@@ -7222,6 +7437,109 @@
     if (fx.reflect > 0) fx.reflect -= dt;   // —— v1.3.36 反击时限 ——
     if (fx.decoys) for (let i37 = fx.decoys.length - 1; i37 >= 0; i37--) { const d37 = fx.decoys[i37]; d37.t -= dt; if (d37.t <= 0) fx.decoys.splice(i37, 1); }   // —— v1.3.37 诱饵时限 ——
     if (fx.salvage > 0) fx.salvage -= dt;   // —— v1.3.40 回收时限 ——
+    if (fx.lowgravT > 0) fx.lowgravT -= dt;   // —— v1.4.13 低重力计时 ——
+    if (fx.gravshotT > 0) fx.gravshotT -= dt;   // —— v1.4.14 曲射计时 ——
+    if (fx.gravflipT > 0) fx.gravflipT -= dt;   // —— v1.4.15 反转计时 ——
+    if (curseState.bloodT > 0) curseState.bloodT -= dt;   // —— v1.4.21 血怒计时 ——
+    for (let it31 = legionState.turrets.length - 1; it31 >= 0; it31--) {   // —— v1.4.31 炮塔更新 ——
+      const tu31 = legionState.turrets[it31];
+      tu31.t -= dt;
+      if (tu31.t <= 0) {   // —— v1.4.38 殉爆 ——
+        if (legionState.blastOnEnd) {
+          spawnParticles(tu31.x, tu31.y, '#ff5252', 16);
+          shake = Math.max(shake, 5);
+          for (const be38 of enemies) {
+            if (be38.dead) continue;
+            if (Math.hypot(be38.x + be38.size / 2 - tu31.x, be38.y + be38.size / 2 - tu31.y) <= 2 * TILE) {
+              be38.hp -= 2; be38.hitFlash = 5;
+              if (be38.hp <= 0) { be38.dead = true; legionState.kills++; onEnemyKilled(be38); }
+            }
+          }
+        }
+        legionState.turrets.splice(it31, 1); continue;
+      }
+      tu31.cd -= dt;
+      if (tu31.cd <= 0 && player) {
+        const tgt31 = legionNearest(tu31.x, tu31.y, (5 + legionState.rangeAdd) * TILE);
+        if (tgt31) {
+          tu31.cd = 1 / legionState.rateMul;
+          const tdir = dirFromVec(tgt31.x + tgt31.size / 2 - tu31.x, tgt31.y + tgt31.size / 2 - tu31.y);
+          const nb31 = { isPlayer: true, legion: true };
+          perfPoolSpawn(tu31.x - 2, tu31.y - 2, 4, tdir, BULLET_SPEED, nb31, legionState.pierce ? 1 : 0, false);
+          if (legionState.double) perfPoolSpawn(tu31.x - 2, tu31.y - 2, 4, (tdir + 1) % 8, BULLET_SPEED, nb31, 0, false);
+        }
+      }
+    }
+    if (curseState.shadowT > 0) curseState.shadowT -= dt;   // —— v1.4.21 暗影计时 ——
+    if (player && curseState.shadowT > 0) player.spawnInv = Math.max(player.spawnInv || 0, 2);   // —— v1.4.24 暗影护体 ——
+    if (gravState.orbitT > 0) {   // —— v1.4.17 碎石环绕 ——
+      gravState.orbitT -= dt;
+      gravState.orbitA += dt * 3;
+      if (player) {
+        const pcx17 = player.x + TANK_SIZE / 2, pcy17 = player.y + TANK_SIZE / 2;
+        for (let io17 = 0; io17 < 3; io17++) {
+          const oa17 = gravState.orbitA + io17 * (Math.PI * 2 / 3);
+          const ox17 = pcx17 + Math.cos(oa17) * 1.8 * TILE, oy17 = pcy17 + Math.sin(oa17) * 1.8 * TILE;
+          for (const oe17 of enemies) {
+            if (oe17.dead) continue;
+            if (oe17['orbitHit' + io17] > 0) continue;
+            if (Math.hypot(oe17.x + oe17.size / 2 - ox17, oe17.y + oe17.size / 2 - oy17) < TILE * 0.8) {
+              oe17['orbitHit' + io17] = 1;
+              oe17.hp -= 1; oe17.hitFlash = 4;
+              spawnParticles(ox17, oy17, '#ffab40', 6);
+              if (oe17.hp <= 0) { oe17.dead = true; onEnemyKilled(oe17); }
+            }
+          }
+        }
+      }
+    }
+    for (const oh17 of enemies) { for (let ic17 = 0; ic17 < 3; ic17++) if (oh17['orbitHit' + ic17] > 0) oh17['orbitHit' + ic17] -= dt; }
+    for (const re42 of enemies) { if (!re42.dead && re42.resoT > 0) { re42.resoT -= dt; if (re42.resoT <= 0) { re42.resoT = 0; re42.reso = 0; } } }   // —— v1.4.2 印记消散 ——
+    for (const re43 of enemies) { if (!re43.dead && re43.echoT > 0) re43.echoT -= dt; }   // —— v1.4.3 回声衰减 ——
+    for (const re46 of enemies) { if (!re46.dead && re46.jammedT > 0) re46.jammedT -= dt; }   // —— v1.4.6 静音衰减 ——
+    if (sonicState.shieldT > 0) sonicState.shieldT -= dt;   // —— v1.4.8 护壁计时 ——
+    for (let iw11 = gravState.wells.length - 1; iw11 >= 0; iw11--) {   // —— v1.4.11 引力牵引 ——
+      const w11 = gravState.wells[iw11];
+      w11.t -= dt;
+      if (w11.t <= 0) { gravState.wells.splice(iw11, 1); continue; }
+      for (const we11 of enemies) {
+        if (we11.dead) continue;
+        const wcx = we11.x + we11.size / 2, wcy = we11.y + we11.size / 2;
+        const wd = Math.hypot(w11.x - wcx, w11.y - wcy);
+        if (wd <= 1 * TILE) { we11.crushT = (we11.crushT || 0) + dt; if (we11.crushT >= 1) { we11.crushT = 0; we11.hp -= 1; we11.hitFlash = 4; if (we11.hp <= 0) { we11.dead = true; gravKillBump(); onEnemyKilled(we11); continue; } } }   // —— v1.4.12 井心重压 ——
+        if (wd <= 1 * TILE) {   // —— v1.4.19 重力聚焦 ——
+          const crowd = enemies.filter(ce19 => !ce19.dead && Math.hypot(w11.x - (ce19.x + ce19.size / 2), w11.y - (ce19.y + ce19.size / 2)) <= 1 * TILE).length;
+          if (crowd >= 2) {
+            we11.focusT = (we11.focusT || 0) + dt;
+            if (we11.focusT >= 1) { we11.focusT = 0; we11.hp -= 1; we11.hitFlash = 4; gravState.focusKills++; if (we11.hp <= 0) { we11.dead = true; onEnemyKilled(we11); } }
+          }
+        }
+        if (wd <= 4 * TILE && wd > 4) {
+          const massM = we11.hp >= 4 ? 1.5 : we11.hp <= 1 ? 0.5 : 1;   // —— v1.4.16 质量共振 ——
+          const wob18 = Math.sin(w11.t * 5) * 0.8;   // —— v1.4.18 引力乱流：横向摇摆 ——
+          const pull = (we11.isBoss ? 0.75 : 1.5) * massM * TILE * dt;
+          const wx = (w11.x - wcx) / wd, wy = (w11.y - wcy) / wd;
+          const nx = we11.x + wx * pull - wy * pull * wob18, ny = we11.y + wy * pull + wx * pull * wob18;   // —— v1.4.18 乱流向位 ——
+          if (!isBlocked(nx, ny, we11.size)) { we11.x = nx; we11.y = ny; }
+        }
+      }
+    }
+    for (let ir45 = sonicState.reverb.length - 1; ir45 >= 0; ir45--) {   // —— v1.4.5 余音侵蚀 ——
+      const z45 = sonicState.reverb[ir45];
+      z45.t -= dt; z45.tick += dt;
+      if (z45.t <= 0) { sonicState.reverb.splice(ir45, 1); continue; }
+      if (z45.tick >= 2) {
+        z45.tick -= 2;
+        for (const ze45 of enemies) {
+          if (ze45.dead) continue;
+          if (Math.hypot(ze45.x + ze45.size / 2 - z45.x, ze45.y + ze45.size / 2 - z45.y) <= z45.r * TILE) {
+            const zdmg = ze45.isBoss ? 1 : 1;
+            ze45.hp -= zdmg; ze45.hitFlash = 4;
+            if (ze45.hp <= 0) { ze45.dead = true; onEnemyKilled(ze45); }
+          }
+        }
+      }
+    }
     for (const sk42 in skillState.cds) if (skillState.cds[sk42] > 0) skillState.cds[sk42] -= dt;   // —— v1.3.42 技能冷却 ——
     if (skillState.stasisT > 0) skillState.stasisT -= dt;   // —— v1.3.42 静域计时 ——
     if (skillState.phaseT > 0) skillState.phaseT -= dt;   // —— v1.3.44 相位计时 ——
@@ -29425,7 +29743,7 @@ function dangerClass(lives) { return lives <= 1 ? 'danger' : ''; }
     g.fillStyle = _gl; roundRect(g, W2 / 2 - 140, H2 - 126, 280, 10, 5); g.fill();
     g.fillStyle = '#0a0e1a'; g.font = '800 15px "Segoe UI", sans-serif';
     g.fillText('生涯评级 ' + _grade, W2 / 2, H2 - 100);
-    g.fillText('DESIGNED BY QIAN · V1.3.51', W2 / 2, H2 - 78);
+    g.fillText('DESIGNED BY QIAN · V1.4.50', W2 / 2, H2 - 78);
     const d = new Date(S.date || Date.now());
     const ds = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     g.fillStyle = 'rgba(90, 106, 138, 0.7)';
@@ -32192,6 +32510,26 @@ function dangerClass(lives) { return lives <= 1 ? 'danger' : ''; }
       dayIdxNow: (n) => dayIdxOf(n),
       applyPowerupNow: (t) => { if (!POWERUP_DEF[t]) return false; applyPowerup(t); return true; },
       castSkillNow: (id) => castSkill(id), skillStateNow: () => skillState, selSkillNow: (id) => { if (SKILL_DEF[id]) skillState.sel = id; },   // —— v1.3.42 技能钩子 ——
+      sonicStateNow: () => sonicState, sonicBlastNow: (x, y, r, d) => sonicBlast(x, y, r, d),   // —— v1.4.1 音波钩子 ——
+      resoNow: (e) => (e && e.reso) || 0,   // —— v1.4.2 印记钩子 ——
+      sonicModeNow: () => sonicState.mode,   // —— v1.4.4 音频钩子 ——
+      sonicAmpNow: () => sonicState.amp,   // —— v1.4.7 增幅钩子 ——
+      sonicShieldNow: () => sonicState.shieldT,   // —— v1.4.8 护壁钩子 ——
+      sonicStormNow: () => sonicState.stormN,   // —— v1.4.9 风暴钩子 ——
+      trialMasteredNow: () => trialMastered(),   // —— v1.4.48 钩子 ——
+      trialWinTotalNow: () => trialWinTotal, setTrialWinsNow: (n) => { trialWinTotal = n; },   // —— v1.4.44 钩子 ——
+      trialStateNow: () => trialState,   // —— v1.4.41 钩子 ——
+      legionKillTotalNow: () => legionKillTotal, legionMasteredNow: () => legionMastered(), legionCapNow: () => legionCap(), setLegionKillsNow: (n) => { legionKillTotal = n; },   // —— v1.4.40 钩子 ——
+      legionStateNow: () => legionState, turretsNow: () => legionState.turrets,   // —— v1.4.31 钩子 ——
+      curseUseTotalNow: () => curseUseTotal, curseMasteredNow: () => curseMastered(), curseCapNow: () => curseCap(), setCurseUseTotalNow: (n) => { curseUseTotal = n; },   // —— v1.4.30 钩子 ——
+      purifyNNow: () => curseState.purifyN,   // —— v1.4.23 钩子 ——
+      curseStateNow: () => curseState,   // —— v1.4.21 钩子 ——
+      gravKillsNow: () => gravKills, gravMasteredNow: () => gravMastered(), setGravKillsNow: (n) => { gravKills = n; },   // —— v1.4.20 钩子 ——
+      focusKillsNow: () => gravState.focusKills,   // —— v1.4.19 钩子 ——
+      orbitNow: () => gravState.orbitT,   // —— v1.4.17 钩子 ——
+      gravStateNow: () => gravState, wellsNow: () => gravState.wells,   // —— v1.4.11 钩子 ——
+      sonicKillsNow: () => sonicKills, sonicMasteredNow: () => sonicMastered(), setSonicKillsNow: (n) => { sonicKills = n; },   // —— v1.4.10 大师钩子 ——
+      reverbNow: () => sonicState.reverb,   // —— v1.4.5 余音钩子 ——
       skillXPNow: () => skillXP, skillLvNow: (id) => skillLv(id), skillCDValNow: (id) => skillCDNow(id), powerupsNow: () => powerups,   // —— v1.3.43 成长钩子 ——
       runeStateNow: () => runeState, giveRuneNow: (k) => { runeState[k] = (runeState[k] || 0) + 1; },   // —— v1.3.45 符文钩子 ——
       comboStateNow: () => comboState,   // —— v1.3.46 连携钩子 ——
