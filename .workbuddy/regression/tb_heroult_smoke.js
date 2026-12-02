@@ -40589,6 +40589,40 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return (t1>=t0+2)||JSON.stringify({t0,t1});
   });
 
+
+  // U10710–U10713: 侦察形态
+  await senseCheck("U10710 侦察道具已注册",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const ok=T.applyPowerupNow('scoutform')===true;
+    T.quit();
+    return ok||'not registered';
+  });
+  await senseCheck("U10711 侦察移速加成",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.mechMorphNow('scout');
+    const m=T.mechSpdMulNow();
+    T.quit();
+    return (m>=1.29)||JSON.stringify({m});
+  });
+  await senseCheck("U10712 侦察射速代价",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.mechMorphNow('scout');
+    const m=T.mechCdMulNow();
+    T.quit();
+    return (m>1)||JSON.stringify({m});
+  });
+  await senseCheck("U10713 三形态可轮换",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.mechMorphNow('assault');
+    const a=T.mechStateNow().form;
+    T.mechMorphNow('siege');
+    const b=T.mechStateNow().form;
+    T.mechMorphNow('scout');
+    const c=T.mechStateNow().form;
+    T.quit();
+    return (a==='assault'&&b==='siege'&&c==='scout')||JSON.stringify({a,b,c});
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
