@@ -39995,6 +39995,61 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return (g.active === false && g.shards === 4) || JSON.stringify({ act: g.active, sh: g.shards });
   });
 
+
+  // U10651–U10655: 折射基座
+  await senseCheck("U10651 晶体钩子齐备", (T,$) => {
+    const ok = !!(T.crystStateNow && T.crystForceNow && T.crystHitForceNow && T.crystShardTotalNow && T.setCrystTotalNow);
+    return ok === true || 'cryst hooks missing';
+  });
+  await senseCheck("U10652 折射产双弹", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 400;
+    T.crystForceNow(true);
+    T.fireOnce();
+    await Z(120);
+    const n = T.liveBulletsNow().filter(b => b.owner && b.owner.isPlayer).length;
+    T.crystForceNow(false);
+    T.quit();
+    return (n >= 2) || JSON.stringify({ n });
+  });
+  await senseCheck("U10653 折射弹偏转45度", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 400;
+    T.crystForceNow(true);
+    T.fireOnce();
+    await Z(120);
+    const bs = T.liveBulletsNow().filter(b => b.owner && b.owner.isPlayer);
+    T.crystForceNow(false);
+    const rf = bs.find(b => b.refract511);
+    const main = bs.find(b => !b.refract511);
+    const ok = rf && main && ((rf.dir - main.dir + 8) % 8 === 1);
+    T.quit();
+    return ok || JSON.stringify({ rf: rf && rf.dir, main: main && main.dir });
+  });
+  await senseCheck("U10654 无强制不折射", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 400;
+    T.fireOnce();
+    await Z(120);
+    const n = T.liveBulletsNow().filter(b => b.owner && b.owner.isPlayer && b.refract511).length;
+    T.quit();
+    return (n === 0) || JSON.stringify({ n });
+  });
+  await senseCheck("U10655 晶体跨局重置", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const c = T.crystStateNow();
+    c.shards = 5; c.prismT = 9; c.dual = true;
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const c2 = T.crystStateNow();
+    const ok = c2.shards === 0 && c2.prismT === 0 && c2.dual === false;
+    T.quit();
+    return ok || JSON.stringify({ sh: c2.shards, pt: c2.prismT, d: c2.dual });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
