@@ -40503,6 +40503,44 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || JSON.stringify({ t });
   });
 
+
+  // U10701–U10705: 变形基座
+  await senseCheck("U10701 机甲钩子齐备",(T,$)=>{
+    const ok=!!(T.mechStateNow&&T.mechMorphNow&&T.mechCdMulNow&&T.mechSpdMulNow);
+    return ok===true||'mech hooks missing';
+  });
+  await senseCheck("U10702 变形核心已注册",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const ok=T.applyPowerupNow('morphcore')===true;
+    T.quit();
+    return ok||'not registered';
+  });
+  await senseCheck("U10703 突击形态射速加成",async (T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const m0=T.mechCdMulNow();
+    T.applyPowerupNow('morphcore');
+    const m1=T.mechCdMulNow();
+    const st=T.mechStateNow().form;
+    T.quit();
+    return (m1<m0&&st==='assault')||JSON.stringify({m0,m1,st});
+  });
+  await senseCheck("U10704 突击形态移速加成",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('morphcore');
+    const m=T.mechSpdMulNow();
+    T.quit();
+    return (m>1.05)||JSON.stringify({m});
+  });
+  await senseCheck("U10705 机甲跨局重置",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.mechMorphNow('assault');
+    T.quit();
+    T.startGame();T.skipIntro();
+    const ok=T.mechStateNow().form==='none';
+    T.quit();
+    return ok||'form leaked';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
