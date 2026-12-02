@@ -39467,6 +39467,63 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || JSON.stringify({ a: s.armed });
   });
 
+
+  // U10601–U10606: 突变基座
+  await senseCheck("U10601 突变钩子齐备", (T,$) => {
+    const ok = !!(T.geneStateNow && T.applyMutationNow && T.forceMutNow && T.geneShardTotalNow && T.geneSetShardsNow);
+    return ok === true || 'gene hooks missing';
+  });
+  await senseCheck("U10602 hp突变加血染红", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    const h0 = e.hp, m0 = e.maxHp;
+    T.applyMutationNow(e, 'hp');
+    const ok = e.hp === h0 + 2 && e.maxHp === m0 + 2 && e.mut === 'hp' && e.color === '#ff5252';
+    T.quit();
+    return ok || JSON.stringify({ hp: e.hp, h0, mut: e.mut });
+  });
+  await senseCheck("U10603 spd突变加速染蓝", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    const s0 = e.speed;
+    T.applyMutationNow(e, 'spd');
+    const ok = e.speed > s0 * 1.4 && e.color === '#40c4ff' && e.mut === 'spd';
+    T.quit();
+    return ok || JSON.stringify({ s0, s1: e.speed });
+  });
+  await senseCheck("U10604 atk突变染黄", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    T.applyMutationNow(e, 'atk');
+    const ok = e.mut === 'atk' && e.color === '#ffd740';
+    T.quit();
+    return ok || JSON.stringify({ mut: e.mut, c: e.color });
+  });
+  await senseCheck("U10605 boss免疫突变", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.isBoss = true;
+    const r = T.applyMutationNow(e, 'hp');
+    const ok = r === false && !e.mut;
+    T.quit();
+    return ok || JSON.stringify({ r, mut: e.mut });
+  });
+  await senseCheck("U10606 突变跨局重置", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const g = T.geneStateNow();
+    g.shards = 7; g.active = true; g.lockT = 5;
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const g2 = T.geneStateNow();
+    const ok = g2.shards === 0 && g2.active === false && g2.lockT === 0;
+    T.quit();
+    return ok || JSON.stringify({ sh: g2.shards, act: g2.active, lk: g2.lockT });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
