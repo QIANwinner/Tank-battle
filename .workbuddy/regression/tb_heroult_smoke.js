@@ -40230,6 +40230,42 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return dead || JSON.stringify({ hp: c.hp, dead: c.dead });
   });
 
+
+  // U10668–U10671: 棱镜道具
+  await senseCheck("U10668 棱镜道具已注册", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('prismcore') === true;
+    T.quit();
+    return ok || 'not registered';
+  });
+  await senseCheck("U10669 棱镜15秒生效", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('prismcore');
+    const t = T.crystStateNow().prismT;
+    T.quit();
+    return (t > 12) || JSON.stringify({ t });
+  });
+  await senseCheck("U10670 棱镜期全弹折射", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 400;
+    T.applyPowerupNow('prismcore');
+    T.fireOnce();
+    await Z(120);
+    const n = T.liveBulletsNow().filter(b => b.owner && b.owner.isPlayer && b.refract511).length;
+    T.quit();
+    return (n >= 1) || JSON.stringify({ n });
+  });
+  await senseCheck("U10671 棱镜跨局清零", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.crystStateNow().prismT = 8;
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const ok = T.crystStateNow().prismT === 0;
+    T.quit();
+    return ok || 'prismT leaked';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
