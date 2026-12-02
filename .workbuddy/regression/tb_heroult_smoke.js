@@ -39703,6 +39703,47 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || JSON.stringify({ k: g2.adaptKills.hp, b: g2.adaptBonus.hp });
   });
 
+
+  // U10619–U10622: 基因提取器
+  await senseCheck("U10619 提取器已注册", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('geneextractor') === true;
+    T.quit();
+    return ok || 'not registered';
+  });
+  await senseCheck("U10620 提取器30秒生效", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('geneextractor');
+    const t = T.geneStateNow().extractT;
+    T.quit();
+    return (t > 25) || JSON.stringify({ t });
+  });
+  await senseCheck("U10621 提取期双倍碎片", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('geneextractor');
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    T.applyMutationNow(e, 'hp');
+    e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    const s0 = T.geneStateNow().shards;
+    T.fireOnce();
+    await Z(1500);
+    const gain = T.geneStateNow().shards - s0;
+    T.quit();
+    return (gain >= 2) || JSON.stringify({ gain });
+  });
+  await senseCheck("U10622 提取器跨局清零", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.geneStateNow().extractT = 15;
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const ok = T.geneStateNow().extractT === 0;
+    T.quit();
+    return ok || 'extractT leaked';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
