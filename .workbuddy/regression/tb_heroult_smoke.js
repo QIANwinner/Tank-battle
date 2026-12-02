@@ -39645,6 +39645,64 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'active leaked';
   });
 
+
+  // U10615–U10618: 猎杀适应
+  await senseCheck("U10615 杀突变计适应", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    T.applyMutationNow(e, 'hp');
+    e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    T.fireOnce();
+    await Z(1500);
+    const k = T.geneStateNow().adaptKills.hp;
+    T.quit();
+    return (k >= 1) || JSON.stringify({ k, dead: e.dead });
+  });
+  await senseCheck("U10616 杀3只适应进化", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    for (let n = 0; n < 3; n++) {
+      T.spawnFoeNow(300, 200, 'normal');
+      const e = T.r18enNow().filter(x => !x.dead).pop();
+      T.applyMutationNow(e, 'hp');
+      e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+      T.fireOnce();
+      await Z(1300);
+    }
+    const g = T.geneStateNow();
+    T.quit();
+    return (g.adaptBonus.hp >= 1) || JSON.stringify({ k: g.adaptKills.hp, b: g.adaptBonus.hp });
+  });
+  await senseCheck("U10617 异系分别计数", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    T.applyMutationNow(e, 'spd');
+    e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    T.fireOnce();
+    await Z(1300);
+    const g = T.geneStateNow();
+    T.quit();
+    return (g.adaptKills.spd >= 1 && g.adaptKills.hp === 0) || JSON.stringify(g.adaptKills);
+  });
+  await senseCheck("U10618 适应跨局重置", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const g = T.geneStateNow();
+    g.adaptKills.hp = 5; g.adaptBonus.hp = 2;
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const g2 = T.geneStateNow();
+    const ok = g2.adaptKills.hp === 0 && g2.adaptBonus.hp === 0;
+    T.quit();
+    return ok || JSON.stringify({ k: g2.adaptKills.hp, b: g2.adaptBonus.hp });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
