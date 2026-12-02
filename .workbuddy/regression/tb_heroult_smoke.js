@@ -40741,6 +40741,44 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return dead||JSON.stringify({hp:c.hp});
   });
 
+
+  // U10722–U10725: 侦察之眼
+  await senseCheck("U10722 侦察形态雷达激活",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.mechMorphNow('scout');
+    await Z(300);
+    const r=T.fxObjNow().radar;
+    T.quit();
+    return (r>0)||JSON.stringify({r});
+  });
+  await senseCheck("U10723 雷达钩子可读",async (T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const ok=typeof (T.fxObjNow().radar||0)==='number';
+    T.quit();
+    return ok||'radar unreadable';
+  });
+  await senseCheck("U10724 突击攻城无持续雷达",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.mechMorphNow('assault');
+    await Z(1200);
+    const r=T.fxObjNow().radar||0;
+    T.quit();
+    return (r<=0.6)||JSON.stringify({r});
+  });
+  await senseCheck("U10725 切回侦察雷达复燃",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.mechMorphNow('assault');
+    await Z(200);
+    T.mechMorphNow('scout');
+    await Z(200);
+    const r=T.fxObjNow().radar;
+    T.quit();
+    return (r>0)||JSON.stringify({r});
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
