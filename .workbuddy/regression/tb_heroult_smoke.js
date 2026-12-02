@@ -40854,6 +40854,45 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return (f==='assault')||JSON.stringify({f});
   });
 
+
+  // U10734–U10737: 机甲大师
+  await senseCheck("U10734 百变即大师",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.setMorphTotalNow(100);
+    const ok=T.mechMasteredNow()===true;
+    T.setMorphTotalNow(0);
+    T.quit();
+    return ok||'not mastered';
+  });
+  await senseCheck("U10735 大师攻城无减速",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.setMorphTotalNow(100);
+    T.mechMorphNow('siege');
+    const m=T.mechSpdMulNow();
+    T.setMorphTotalNow(0);
+    T.quit();
+    return (m>=1)||JSON.stringify({m});
+  });
+  await senseCheck("U10736 大师侦察无射速损",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.setMorphTotalNow(100);
+    T.mechMorphNow('scout');
+    const m=T.mechCdMulNow();
+    T.setMorphTotalNow(0);
+    T.quit();
+    return (m<=1)||JSON.stringify({m});
+  });
+  await senseCheck("U10737 非大师缺陷仍在",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.setMorphTotalNow(0);
+    T.mechMorphNow('siege');
+    const ms=T.mechSpdMulNow();
+    T.mechMorphNow('scout');
+    const mc=T.mechCdMulNow();
+    T.quit();
+    return (ms<1&&mc>1)||JSON.stringify({ms,mc});
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
