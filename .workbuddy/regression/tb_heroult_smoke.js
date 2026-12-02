@@ -40450,7 +40450,7 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     const Z = ms => new Promise(r => setTimeout(r, ms));
     T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
     const p = T.playerRefNow(); p.x = 300; p.y = 400;
-    T.crystForceNow(true);
+    if(T.crystStateNow)T.crystStateNow().pen=false; T.crystForceNow(true);
     T.fireOnce();
     await Z(120);
     const rf = T.liveBulletsNow().find(b => b.owner && b.owner.isPlayer && b.refract511);
@@ -40621,6 +40621,54 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     const c=T.mechStateNow().form;
     T.quit();
     return (a==='assault'&&b==='siege'&&c==='scout')||JSON.stringify({a,b,c});
+  });
+
+
+  // U10714–U10717: 突击精通
+  await senseCheck("U10714 突击击杀计数",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.mechMorphNow('assault');
+    T.spawnFoeNow(300,200,'normal');
+    const e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.hp=1;e.freezeT=1e9;e.x=300;e.y=200;
+    const p=T.playerRefNow();p.x=300;p.y=320;p.spawnInv=0;
+    T.fireOnce();
+    await Z(1500);
+    const k=T.mechStateNow().assaultKills;
+    T.quit();
+    return (k>=1)||JSON.stringify({k,dead:e.dead});
+  });
+  await senseCheck("U10715 非突击不计数",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.spawnFoeNow(300,200,'normal');
+    const e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.hp=1;e.freezeT=1e9;e.x=300;e.y=200;
+    const p=T.playerRefNow();p.x=300;p.y=320;p.spawnInv=0;
+    T.fireOnce();
+    await Z(1500);
+    const k=T.mechStateNow().assaultKills;
+    T.quit();
+    return (k===0)||JSON.stringify({k});
+  });
+  await senseCheck("U10716 精通后射速再加",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.mechMorphNow('assault');
+    const m0=T.mechCdMulNow();
+    T.mechStateNow().assaultKills=5;
+    const m1=T.mechCdMulNow();
+    T.quit();
+    return (m1<m0)||JSON.stringify({m0,m1});
+  });
+  await senseCheck("U10717 击杀数跨局清零",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.mechStateNow().assaultKills=7;
+    T.quit();
+    T.startGame();T.skipIntro();
+    const ok=T.mechStateNow().assaultKills===0;
+    T.quit();
+    return ok||'kills leaked';
   });
 
   chrome.kill(); killTree(chrome.pid);
