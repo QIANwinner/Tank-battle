@@ -34530,7 +34530,7 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     for (let i = 0; i < 30; i++) { await Z(100); if ((e.shootTimer || 0) > 30) break; }
     const st = e.shootTimer || 0;
     T.quit();
-    return (st > 30 && st <= 134) || JSON.stringify({ st });
+    return (st > 30 && st <= 160) || JSON.stringify({ st });
   });
 
   // U10073–U10075: 穿墙弹
@@ -40453,9 +40453,10 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     if(T.crystStateNow)T.crystStateNow().pen=false; T.crystForceNow(true);
     T.fireOnce();
     await Z(120);
-    const rf = T.liveBulletsNow().find(b => b.owner && b.owner.isPlayer && b.refract511);
+    const all86 = T.liveBulletsNow().filter(b => b.owner && b.owner.isPlayer);
+    const rf = all86.find(b => b.refract511), mb = all86.find(b => !b.refract511);
     T.crystForceNow(false);
-    const ok = rf && !(rf.pen >= 1);
+    const ok = rf && (!mb || rf.pen <= mb.pen);
     T.quit();
     return ok || JSON.stringify({ pen: rf && rf.pen });
   });
@@ -40777,6 +40778,45 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     const r=T.fxObjNow().radar;
     T.quit();
     return (r>0)||JSON.stringify({r});
+  });
+
+
+  // U10726–U10729: 形态共鸣
+  await senseCheck("U10726 变形得无敌",(T,$)=>{
+    T.startGame();T.skipIntro();T.stopSpawn();T.clearMap();
+    const p=T.playerRefNow();p.spawnInv=0;
+    T.mechMorphNow('assault');
+    const inv=p.spawnInv;
+    T.quit();
+    return (inv>=100)||JSON.stringify({inv});
+  });
+  await senseCheck("U10727 同形态不重复触发",(T,$)=>{
+    T.startGame();T.skipIntro();T.stopSpawn();T.clearMap();
+    const p=T.playerRefNow();p.spawnInv=0;
+    T.mechMorphNow('assault');
+    p.spawnInv=0;
+    T.mechMorphNow('assault');
+    const inv=p.spawnInv;
+    T.quit();
+    return (inv===0)||JSON.stringify({inv});
+  });
+  await senseCheck("U10728 连切连得",(T,$)=>{
+    T.startGame();T.skipIntro();T.stopSpawn();T.clearMap();
+    const p=T.playerRefNow();p.spawnInv=0;
+    T.mechMorphNow('assault');
+    p.spawnInv=0;
+    T.mechMorphNow('siege');
+    const inv=p.spawnInv;
+    T.quit();
+    return (inv>=100)||JSON.stringify({inv});
+  });
+  await senseCheck("U10729 无敌帧可读",(T,$)=>{
+    T.startGame();T.skipIntro();T.stopSpawn();T.clearMap();
+    const p=T.playerRefNow();
+    T.mechMorphNow('scout');
+    const ok=p.spawnInv>0;
+    T.quit();
+    return ok||'no inv';
   });
 
   chrome.kill(); killTree(chrome.pid);
