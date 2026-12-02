@@ -40111,6 +40111,58 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return no || JSON.stringify({ cr: e.cryst });
   });
 
+
+  // U10660–U10663: 晶屑收集
+  await senseCheck("U10660 杀晶化敌掉晶屑", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.cryst = true; e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    const s0 = T.crystStateNow().shards;
+    T.fireOnce();
+    await Z(1500);
+    const s1 = T.crystStateNow().shards;
+    T.quit();
+    return (s1 > s0) || JSON.stringify({ s0, s1, dead: e.dead });
+  });
+  await senseCheck("U10661 杀普通敌不掉晶屑", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    const s0 = T.crystStateNow().shards;
+    T.fireOnce();
+    await Z(1500);
+    const s1 = T.crystStateNow().shards;
+    T.quit();
+    return (s1 === s0 && e.dead) || JSON.stringify({ s0, s1, dead: e.dead });
+  });
+  await senseCheck("U10662 生涯晶屑同步累计", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.cryst = true; e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    const t0 = T.crystShardTotalNow();
+    T.fireOnce();
+    await Z(1500);
+    const t1 = T.crystShardTotalNow();
+    T.quit();
+    return (t1 > t0) || JSON.stringify({ t0, t1 });
+  });
+  await senseCheck("U10663 晶屑钩子可写", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.crystSetShardsNow(6);
+    const ok = T.crystStateNow().shards === 6;
+    T.quit();
+    return ok || JSON.stringify({ sh: T.crystStateNow().shards });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
