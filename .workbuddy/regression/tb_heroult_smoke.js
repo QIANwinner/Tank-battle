@@ -29032,9 +29032,9 @@ async function main() {
   });
   await senseCheck("U9630 拦截Boss弹 +20", async (T,$) => {
     const Z = ms => new Promise(r => setTimeout(r, ms));
-    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn();
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
     T.spawnFoeNow(400, 100, 'normal');
-    T.r18enNow()[0].isBoss = true;
+    const e9630 = T.r18enNow()[0]; e9630.isBoss = true; e9630.hp = 999; e9630.freezeT = 1e9;
     const pp = T.r18posNow(), s0 = T.scoreNow();
     T.spawnBulletNow(pp.px - 2, pp.py - 30, 0, false);
     T.spawnBulletNow(pp.px - 2, pp.py - 60, 4, true);
@@ -39904,6 +39904,44 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     const ok = e.mut === 'hp';
     T.quit();
     return ok || JSON.stringify({ mut: e.mut });
+  });
+
+
+  // U10635–U10638: 基因锁
+  await senseCheck("U10635 基因锁已注册", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('genelock') === true;
+    T.quit();
+    return ok || 'not registered';
+  });
+  await senseCheck("U10636 基因锁沉默突变", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    T.applyMutationNow(e, 'hp');
+    T.applyPowerupNow('genelock');
+    const ok = !e.mut && T.geneStateNow().lockT > 15;
+    T.quit();
+    return ok || JSON.stringify({ mut: e.mut, lk: T.geneStateNow().lockT });
+  });
+  await senseCheck("U10637 锁期突变施加被拒", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    T.applyPowerupNow('genelock');
+    const r = T.applyMutationNow(e, 'hp');
+    const ok = r === false && !e.mut;
+    T.quit();
+    return ok || JSON.stringify({ r, mut: e.mut });
+  });
+  await senseCheck("U10638 基因锁跨局清零", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.geneStateNow().lockT = 10;
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const ok = T.geneStateNow().lockT === 0;
+    T.quit();
+    return ok || 'lockT leaked';
   });
 
   chrome.kill(); killTree(chrome.pid);
