@@ -40266,6 +40266,53 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'prismT leaked';
   });
 
+
+  // U10672–U10675: 双折射
+  await senseCheck("U10672 双折射道具已注册", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('dualrefract') === true;
+    T.quit();
+    return ok || 'not registered';
+  });
+  await senseCheck("U10673 双折射产三弹", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 400;
+    T.applyPowerupNow('dualrefract');
+    T.crystForceNow(true);
+    T.fireOnce();
+    await Z(120);
+    const n = T.liveBulletsNow().filter(b => b.owner && b.owner.isPlayer).length;
+    T.crystForceNow(false);
+    T.quit();
+    return (n >= 3) || JSON.stringify({ n });
+  });
+  await senseCheck("U10674 双侧弹对称偏转", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 400;
+    T.applyPowerupNow('dualrefract');
+    T.crystForceNow(true);
+    T.fireOnce();
+    await Z(120);
+    const bs = T.liveBulletsNow().filter(b => b.owner && b.owner.isPlayer && b.refract511);
+    T.crystForceNow(false);
+    const main = T.liveBulletsNow().find(b => b.owner && b.owner.isPlayer && !b.refract511);
+    const dirs = bs.map(b => (b.dir - main.dir + 8) % 8).sort();
+    const ok = dirs.length >= 2 && dirs.includes(1) && dirs.includes(7);
+    T.quit();
+    return ok || JSON.stringify({ dirs });
+  });
+  await senseCheck("U10675 双折射跨局清零", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.crystStateNow().dual = true;
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const ok = T.crystStateNow().dual === false;
+    T.quit();
+    return ok || 'dual leaked';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
