@@ -40819,6 +40819,41 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok||'no inv';
   });
 
+
+  // U10730–U10733: 轮换核心
+  await senseCheck("U10730 轮换道具已注册",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const ok=T.applyPowerupNow('morphcycle')===true;
+    T.quit();
+    return ok||'not registered';
+  });
+  await senseCheck("U10731 无形态首切突击",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('morphcycle');
+    const f=T.mechStateNow().form;
+    T.quit();
+    return (f==='assault')||JSON.stringify({f});
+  });
+  await senseCheck("U10732 轮换顺序正确",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('morphcycle');
+    const f1=T.mechStateNow().form;
+    T.applyPowerupNow('morphcycle');
+    const f2=T.mechStateNow().form;
+    T.applyPowerupNow('morphcycle');
+    const f3=T.mechStateNow().form;
+    T.quit();
+    return (f1==='assault'&&f2==='siege'&&f3==='scout')||JSON.stringify({f1,f2,f3});
+  });
+  await senseCheck("U10733 轮换环形闭合",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.mechMorphNow('scout');
+    T.applyPowerupNow('morphcycle');
+    const f=T.mechStateNow().form;
+    T.quit();
+    return (f==='assault')||JSON.stringify({f});
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
