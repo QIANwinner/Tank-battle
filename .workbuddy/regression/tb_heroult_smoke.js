@@ -40541,6 +40541,54 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok||'form leaked';
   });
 
+
+  // U10706–U10709: 攻城形态
+  await senseCheck("U10706 攻城道具已注册",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const ok=T.applyPowerupNow('siegeform')===true;
+    T.quit();
+    return ok||'not registered';
+  });
+  await senseCheck("U10707 攻城形态伤+1",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.spawnFoeNow(300,200,'normal');
+    let e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.hp=99;e.freezeT=1e9;e.x=300;e.y=200;
+    let p=T.playerRefNow();p.x=300;p.y=320;p.spawnInv=0;
+    T.fireOnce();
+    await Z(1200);
+    const hurt0=99-e.hp;
+    T.quit();
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.spawnFoeNow(300,200,'normal');
+    e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.hp=99;e.freezeT=1e9;e.x=300;e.y=200;
+    p=T.playerRefNow();p.x=300;p.y=320;p.spawnInv=0;
+    T.mechMorphNow('siege');
+    T.fireOnce();
+    await Z(1200);
+    const hurt1=99-e.hp;
+    T.quit();
+    return (hurt1>hurt0)||JSON.stringify({hurt0,hurt1});
+  });
+  await senseCheck("U10708 攻城移速代价",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.mechMorphNow('siege');
+    const m=T.mechSpdMulNow();
+    T.quit();
+    return (m<1)||JSON.stringify({m});
+  });
+  await senseCheck("U10709 形态切换计数",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const t0=T.morphTotalNow();
+    T.mechMorphNow('assault');
+    T.mechMorphNow('siege');
+    const t1=T.morphTotalNow();
+    T.quit();
+    return (t1>=t0+2)||JSON.stringify({t0,t1});
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
