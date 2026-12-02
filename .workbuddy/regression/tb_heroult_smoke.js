@@ -39524,6 +39524,60 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || JSON.stringify({ sh: g2.shards, act: g2.active, lk: g2.lockT });
   });
 
+
+  // U10607–U10610: 基因碎片
+  await senseCheck("U10607 杀突变敌掉碎片", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    T.applyMutationNow(e, 'hp');
+    e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    const s0 = T.geneStateNow().shards;
+    T.fireOnce();
+    await Z(1500);
+    const s1 = T.geneStateNow().shards;
+    T.quit();
+    return (s1 > s0) || JSON.stringify({ s0, s1, dead: e.dead });
+  });
+  await senseCheck("U10608 杀普通敌不掉碎片", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    const s0 = T.geneStateNow().shards;
+    T.fireOnce();
+    await Z(1500);
+    const s1 = T.geneStateNow().shards;
+    T.quit();
+    return (s1 === s0 && e.dead) || JSON.stringify({ s0, s1, dead: e.dead });
+  });
+  await senseCheck("U10609 生涯碎片同步累计", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    T.applyMutationNow(e, 'spd');
+    e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    const t0 = T.geneShardTotalNow();
+    T.fireOnce();
+    await Z(1500);
+    const t1 = T.geneShardTotalNow();
+    T.quit();
+    return (t1 > t0) || JSON.stringify({ t0, t1 });
+  });
+  await senseCheck("U10610 碎片钩子可写", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.geneSetShardsNow(9);
+    const ok = T.geneStateNow().shards === 9;
+    T.quit();
+    return ok || JSON.stringify({ sh: T.geneStateNow().shards });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
