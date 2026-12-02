@@ -40671,6 +40671,76 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok||'kills leaked';
   });
 
+
+  // U10718–U10721: 攻城溅射
+  await senseCheck("U10718 攻城命中溅射近敌",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.mechMorphNow('siege');
+    T.spawnFoeNow(300,200,'normal');
+    const e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.hp=99;e.freezeT=1e9;e.x=300;e.y=200;
+    T.spawnFoeNow(330,200,'normal');
+    const c=T.r18enNow().filter(x=>!x.dead&&x!==e).pop();
+    c.hp=5;c.freezeT=1e9;c.x=330;c.y=200;
+    const p=T.playerRefNow();p.x=300;p.y=320;p.spawnInv=0;
+    T.fireOnce();
+    await Z(1200);
+    const hurt=c.hp<5;
+    T.quit();
+    return hurt||JSON.stringify({hp:c.hp});
+  });
+  await senseCheck("U10719 非攻城不溅射",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.spawnFoeNow(300,200,'normal');
+    const e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.hp=99;e.freezeT=1e9;e.x=300;e.y=200;
+    T.spawnFoeNow(330,200,'normal');
+    const c=T.r18enNow().filter(x=>!x.dead&&x!==e).pop();
+    c.hp=5;c.freezeT=1e9;c.x=330;c.y=200;
+    const p=T.playerRefNow();p.x=300;p.y=320;p.spawnInv=0;
+    T.fireOnce();
+    await Z(1200);
+    const safe=c.hp===5;
+    T.quit();
+    return safe||JSON.stringify({hp:c.hp});
+  });
+  await senseCheck("U10720 溅射不伤远敌",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.mechMorphNow('siege');
+    T.spawnFoeNow(300,200,'normal');
+    const e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.hp=99;e.freezeT=1e9;e.x=300;e.y=200;
+    T.spawnFoeNow(430,200,'normal');
+    const c=T.r18enNow().filter(x=>!x.dead&&x!==e).pop();
+    c.hp=5;c.freezeT=1e9;c.x=430;c.y=200;
+    const p=T.playerRefNow();p.x=300;p.y=320;p.spawnInv=0;
+    T.fireOnce();
+    await Z(1200);
+    const safe=c.hp===5;
+    T.quit();
+    return safe||JSON.stringify({hp:c.hp});
+  });
+  await senseCheck("U10721 溅射可杀敌",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.mechMorphNow('siege');
+    T.spawnFoeNow(300,200,'normal');
+    const e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.hp=99;e.freezeT=1e9;e.x=300;e.y=200;
+    T.spawnFoeNow(330,200,'normal');
+    const c=T.r18enNow().filter(x=>!x.dead&&x!==e).pop();
+    c.hp=1;c.freezeT=1e9;c.x=330;c.y=200;
+    const p=T.playerRefNow();p.x=300;p.y=320;p.spawnInv=0;
+    T.fireOnce();
+    await Z(1200);
+    const dead=c.dead===true||c.hp<=0;
+    T.quit();
+    return dead||JSON.stringify({hp:c.hp});
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
