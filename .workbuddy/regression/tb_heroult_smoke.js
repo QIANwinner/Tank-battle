@@ -40893,6 +40893,48 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return (ms<1&&mc>1)||JSON.stringify({ms,mc});
   });
 
+
+  // U10738–U10742: 终极变形
+  await senseCheck("U10738 终极道具已注册",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const ok=T.applyPowerupNow('omegamorph')===true;
+    T.quit();
+    return ok||'not registered';
+  });
+  await senseCheck("U10739 终极20秒生效",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('omegamorph');
+    const t=T.mechStateNow().omegaT;
+    T.quit();
+    return (t>15)||JSON.stringify({t});
+  });
+  await senseCheck("U10740 终极期全增益",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('omegamorph');
+    const cd=T.mechCdMulNow();
+    const sp=T.mechSpdMulNow();
+    T.quit();
+    return (cd<1&&sp>1)||JSON.stringify({cd,sp});
+  });
+  await senseCheck("U10741 终极期雷达开",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('omegamorph');
+    await Z(300);
+    const r=T.fxObjNow().radar;
+    T.quit();
+    return (r>0)||JSON.stringify({r});
+  });
+  await senseCheck("U10742 终极跨局清零",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.mechStateNow().omegaT=9;
+    T.quit();
+    T.startGame();T.skipIntro();
+    const ok=T.mechStateNow().omegaT===0;
+    T.quit();
+    return ok||'omegaT leaked';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
