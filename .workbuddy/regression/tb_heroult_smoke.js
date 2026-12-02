@@ -39944,6 +39944,57 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'lockT leaked';
   });
 
+
+  // U10639–U10642: 基因大师
+  await senseCheck("U10639 百碎即大师", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setGeneTotalNow(100);
+    const ok = T.geneMasteredNow() === true;
+    T.setGeneTotalNow(0);
+    T.quit();
+    return ok || 'not mastered at 100';
+  });
+  await senseCheck("U10640 不足百非大师", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setGeneTotalNow(99);
+    const ok = T.geneMasteredNow() === false;
+    T.quit();
+    return ok || 'mastered at 99';
+  });
+  await senseCheck("U10641 大师激活耗4", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setGeneTotalNow(100);
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    T.applyMutationNow(e, 'hp');
+    e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    T.geneSetShardsNow(3);
+    T.fireOnce();
+    await Z(1500);
+    const g = T.geneStateNow();
+    T.setGeneTotalNow(0);
+    T.quit();
+    return (g.active === true && g.shards === 0) || JSON.stringify({ act: g.active, sh: g.shards });
+  });
+  await senseCheck("U10642 非大师激活耗5", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setGeneTotalNow(0);
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    T.applyMutationNow(e, 'hp');
+    e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    T.geneSetShardsNow(3);
+    T.fireOnce();
+    await Z(1500);
+    const g = T.geneStateNow();
+    T.quit();
+    return (g.active === false && g.shards === 4) || JSON.stringify({ act: g.active, sh: g.shards });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
