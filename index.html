@@ -1881,7 +1881,7 @@
       <button id="errReload">立即刷新</button>
     </div>
   </div>
-  <div id="mark">DESIGNED BY QIAN · V1.5.5</div>
+  <div id="mark">DESIGNED BY QIAN · V1.5.6</div>
 
   <div id="upgradeBox">
     <div class="upTitle">关卡完成 · 强化三选一</div>
@@ -6202,6 +6202,15 @@
       geneState.adaptKills[e.mut]++;
       if (geneState.adaptKills[e.mut] % 3 === 0) { geneState.adaptBonus[e.mut]++; addText(e.x + e.size / 2, e.y - 30, '🧬 适应进化！' + e.mut + '系伤害+1', '#69f0ae'); }
     }
+    if (e.mut && (spreadForce || rng() < 0.3)) {   // —— v1.5.6 突变扩散 ——
+      let best156 = null, bd156 = 1e9;
+      for (const c156 of enemies) {
+        if (c156.dead || c156 === e || c156.mut || c156.isBoss || c156.type === 'boss') continue;
+        const d156 = Math.hypot(c156.x - e.x, c156.y - e.y);
+        if (d156 < bd156) { bd156 = d156; best156 = c156; }
+      }
+      if (best156 && bd156 < 5 * TILE) { applyMutation(best156, e.mut); addText(best156.x + best156.size / 2, best156.y - 22, '🧬 突变扩散！', '#69f0ae'); }
+    }
     if (!geneState.active && geneState.shards >= 5) {   // —— v1.5.3 基因激活 ——
       geneState.shards -= 5; geneState.active = true;
       showToast('🧬 基因激活！本局伤害+1');
@@ -6615,6 +6624,7 @@
     return true;
   }
   const LS_GENE = 'tank-battle-geneshards';
+  let spreadForce = false;   // —— v1.5.6 测试强制扩散 ——
   let geneShardTotal = 0;
   try { geneShardTotal = Number(localStorage.getItem(LS_GENE) || 0) || 0; } catch (e51) { geneShardTotal = 0; }
   function legionNearest(tx, ty, range) {
@@ -29781,7 +29791,7 @@ function dangerClass(lives) { return lives <= 1 ? 'danger' : ''; }
     g.fillStyle = _gl; roundRect(g, W2 / 2 - 140, H2 - 126, 280, 10, 5); g.fill();
     g.fillStyle = '#0a0e1a'; g.font = '800 15px "Segoe UI", sans-serif';
     g.fillText('生涯评级 ' + _grade, W2 / 2, H2 - 100);
-    g.fillText('DESIGNED BY QIAN · V1.5.5', W2 / 2, H2 - 78);
+    g.fillText('DESIGNED BY QIAN · V1.5.6', W2 / 2, H2 - 78);
     const d = new Date(S.date || Date.now());
     const ds = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     g.fillStyle = 'rgba(90, 106, 138, 0.7)';
@@ -32558,6 +32568,7 @@ function dangerClass(lives) { return lives <= 1 ? 'danger' : ''; }
       trialWinTotalNow: () => trialWinTotal, setTrialWinsNow: (n) => { trialWinTotal = n; },   // —— v1.4.44 钩子 ——
       trialStateNow: () => trialState,   // —— v1.4.41 钩子 ——
       geneStateNow: () => geneState, applyMutationNow: (e, k) => applyMutation(e, k), forceMutNow: (k) => { mutForce = k; }, geneShardTotalNow: () => geneShardTotal, geneSetShardsNow: (n) => { geneState.shards = n; },   // —— v1.5.1 基因钩子 ——
+      spreadForceNow: (v) => { spreadForce = !!v; },   // —— v1.5.6 扩散测试钩子 ——
       legionKillTotalNow: () => legionKillTotal, legionMasteredNow: () => legionMastered(), legionCapNow: () => legionCap(), setLegionKillsNow: (n) => { legionKillTotal = n; },   // —— v1.4.40 钩子 ——
       legionStateNow: () => legionState, turretsNow: () => legionState.turrets,   // —— v1.4.31 钩子 ——
       curseUseTotalNow: () => curseUseTotal, curseMasteredNow: () => curseMastered(), curseCapNow: () => curseCap(), setCurseUseTotalNow: (n) => { curseUseTotal = n; },   // —— v1.4.30 钩子 ——

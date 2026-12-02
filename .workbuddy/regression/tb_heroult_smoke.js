@@ -39744,6 +39744,75 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'extractT leaked';
   });
 
+
+  // U10623–U10626: 突变扩散
+  await senseCheck("U10623 扩散传染近敌", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spreadForceNow(true);
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    T.applyMutationNow(e, 'hp');
+    e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    T.spawnFoeNow(340, 200, 'normal');
+    const c = T.r18enNow().filter(x => !x.dead && x !== e).pop();
+    c.freezeT = 1e9; c.x = 340; c.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    T.fireOnce();
+    await Z(1500);
+    const got = c.mut === 'hp';
+    T.spreadForceNow(false);
+    T.quit();
+    return got || JSON.stringify({ mut: c.mut, dead: e.dead });
+  });
+  await senseCheck("U10624 扩散不传染boss", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spreadForceNow(true);
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    T.applyMutationNow(e, 'spd');
+    e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    T.spawnFoeNow(340, 200, 'normal');
+    const c = T.r18enNow().filter(x => !x.dead && x !== e).pop();
+    c.isBoss = true; c.freezeT = 1e9; c.x = 340; c.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    T.fireOnce();
+    await Z(1500);
+    const noMut = !c.mut;
+    T.spreadForceNow(false);
+    T.quit();
+    return noMut || JSON.stringify({ mut: c.mut });
+  });
+  await senseCheck("U10625 扩散不传染已突变", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spreadForceNow(true);
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    T.applyMutationNow(e, 'hp');
+    e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    T.spawnFoeNow(340, 200, 'normal');
+    const c = T.r18enNow().filter(x => !x.dead && x !== e).pop();
+    T.applyMutationNow(c, 'spd');
+    c.freezeT = 1e9; c.x = 340; c.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    T.fireOnce();
+    await Z(1500);
+    const keep = c.mut === 'spd';
+    T.spreadForceNow(false);
+    T.quit();
+    return keep || JSON.stringify({ mut: c.mut });
+  });
+  await senseCheck("U10626 扩散钩子可关", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spreadForceNow(true);
+    T.spreadForceNow(false);
+    const ok = typeof T.spreadForceNow === 'function';
+    T.quit();
+    return ok || 'hook missing';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
