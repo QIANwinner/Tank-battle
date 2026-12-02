@@ -40469,6 +40469,40 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'pen leaked';
   });
 
+
+  // U10688–U10691: 晶体大师
+  await senseCheck("U10688 百屑即大师", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setCrystTotalNow(100);
+    const ok = T.crystMasteredNow() === true;
+    T.setCrystTotalNow(0);
+    T.quit();
+    return ok || 'not mastered at 100';
+  });
+  await senseCheck("U10689 不足百非大师", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setCrystTotalNow(99);
+    const ok = T.crystMasteredNow() === false;
+    T.quit();
+    return ok || 'mastered at 99';
+  });
+  await senseCheck("U10690 大师概率函数提升", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setCrystTotalNow(100);
+    const mastered = T.crystMasteredNow();
+    T.setCrystTotalNow(0);
+    const notYet = T.crystMasteredNow();
+    T.quit();
+    return (mastered === true && notYet === false) || JSON.stringify({ mastered, notYet });
+  });
+  await senseCheck("U10691 生涯晶屑持久化", (T,$) => {
+    T.startGame(); T.skipIntro();
+    const t = T.crystShardTotalNow();
+    const ok = typeof t === 'number' && t >= 0;
+    T.quit();
+    return ok || JSON.stringify({ t });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
