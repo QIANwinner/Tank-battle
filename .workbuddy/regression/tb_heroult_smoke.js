@@ -39866,6 +39866,46 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'perfect leaked';
   });
 
+
+  // U10631–U10634: 突变爆发
+  await senseCheck("U10631 爆发道具已注册", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('geneburst') === true;
+    T.quit();
+    return ok || 'not registered';
+  });
+  await senseCheck("U10632 爆发三敌异变", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    T.spawnFoeNow(350, 200, 'normal');
+    T.spawnFoeNow(400, 200, 'normal');
+    const before = T.r18enNow().filter(x => !x.dead && x.mut).length;
+    T.applyPowerupNow('geneburst');
+    const after = T.r18enNow().filter(x => !x.dead && x.mut).length;
+    T.quit();
+    return (after - before >= 3) || JSON.stringify({ before, after });
+  });
+  await senseCheck("U10633 爆发不染boss", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.isBoss = true;
+    T.applyPowerupNow('geneburst');
+    const ok = !e.mut;
+    T.quit();
+    return ok || JSON.stringify({ mut: e.mut });
+  });
+  await senseCheck("U10634 爆发不染已突变", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    T.applyMutationNow(e, 'hp');
+    T.applyPowerupNow('geneburst');
+    const ok = e.mut === 'hp';
+    T.quit();
+    return ok || JSON.stringify({ mut: e.mut });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
