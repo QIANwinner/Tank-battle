@@ -40050,6 +40050,67 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || JSON.stringify({ sh: c2.shards, pt: c2.prismT, d: c2.dual });
   });
 
+
+  // U10656–U10659: 晶化打击
+  await senseCheck("U10656 命中可晶化", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.hp = 99; e.freezeT = 0; e.x = 300; e.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    T.crystHitForceNow(true);
+    T.fireOnce();
+    await Z(1200);
+    const got = e.cryst === true && e.freezeT > 0;
+    T.crystHitForceNow(false);
+    T.quit();
+    return got || JSON.stringify({ cr: e.cryst, fz: e.freezeT, hp: e.hp });
+  });
+  await senseCheck("U10657 晶化染蓝", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.hp = 99; e.freezeT = 0; e.x = 300; e.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    T.crystHitForceNow(true);
+    T.fireOnce();
+    await Z(1200);
+    const c = e.color;
+    T.crystHitForceNow(false);
+    T.quit();
+    return (c === '#80deea') || JSON.stringify({ c });
+  });
+  await senseCheck("U10658 晶化免boss", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.isBoss = true; e.hp = 99; e.freezeT = 0; e.x = 300; e.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    T.crystHitForceNow(true);
+    T.fireOnce();
+    await Z(1200);
+    const no = !e.cryst;
+    T.crystHitForceNow(false);
+    T.quit();
+    return no || JSON.stringify({ cr: e.cryst });
+  });
+  await senseCheck("U10659 无强制不晶化", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.hp = 99; e.freezeT = 0; e.x = 300; e.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    T.fireOnce();
+    await Z(1200);
+    const no = !e.cryst;
+    T.quit();
+    return no || JSON.stringify({ cr: e.cryst });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
