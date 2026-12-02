@@ -39813,6 +39813,59 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || 'hook missing';
   });
 
+
+  // U10627–U10630: 三系完美
+  await senseCheck("U10627 三系全开即完美", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const g = T.geneStateNow();
+    g.adaptBonus.hp = 1; g.adaptBonus.spd = 1; g.adaptBonus.atk = 0;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    T.applyMutationNow(e, 'atk');
+    e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    g.adaptKills.atk = 2;
+    T.fireOnce();
+    await Z(1500);
+    const perf = T.geneStateNow().perfect;
+    T.quit();
+    return (perf === true) || JSON.stringify({ perf, k: T.geneStateNow().adaptKills.atk, b: T.geneStateNow().adaptBonus.atk });
+  });
+  await senseCheck("U10628 未全开不完美", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const g = T.geneStateNow();
+    g.adaptBonus.hp = 1; g.adaptBonus.spd = 1;
+    const ok = T.geneStateNow().perfect === false;
+    T.quit();
+    return ok || 'perfect too early';
+  });
+  await senseCheck("U10629 完美碎片双倍", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.geneStateNow().perfect = true;
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    T.applyMutationNow(e, 'hp');
+    e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    const s0 = T.geneStateNow().shards;
+    T.fireOnce();
+    await Z(1500);
+    const gain = T.geneStateNow().shards - s0;
+    T.quit();
+    return (gain >= 2) || JSON.stringify({ gain });
+  });
+  await senseCheck("U10630 完美跨局重置", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.geneStateNow().perfect = true;
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const ok = T.geneStateNow().perfect === false;
+    T.quit();
+    return ok || 'perfect leaked';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
