@@ -40163,6 +40163,73 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok || JSON.stringify({ sh: T.crystStateNow().shards });
   });
 
+
+  // U10664–U10667: 碎裂溅射
+  await senseCheck("U10664 晶爆伤近敌", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.cryst = true; e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    T.spawnFoeNow(330, 200, 'normal');
+    const c = T.r18enNow().filter(x => !x.dead && x !== e).pop();
+    c.hp = 5; c.freezeT = 1e9; c.x = 330; c.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    T.fireOnce();
+    await Z(1500);
+    const hurt = c.hp < 5;
+    T.quit();
+    return hurt || JSON.stringify({ hp: c.hp, dead: e.dead });
+  });
+  await senseCheck("U10665 晶爆不伤远敌", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.cryst = true; e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    T.spawnFoeNow(420, 200, 'normal');
+    const c = T.r18enNow().filter(x => !x.dead && x !== e).pop();
+    c.hp = 5; c.freezeT = 1e9; c.x = 420; c.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    T.fireOnce();
+    await Z(1500);
+    const safe = c.hp === 5;
+    T.quit();
+    return safe || JSON.stringify({ hp: c.hp });
+  });
+  await senseCheck("U10666 非晶化死不爆", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    T.spawnFoeNow(330, 200, 'normal');
+    const c = T.r18enNow().filter(x => !x.dead && x !== e).pop();
+    c.hp = 5; c.freezeT = 1e9; c.x = 330; c.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    T.fireOnce();
+    await Z(1500);
+    const safe = c.hp === 5;
+    T.quit();
+    return safe || JSON.stringify({ hp: c.hp });
+  });
+  await senseCheck("U10667 晶爆可杀敌", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.cryst = true; e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    T.spawnFoeNow(330, 200, 'normal');
+    const c = T.r18enNow().filter(x => !x.dead && x !== e).pop();
+    c.hp = 1; c.freezeT = 1e9; c.x = 330; c.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    T.fireOnce();
+    await Z(1500);
+    const dead = c.dead === true || c.hp <= 0;
+    T.quit();
+    return dead || JSON.stringify({ hp: c.hp, dead: c.dead });
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
