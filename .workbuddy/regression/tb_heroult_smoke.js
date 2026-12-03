@@ -41237,6 +41237,54 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return (h1===h0)||JSON.stringify({h0,h1});
   });
 
+
+  // U10772–U10775: 图腾回收
+  await senseCheck("U10772 回收道具已注册",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const ok=T.applyPowerupNow('totemblast')===true;
+    T.quit();
+    return ok||'not registered';
+  });
+  await senseCheck("U10773 过期爆炸伤敌",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('totemblast');
+    T.spawnFoeNow(300,300,'normal');
+    const e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.hp=5;e.freezeT=1e9;e.x=300;e.y=300;
+    T.deployTotemNow('wind',310,310);
+    T.totemStateNow().totems[0].t=0.3;
+    const h0=e.hp;
+    await Z(1200);
+    const h1=e.hp;
+    T.quit();
+    return (h1<h0)||JSON.stringify({h0,h1});
+  });
+  await senseCheck("U10774 无回收过期平静",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.spawnFoeNow(300,300,'normal');
+    const e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.hp=5;e.freezeT=1e9;e.x=300;e.y=300;
+    T.deployTotemNow('wind',310,310);
+    T.totemStateNow().totems[0].t=0.3;
+    const h0=e.hp;
+    await Z(1200);
+    const h1=e.hp;
+    T.quit();
+    return (h1===h0)||JSON.stringify({h0,h1});
+  });
+  await senseCheck("U10775 过期图腾消失",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.deployTotemNow('wind',310,310);
+    T.totemStateNow().totems[0].t=0.2;
+    await Z(1000);
+    const n=T.totemStateNow().totems.length;
+    T.quit();
+    return (n===0)||JSON.stringify({n});
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
