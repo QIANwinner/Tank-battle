@@ -1881,7 +1881,7 @@
       <button id="errReload">立即刷新</button>
     </div>
   </div>
-  <div id="mark">DESIGNED BY QIAN · V1.4.50</div>
+  <div id="mark">DESIGNED BY QIAN · V1.5.50</div>
 
   <div id="upgradeBox">
     <div class="upTitle">关卡完成 · 强化三选一</div>
@@ -2144,6 +2144,31 @@
     transfer: { color: '#ff6e40', label: '混沌转移' },   // —— v1.4.28 ——
     turret: { color: '#90a4ae', label: '哨戒炮塔' },   // —— v1.4.31 ——
     radararray: { color: '#4fc3f7', label: '雷达阵列' },   // —— v1.4.34 ——
+    geneextractor: { color: '#69f0ae', label: '基因提取器' },   // —— v1.5.5 ——
+    genelock: { color: '#b0bec5', label: '基因锁' },   // —— v1.5.9 ——
+    prismcore: { color: '#80deea', label: '棱镜核心' },   // —— v1.5.15 ——
+    refractlens: { color: '#b2ebf2', label: '折射透镜' },   // —— v1.5.19 ——
+    omegamorph: { color: '#e040fb', label: '终极变形' },   // —— v1.5.30 ——
+    twintotem: { color: '#4db6ac', label: '双生图腾' },   // —— v1.5.39 ——
+    totemblast: { color: '#ff8a65', label: '图腾回收' },   // —— v1.5.38 ——
+    nanostorm: { color: '#18ffff', label: '纳米风暴' },   // —— v1.5.50 ——
+    nanohive: { color: '#69f0ae', label: '纳米蜂群' },   // —— v1.5.48 ——
+    nanocloud: { color: '#b2ff59', label: '纳米云' },   // —— v1.5.46 ——
+    nanorapid: { color: '#00e5ff', label: '拦截专精' },   // —— v1.5.43 ——
+    nanoplus: { color: '#1de9b6', label: '纳米扩容' },   // —— v1.5.42 ——
+    nanoswarm: { color: '#64ffda', label: '纳米虫群' },   // —— v1.5.41 ——
+    bastiontotem: { color: '#ffd54f', label: '坚壁图腾' },   // —— v1.5.36 ——
+    totemlife: { color: '#a1887f', label: '图腾延寿' },   // —— v1.5.35 ——
+    suppresstotem: { color: '#b388ff', label: '压制图腾' },   // —— v1.5.34 ——
+    totemcap: { color: '#8d6e63', label: '图腾扩容' },   // —— v1.5.33 ——
+    windtotem: { color: '#69f0ae', label: '疾风图腾' },   // —— v1.5.32 ——
+    battletotem: { color: '#ff5252', label: '战斗图腾' },   // —— v1.5.31 ——
+    morphcycle: { color: '#ffd54f', label: '轮换核心' },   // —— v1.5.28 ——
+    scoutform: { color: '#69f0ae', label: '侦察翼甲' },   // —— v1.5.23 ——
+    siegeform: { color: '#ff7043', label: '攻城装甲' },   // —— v1.5.22 ——
+    morphcore: { color: '#ffab40', label: '变形核心' },   // —— v1.5.21 ——
+    dualrefract: { color: '#4dd0e1', label: '双折射镜' },   // —— v1.5.16 ——
+    geneburst: { color: '#ffd740', label: '突变爆发' },   // —— v1.5.8 ——
     overclock: { color: '#ffd54f', label: '速射协议' },   // —— v1.4.35 ——
     doublegun: { color: '#ff8a65', label: '双管炮塔' },   // —— v1.4.36 ——
     armoredbullet: { color: '#b0bec5', label: '穿甲炮塔' },   // —— v1.4.37 ——
@@ -4590,6 +4615,12 @@
         else if (roll === 'tough') { af128.hp += 1; af128.maxHp += 1; }
         else if (roll === 'fury') af128.fury = true;
       } }
+    // —— v1.5.1 基因突变注入 ——
+    { const ne151 = enemies[enemies.length - 1];
+      if (type !== 'boss' && !ne151.isBoss && geneState.lockT <= 0) {
+        const roll151 = mutForce || (!window.__tbTest && rng() < (geneMastered() ? 0.375 : 0.25) ? ['hp', 'spd', 'atk'][randInt(0, 2)] : null);   // —— v1.5.10 大师亲和 ——   // —— 测试模式禁随机突变保确定性 ——
+        if (roll151) applyMutation(ne151, roll151);
+      } }
     enemyIntroQueue(type);
   }
 
@@ -4641,7 +4672,7 @@
     const isSniper = !isP && tank.type === 'sniper';
     if (isP) {
       // 快速装填强化：冷却 ×0.8/层；道具双倍射速再 ×0.5；永久加成射速 -5%/级；v0.3.6 英雄剑刃 -15%
-      let cd = 14 * Math.pow(0.8, upgrades.rapid || 0) * (1 - 0.05 * (bonus.cd || 0)) * (1 - 0.15 * heroPassive('blade')) * (loadoutMastered() ? 0.95 : 1);   // —— v1.2.211 大师射速 ——
+      let cd = 14 * Math.pow(0.8, upgrades.rapid || 0) * (1 - 0.05 * (bonus.cd || 0)) * (1 - 0.15 * heroPassive('blade')) * (loadoutMastered() ? 0.95 : 1) * (crystState.resonateT > 0 ? 0.75 : 1) * mechCdMul() * (nearTotem('battle') ? 0.85 : 1);   // —— v1.2.211 大师射速 · v1.5.18 共鸣射速 · v1.5.21 变形射速 · v1.5.31 图腾射速 ——
       if (rapid) cd *= 0.5;
       if (isP && playerLoadout === 'machine') cd *= 0.5;   // —— v1.2.202 机枪射速翻倍 ——
       if (isP && playerLoadout === 'machine' && loadoutHeatLock > 0) cd = 9999;   // —— v1.2.209 过热锁闭 ——
@@ -4681,6 +4712,17 @@
         if (bb202.elem === 'steam' || bb202.elem === 'plasma' || bb202.elem === 'super') elemMark('fuse');   // —— v1.3.31 融合入追踪 ——
       }
       if (!reduced()) { spawnParticles(ox, oy, '#ffd27a', 3); muzzleFx++; }   // —— v1.2.91 炮口焰光 ——
+      if (isP && !bb202.refract511) {   // —— v1.5.11 棱镜折射 ——
+        const rf211 = crystForce || crystState.prismT > 0 || (!window.__tbTest && rng() < crystRefractRate());   // —— v1.5.15 棱镜期必折射 ——
+        if (rf211) {
+          const nb211 = perfPoolSpawn(ox - 2, oy - 2, bsize, (dir + 1) % 8, bulletSpeed, tank, pen + (crystState.pen ? 1 : 0), false);   // —— v1.5.19 折射穿透 ——
+          nb211.refract511 = true; nb211.tint = '#b2ebf2';
+          if (crystState.dual) {   // —— v1.5.16 双折射 ——
+            const nb211b = perfPoolSpawn(ox - 2, oy - 2, bsize, (dir + 7) % 8, bulletSpeed, tank, pen, false);
+            nb211b.refract511 = true; nb211b.tint = '#b2ebf2';
+          }
+        }
+      }
       if (isP) { stat.shots++; lvShots++; }   // —— v1.2.95 ——
     };
     if (isP && playerLoadout === 'machine' && loadoutKills >= 30) {   // —— v1.2.207 机枪精通双链 ——
@@ -4938,7 +4980,7 @@
     if (!isBlocked(bx, t.y, t.size) && !tankHitsTank(bx, t.y, t.size, t)) t.x = bx;
   }
   function moveTank(t, k) {
-    const spd142 = t.speed * tileSpeedMulEnt(t) * (!t.isPlayer && fx.timewarp > 0 ? 0.5 : 1) * (coldActT > 0 ? 0.5 : 1) * btMoveMul(t) * (!t.isPlayer && fx.lowgravT > 0 ? 0.6 : 1) * (t.isPlayer && curseState.bloodT > 0 ? 0.75 : 1) * (t.isPlayer && curseState.bloodT <= 0 ? Math.max(0.6, 1 - curseState.corruption * 0.04) : 1);   // —— v1.4.22/29 意志征服 ——   // —— v1.2.142 地形倍率 · v1.2.160 时间缓流 · v1.2.186 寒潮 · v1.3.12 子弹时间 ——
+    const spd142 = t.speed * tileSpeedMulEnt(t) * (!t.isPlayer && fx.timewarp > 0 ? 0.5 : 1) * (coldActT > 0 ? 0.5 : 1) * btMoveMul(t) * (!t.isPlayer && fx.lowgravT > 0 ? 0.6 : 1) * (t.isPlayer && curseState.bloodT > 0 ? 0.75 : 1) * (t.isPlayer && curseState.bloodT <= 0 ? Math.max(0.6, 1 - curseState.corruption * 0.04) : 1) * ((!t.isPlayer && enemyNearTotem(t, 'suppress')) ? 0.7 : 1);   // —— v1.4.22/29 意志征服 · v1.5.34 压制图腾 ——   // —— v1.2.142 地形倍率 · v1.2.160 时间缓流 · v1.2.186 寒潮 · v1.3.12 子弹时间 ——
     const nx = t.x + DX[t.dir] * spd142 * k;
     const ny = t.y + DY[t.dir] * spd142 * k;
     let moved = false;
@@ -5144,7 +5186,7 @@
     const shootMax = Math.max(80, 150 - level * 6);
     if ((e.shootTimer -= k) <= 0) {
       if (e.jammedT > 0) { e.shootTimer = 30; } else {   // —— v1.4.6 静音禁火 ——
-      e.shootTimer = Math.round(randInt(shootMin, shootMax) * (e.fury ? 0.55 : 1) * (e.rageT > 0 ? 0.5 : 1));   // —— v1.2.128 狂怒射速 ——
+      e.shootTimer = Math.round(randInt(shootMin, shootMax) * (e.fury ? 0.55 : 1) * (e.rageT > 0 ? 0.5 : 1) * (e.mut === 'atk' ? 0.5 : 1));   // —— v1.2.128 狂怒射速 · v1.5.1 atk突变射速 ——
       fire(e);
       }
     }
@@ -5594,7 +5636,7 @@
             const extra = ((upgrades.bigbullet || 0) > 0 && e.hp > 1) ? 1 : 0;
             const weak97 = e.isBoss && b.dir === e.dir;   // —— v1.2.97 背后弱点 ——
             const crit112 = critForce || rng() < 0.10;   // —— v1.2.112 暴击弹 ——
-            let dmg112 = ((b.charged ? 3 : 1) + extra + (weak97 ? 1 : 0) + (curseState.bloodT > 0 ? 1 : 0) + (curseState.corruption >= 3 ? 1 : 0)) * (crit112 ? 2 : 1);   // —— v1.2.121 蓄力弹伤3 · v1.4.21 血怒加伤 · v1.4.25 腐化反哺 ——
+            let dmg112 = ((b.charged ? 3 : 1) + extra + (weak97 ? 1 : 0) + (curseState.bloodT > 0 ? 1 : 0) + (curseState.corruption >= 3 ? 1 : 0) + (geneState.active ? 1 : 0) + (geneState.perfect ? 1 : 0) + (e.mut && geneState.adaptBonus[e.mut] ? geneState.adaptBonus[e.mut] : 0) + (e.cryst ? 1 : 0) + mechDmgAdd() + (nearTotem('bastion') ? 1 : 0)) * (crit112 ? 2 : 1);   // —— v1.2.121 蓄力弹伤3 · v1.4.21 血怒加伤 · v1.4.25 腐化反哺 · v1.5.3 基因激活加伤 · v1.5.4 猎杀适应加伤 · v1.5.7 完美基因加伤 · v1.5.17 晶化脆化 · v1.5.22 攻城加伤 · v1.5.36 坚壁加伤 ——
             if (b.loadout === 'machine') dmg112 = Math.max(1, Math.round(dmg112 * 0.5));   // —— v1.2.202 机枪伤害减半 ——
             if (b.loadout === 'laser' && !b.refract210) {   // —— v1.2.210 激光折射 ——
               let best210 = null, bd210 = 99999;
@@ -5628,6 +5670,19 @@
             }
             if (crit112) { critCount++; addText(cx, cy - 26, '⚡ 暴击', '#ffe600'); }
             runDmgAdd(dmg112);
+            if (!e.dead && !e.isBoss && (crystHitForce || (!window.__tbTest && rng() < 0.2))) {   // —— v1.5.12 晶化打击 ——
+              e.cryst = true; e.freezeT = Math.max(e.freezeT || 0, 120); e.color = '#80deea';
+              spawnParticles(cx, cy, '#80deea', 6);
+            }
+            if (mechState.form === 'siege' || mechState.omegaT > 0) {   // —— v1.5.25 攻城溅射 ——
+              for (const sm525 of enemies) {
+                if (sm525.dead || sm525 === e || sm525.isBoss) continue;
+                if (Math.hypot(sm525.x - e.x, sm525.y - e.y) <= 2 * TILE) {
+                  sm525.hp -= 1; sm525.hitFlash = 4;
+                  if (sm525.hp <= 0) { sm525.dead = true; onEnemyKilled(sm525); }
+                }
+              }
+            }
             if (e.isBoss && (e.shieldT > 0) && b.owner && b.owner.isPlayer) {   // —— v1.2.173 护盾格挡 ——
               b.dead = true;
               spawnParticles(cx, cy, '#4d7dff', 5);
@@ -5847,7 +5902,7 @@
     if (mx !== 0 || my !== 0) {
       player.dir = dirFromVec(mx, my);
       // 斜向走 1/√2 速度，保证各方向合速度一致；疾速履带强化 +15%/层；永久加成移速 +5%/级
-      const spd = player.speed * (1 + 0.15 * (upgrades.speed || 0)) * (1 + 0.05 * (bonus.spd || 0)) * (chillT > 0 ? 0.55 : 1) * tileSpeedMulEnt(player) * (coldActT > 0 ? 0.5 : 1) * (fx.swift > 0 ? 1.4 : 1) * (skillState.phaseT > 0 ? 1.5 : 1);   // —— v1.3.35 急速靴 · v1.3.44 相位激增 ——   // —— v1.2.126 寒冰减速 + v1.2.142 地形倍率 + v1.2.186 寒潮 ——
+      const spd = player.speed * (1 + 0.15 * (upgrades.speed || 0)) * (1 + 0.05 * (bonus.spd || 0)) * (chillT > 0 ? 0.55 : 1) * tileSpeedMulEnt(player) * (coldActT > 0 ? 0.5 : 1) * (fx.swift > 0 ? 1.4 : 1) * (skillState.phaseT > 0 ? 1.5 : 1) * mechSpdMul() * (nearTotem('wind') ? 1.15 : 1) * (1 + nanoState.bots * 0.03);   // —— v1.3.35 急速靴 · v3.44 相位激增 · v1.5.21 变形移速 · v1.5.32 风图腾 · v1.5.45 纳米加速 ——   // —— v1.2.126 寒冰减速 + v1.2.142 地形倍率 + v1.2.186 寒潮 ——
       const step = spd * k * ((mx !== 0 && my !== 0) ? Math.SQRT1_2 : 1);
       const nx = player.x + mx * step;
       const ny = player.y + my * step;
@@ -6185,6 +6240,53 @@
     runeDropMaybe(e);   // —— v1.3.45 符文掉落 ——
     modDropMaybe(e);   // —— v1.3.49 模组掉落 ——
     energyGain(8);   // —— v1.3.48 击杀充能 ——
+    if (mechState.form === 'assault') mechState.assaultKills++;   // —— v1.5.24 突击精通 ——
+    if (e.cryst) {   // —— v1.5.14 碎裂溅射 ——
+      for (const se514 of enemies) {
+        if (se514.dead || se514 === e || se514.isBoss) continue;
+        if (Math.hypot(se514.x - e.x, se514.y - e.y) <= 2 * TILE) {
+          se514.hp -= 1; se514.hitFlash = 4;
+          spawnParticles(se514.x + se514.size / 2, se514.y + se514.size / 2, '#80deea', 5);
+          if (se514.hp <= 0) { se514.dead = true; onEnemyKilled(se514); }
+        }
+      }
+    }
+    if (e.cryst && !e.isBoss) {   // —— v1.5.13 晶屑掉落 ——
+      crystState.shards++; crystShardTotal++;
+      try { localStorage.setItem(LS_CRYST, String(crystShardTotal)); } catch (e513) {}
+      addText(e.x + e.size / 2, e.y - 18, '💠 晶屑 +1', '#80deea');
+    }
+    if (!crystState.resonateT && crystState.shards >= 8) {   // —— v1.5.18 晶簇共鸣 ——
+      crystState.shards -= 8; crystState.resonateT = 10;
+      showToast('💠 晶簇共鸣！射速激增10s');
+    }
+    if (e.mut && !e.isBoss) {   // —— v1.5.2 突变碎片掉落 ——
+      const gain152 = (geneState.extractT > 0 ? 2 : 1) * (geneState.perfect ? 2 : 1);   // v1.5.5 提取器双倍 · v1.5.7 完美倍增
+      geneState.shards += gain152; geneShardTotal += gain152;
+      try { localStorage.setItem(LS_GENE, String(geneShardTotal)); } catch (e52) {}
+      addText(e.x + e.size / 2, e.y - 18, '🧬 碎片 +' + gain152, '#69f0ae');
+    }
+    if (e.mut && geneState.adaptKills[e.mut] !== undefined) {   // —— v1.5.4 猎杀适应计数 ——
+      geneState.adaptKills[e.mut]++;
+      if (geneState.adaptKills[e.mut] % 3 === 0) { geneState.adaptBonus[e.mut]++; addText(e.x + e.size / 2, e.y - 30, '🧬 适应进化！' + e.mut + '系伤害+1', '#69f0ae'); }
+    }
+    if (!geneState.perfect && geneState.adaptBonus.hp >= 1 && geneState.adaptBonus.spd >= 1 && geneState.adaptBonus.atk >= 1) {   // —— v1.5.7 三系完美 ——
+      geneState.perfect = true;
+      showToast('🧬 完美基因觉醒！碎片×2 伤害+1');
+    }
+    if (e.mut && (spreadForce || rng() < 0.3)) {   // —— v1.5.6 突变扩散 ——
+      let best156 = null, bd156 = 1e9;
+      for (const c156 of enemies) {
+        if (c156.dead || c156 === e || c156.mut || c156.isBoss || c156.type === 'boss') continue;
+        const d156 = Math.hypot(c156.x - e.x, c156.y - e.y);
+        if (d156 < bd156) { bd156 = d156; best156 = c156; }
+      }
+      if (best156 && bd156 < 5 * TILE) { applyMutation(best156, e.mut); addText(best156.x + best156.size / 2, best156.y - 22, '🧬 突变扩散！', '#69f0ae'); }
+    }
+    if (!geneState.active && geneState.shards >= (geneMastered() ? 4 : 5)) {   // —— v1.5.3 基因激活 · v1.5.10 大师减耗 ——
+      geneState.shards -= (geneMastered() ? 4 : 5); geneState.active = true;
+      showToast('🧬 基因激活！本局伤害+1');
+    }
     if (btT > 0) { btKills++; btCd = Math.max(0, btCd - 2); }   // —— v1.3.14 时中击杀冷却-2 ——
     killFeed.push({ s: '✖ 击毁 ' + (e.isBoss ? 'Boss' : (ENEMY_TYPES[e.type] || {}).label || e.type), t: animTime });
     if (killFeed.length > 3) killFeed.shift();   // —— v1.2.113 击杀播报 ——
@@ -6582,6 +6684,126 @@
   function legionCap() { return legionMastered() ? 4 : 3; }
   // —— v1.4.31 军团体系基座 ——
   const legionState = { turrets: [], kills: 0, maxT: 3, rateMul: 1, rangeAdd: 0, pierce: false, double: false, lifeAdd: 0, blastOnEnd: false, cmdT: 0 };   // —— v1.4.33 炮位3 ——
+  // —— v1.5.1 基因突变态 ——
+  const geneState = { shards: 0, active: false, extractT: 0, lockT: 0, adaptKills: { hp: 0, spd: 0, atk: 0 }, adaptBonus: { hp: 0, spd: 0, atk: 0 }, perfect: false };
+  let mutForce = null;   // 测试强制突变系
+  function applyMutation(e, kind) {   // —— v1.5.1 突变施加 ——
+    if (!e || e.dead || e.isBoss || e.type === 'boss' || geneState.lockT > 0) return false;   // —— v1.5.9 基因锁沉默 ——
+    e.mut = kind;
+    if (kind === 'hp') { e.hp += 2; e.maxHp += 2; e.color = '#ff5252'; }
+    else if (kind === 'spd') { e.speed *= 1.45; e.color = '#40c4ff'; }
+    else if (kind === 'atk') { e.color = '#ffd740'; }
+    return true;
+  }
+  const LS_GENE = 'tank-battle-geneshards';
+  function geneMastered() { return geneShardTotal >= 100; }   // —— v1.5.10 基因大师 ——
+  // —— v1.5.11 晶体态 ——
+  const crystState = { shards: 0, prismT: 0, dual: false, pen: false, resonateT: 0 };
+  let crystForce = false;   // 测试强制折射
+  let crystHitForce = false;   // 测试强制晶化
+  function crystRefractRate() { return (crystMastered() ? 0.3 : 0.2) * (crystState.prismT > 0 ? 99 : 1); }   // —— v1.5.20 大师概率 ——
+  function crystMastered() { return crystShardTotal >= 100; }
+  const LS_CRYST = 'tank-battle-crystshards';
+  let crystShardTotal = 0;
+  try { crystShardTotal = Number(localStorage.getItem(LS_CRYST) || 0) || 0; } catch (e511) { crystShardTotal = 0; }
+  // —— v1.5.21 机甲变形态 ——
+  const mechState = { form: 'none', omegaT: 0, assaultKills: 0 };
+  const LS_MECH = 'tank-battle-morphs';
+  let morphTotal = 0;
+  try { morphTotal = Number(localStorage.getItem(LS_MECH) || 0) || 0; } catch (e521) { morphTotal = 0; }
+  // —— v1.5.41 纳米态 ——
+  const nanoState = { bots: 0, angle: 0, cds: [], intercepts: 0, frozen: false, zapT: 0, cloudT: 0, cdMax: 5, range: 18, stormT: 0 };
+  const LS_NANO = 'tank-battle-nano';
+  let nanoTotal = 0;
+  try { nanoTotal = Number(localStorage.getItem(LS_NANO) || 0) || 0; } catch (e541) { nanoTotal = 0; }
+  function nanoMastered() { return nanoTotal >= 100; }
+  function nanoDeploy(n) {
+    nanoState.bots = Math.min(nanoState.bots + n, 6);
+    while (nanoState.cds.length < nanoState.bots) nanoState.cds.push(0);
+  }
+  function nanoBotPos() {
+    const out = [];
+    if (!player) return out;
+    const pcx = player.x + TANK_SIZE / 2, pcy = player.y + TANK_SIZE / 2;
+    for (let i = 0; i < nanoState.bots; i++) {
+      const a = nanoState.angle + i * Math.PI * 2 / nanoState.bots;
+      out.push({ x: pcx + Math.cos(a) * 40, y: pcy + Math.sin(a) * 40, i });
+    }
+    return out;
+  }
+  // —— v1.5.31 图腾态 ——
+  const totemState = { totems: [], cap: 1, lifeAdd: 0, rangeAdd: 0, twins: false };
+  const LS_TOTEM = 'tank-battle-totems';
+  let totemTotal = 0;
+  try { totemTotal = Number(localStorage.getItem(LS_TOTEM) || 0) || 0; } catch (e531) { totemTotal = 0; }
+  function totemMastered() { return totemTotal >= 50; }
+  function totemRange() { return (3 + totemState.rangeAdd + (totemMastered() ? 1 : 0)) * TILE; }
+  function deployTotem(type, x, y) {
+    if (!player) return false;
+    if (totemState.totems.length >= totemCap()) totemState.totems.shift();
+    totemState.totems.push({ type, x: x !== undefined ? x : player.x + TANK_SIZE / 2, y: y !== undefined ? y : player.y + TANK_SIZE / 2, t: 20 + totemState.lifeAdd, healT: 0, fxT: 0 });
+    if (totemState.twins && !type.startsWith('twin_')) {   // —— v1.5.39 双生图腾 ——
+      const pool539 = ['battle', 'wind', 'suppress', 'bastion'];
+      const pick539 = window.__tbTest ? 'battle' : pool539[Math.floor(rng() * pool539.length)];
+      totemState.totems.push({ type: 'twin_' + pick539, x: (x !== undefined ? x : player.x + TANK_SIZE / 2) + TILE, y: y !== undefined ? y : player.y + TANK_SIZE / 2, t: 20 + totemState.lifeAdd, healT: 0, fxT: 0 });
+    }
+    totemTotal++;
+    try { localStorage.setItem(LS_TOTEM, String(totemTotal)); } catch (e531b) {}
+    for (const pe537 of enemies) {   // —— v1.5.37 图腾脉冲 ——
+      if (pe537.dead || pe537.isBoss) continue;
+      if (Math.hypot(pe537.x + pe537.size / 2 - totemState.totems[totemState.totems.length - 1].x, pe537.y + pe537.size / 2 - totemState.totems[totemState.totems.length - 1].y) <= totemRange()) {
+        pe537.hp -= 1; pe537.hitFlash = 4;
+        spawnParticles(pe537.x + pe537.size / 2, pe537.y + pe537.size / 2, '#ffd54f', 4);
+        if (pe537.hp <= 0) { pe537.dead = true; onEnemyKilled(pe537); }
+      }
+    }
+    return true;
+  }
+  function totemCap() { return totemState.cap + (totemState.twins ? 1 : 0); }
+  function enemyNearTotem(e, type) {
+    const ecx = e.x + e.size / 2, ecy = e.y + e.size / 2;
+    for (const tm of totemState.totems) {
+      if (tm.type !== type) continue;
+      if (Math.hypot(tm.x - ecx, tm.y - ecy) <= totemRange()) return true;
+    }
+    return false;
+  }
+  function nearTotem(type) {
+    if (!player) return false;
+    const pcx = player.x + TANK_SIZE / 2, pcy = player.y + TANK_SIZE / 2;
+    for (const tm of totemState.totems) {
+      if (tm.type !== type && type !== 'any') continue;
+      if (Math.hypot(tm.x - pcx, tm.y - pcy) <= totemRange()) return true;
+    }
+    return false;
+  }
+  function mechMastered() { return morphTotal >= 100; }
+  function mechCdMul() {
+    const omg = mechState.omegaT > 0;
+    let m = 1;
+    if (mechState.form === 'assault' || omg) m *= 0.8 * (mechState.assaultKills >= 5 ? 0.9 : 1);
+    if ((mechState.form === 'scout') && !mechMastered() && !omg) m *= 1.15;
+    return m;
+  }
+  function mechSpdMul() {
+    const omg = mechState.omegaT > 0;
+    let m = 1;
+    if (mechState.form === 'assault' || omg) m *= 1.1;
+    if ((mechState.form === 'siege') && !mechMastered() && !omg) m *= 0.8;
+    if (mechState.form === 'scout' || omg) m *= 1.3;
+    return m;
+  }
+  function mechDmgAdd() { return (mechState.form === 'siege' || mechState.omegaT > 0) ? 1 : 0; }
+  function mechMorph(f) {
+    if (mechState.form === f) return;
+    mechState.form = f; morphTotal++;
+    try { localStorage.setItem(LS_MECH, String(morphTotal)); } catch (e521b) {}
+    player.spawnInv = Math.max(player.spawnInv || 0, 120);   // —— v1.5.27 形态共鸣·强化 ——
+    spawnParticles(player.x + player.size / 2, player.y + player.size / 2, '#ffab40', 8);
+  }
+  let spreadForce = false;   // —— v1.5.6 测试强制扩散 ——
+  let geneShardTotal = 0;
+  try { geneShardTotal = Number(localStorage.getItem(LS_GENE) || 0) || 0; } catch (e51) { geneShardTotal = 0; }
   function legionNearest(tx, ty, range) {
     let best = null, bd = range;
     for (const le31 of enemies) {
@@ -6714,6 +6936,52 @@
       case 'overclock':   legionState.rateMul = 2; showToast('⚡ 速射协议！射速×2'); break;   // —— v1.4.35 ——
       case 'doublegun':   legionState.double = true; showToast('🔫 双管炮塔！'); break;   // —— v1.4.36 ——
       case 'armoredbullet':   legionState.pierce = true; showToast('🎯 穿甲炮塔！'); break;   // —— v1.4.37 ——
+      case 'geneextractor':   geneState.extractT = 30; showToast('🧬 基因提取器！30s双倍碎片'); break;   // —— v1.5.5 ——
+      case 'genelock': {   // —— v1.5.9 基因锁 ——
+        geneState.lockT = 20;
+        for (const c159 of enemies) if (!c159.dead && c159.mut) delete c159.mut;
+        showToast('🧬 基因锁！突变沉默20s');
+        break;
+      }
+      case 'prismcore':   crystState.prismT = 15; showToast('💠 棱镜核心！15s全弹折射'); break;   // —— v1.5.15 ——
+      case 'refractlens':   crystState.pen = true; showToast('💠 折射透镜！侧弹穿透'); break;   // —— v1.5.19 ——
+      case 'omegamorph':   mechState.omegaT = 20; showToast('🤖 终极变形！20s战神降临'); break;   // —— v1.5.30 ——
+      case 'twintotem':   totemState.twins = true; showToast('🗿 双生图腾！部署+1'); break;   // —— v1.5.39 ——
+      case 'totemblast':   totemState.blastEnd = true; showToast('🗿 图腾回收！过期爆炸'); break;   // —— v1.5.38 ——
+      case 'nanostorm':   nanoState.stormT = 20; showToast('🦠 纳米风暴！20s机械狂潮'); break;   // —— v1.5.50 ——
+      case 'nanohive':   nanoDeploy(2); showToast('🦠 纳米蜂群！机器人+2'); break;   // —— v1.5.48 ——
+      case 'nanocloud':   nanoState.cloudT = 10; showToast('🦠 纳米云！10s无限拦截'); break;   // —— v1.5.46 ——
+      case 'nanorapid':   nanoState.cdMax = 3; showToast('🦠 拦截专精！冷却3s'); break;   // —— v1.5.43 ——
+      case 'nanoplus':   nanoDeploy(1); showToast('🦠 纳米扩容！机器人+1'); break;   // —— v1.5.42 ——
+      case 'nanoswarm':   nanoDeploy(3); showToast('🦠 纳米虫群！机械护航'); break;   // —— v1.5.41 ——
+      case 'bastiontotem':   deployTotem('bastion'); showToast('🗿 坚壁图腾！范围伤害+1'); break;   // —— v1.5.36 ——
+      case 'totemlife':   totemState.lifeAdd += 10; showToast('🗿 图腾延寿！+10s'); break;   // —— v1.5.35 ——
+      case 'suppresstotem':   deployTotem('suppress'); showToast('🗿 压制图腾！敌速-30%'); break;   // —— v1.5.34 ——
+      case 'totemcap':   totemState.cap = Math.min(totemState.cap + 1, 3); showToast('🗿 图腾扩容！上限+1'); break;   // —— v1.5.33 ——
+      case 'windtotem':   deployTotem('wind'); showToast('🗿 疾风图腾！范围移速+15%'); break;   // —— v1.5.32 ——
+      case 'battletotem':   deployTotem('battle'); showToast('🗿 战斗图腾！范围射速+15%'); break;   // —— v1.5.31 ——
+      case 'morphcycle': {   // —— v1.5.28 轮换核心 ——
+        const order528 = ['assault', 'siege', 'scout'];
+        const cur528 = order528.indexOf(mechState.form);
+        mechMorph(order528[(cur528 + 1) % 3]);
+        showToast('🤖 形态轮换！');
+        break;
+      }
+      case 'scoutform':   mechMorph('scout'); showToast('🤖 侦察形态！移速激增'); break;   // —— v1.5.23 ——
+      case 'siegeform':   mechMorph('siege'); showToast('🤖 攻城形态！伤害提升'); break;   // —— v1.5.22 ——
+      case 'morphcore':   mechMorph('assault'); showToast('🤖 突击形态！射速激增'); break;   // —— v1.5.21 ——
+      case 'dualrefract':   crystState.dual = true; showToast('💠 双折射！侧弹×2'); break;   // —— v1.5.16 ——
+      case 'geneburst': {   // —— v1.5.8 突变爆发 ——
+        let n158 = 0;
+        for (const c158 of enemies) {
+          if (n158 >= 3) break;
+          if (c158.dead || c158.mut || c158.isBoss || c158.type === 'boss') continue;
+          applyMutation(c158, ['hp', 'spd', 'atk'][randInt(0, 2)]);
+          n158++;
+        }
+        showToast('🧬 突变爆发！' + n158 + '只敌兵异变');
+        break;
+      }
       case 'selfdestruct':   legionState.blastOnEnd = true; showToast('💥 自爆协议！'); break;   // —— v1.4.38 ——
       case 'maintenance':   legionState.lifeAdd = 4; showToast('🔧 维修工会！炮塔延寿'); break;   // —— v1.4.39 ——
       case 'trial':   trialState.armed = true; showToast('⚔️ 远征试炼！下一Boss强化'); break;   // —— v1.4.41 ——
@@ -7206,6 +7474,11 @@
     curseState.bloodT = 0; curseState.corruption = 0; curseState.shadowT = 0; curseState.purifyN = 0; curseState.curseUseN = 0; curseState.echoT = 0;   // —— v1.4.21 诅咒跨局重置 ——
     legionState.turrets = []; legionState.cmdT = 0; legionState.rangeAdd = 0; legionState.rateMul = 1; legionState.double = false; legionState.pierce = false; legionState.lifeAdd = 0; legionState.blastOnEnd = false;   // —— v1.4.31/34/36 军团跨局重置 ——
     trialState.armed = false; trialState.active = false; trialState.won = 0; trialState.chain = 0; trialState.rage = false; trialState.iron = false; trialState.pact = false; trialState.rift = false;   // —— v1.4.41 试炼跨局重置 ——
+    geneState.shards = 0; geneState.active = false; geneState.extractT = 0; geneState.lockT = 0; geneState.adaptKills = { hp: 0, spd: 0, atk: 0 }; geneState.adaptBonus = { hp: 0, spd: 0, atk: 0 }; geneState.perfect = false;   // —— v1.5.1 基因跨局重置 ——
+    crystState.shards = 0; crystState.prismT = 0; crystState.dual = false; crystState.pen = false; crystState.resonateT = 0;   // —— v1.5.11 晶体跨局重置 ——
+    mechState.form = 'none'; mechState.omegaT = 0; mechState.assaultKills = 0;   // —— v1.5.21 机甲跨局重置 ——
+    totemState.totems = []; totemState.cap = 1; totemState.lifeAdd = 0; totemState.rangeAdd = 0; totemState.twins = false; totemState.blastEnd = false;   // —— v1.5.31 图腾跨局重置 ——
+    nanoState.bots = 0; nanoState.angle = 0; nanoState.cds = []; nanoState.intercepts = 0; nanoState.frozen = false; nanoState.zapT = 0; nanoState.cloudT = 0; nanoState.cdMax = 5; nanoState.range = 18; nanoState.stormT = 0;   // —— v1.5.41 纳米跨局重置 ——
     skillState.sel = 'dash'; skillState.selE = 'emp'; skillState.air = []; skillState.stasisT = 0; skillState.magnetT = 0; skillState.phaseT = 0; skillState.apocUsed = false; skillState.masterToasted = false;   // —— v1.3.42 技能态跨局重置 ——
     if (typeof comboState !== 'undefined') { comboState.lastId = null; comboState.lastT = -99; comboState.hits = 0; }   // —— v1.3.46 连携重置 ——
     if (typeof runeState !== 'undefined') { runeState.fire = 0; runeState.ice = 0; runeState.bolt = 0; }   // —— v1.3.45 符文重置 ——
@@ -7441,6 +7714,75 @@
     if (fx.gravshotT > 0) fx.gravshotT -= dt;   // —— v1.4.14 曲射计时 ——
     if (fx.gravflipT > 0) fx.gravflipT -= dt;   // —— v1.4.15 反转计时 ——
     if (curseState.bloodT > 0) curseState.bloodT -= dt;   // —— v1.4.21 血怒计时 ——
+    if (geneState.extractT > 0) geneState.extractT -= dt;   // —— v1.5.5 提取器计时 ——
+    if (geneState.lockT > 0) geneState.lockT -= dt;   // —— v1.5.9 基因锁计时 ——
+    if (crystState.prismT > 0) crystState.prismT -= dt;   // —— v1.5.15 棱镜计时 ——
+    if (crystState.resonateT > 0) crystState.resonateT -= dt;   // —— v1.5.18 共鸣计时 ——
+    if (mechState.form === 'scout' || mechState.omegaT > 0) fx.radar = Math.max(fx.radar || 0, 0.5);   // —— v1.5.26 侦察之眼 ——
+    if (mechState.omegaT > 0) mechState.omegaT -= dt;   // —— v1.5.30 终极计时 ——
+    for (let it531 = totemState.totems.length - 1; it531 >= 0; it531--) {   // —— v1.5.31 图腾更新 ——
+      const tm531 = totemState.totems[it531];
+      tm531.t -= dt;
+      tm531.fxT = (tm531.fxT || 0) + dt;
+      if (tm531.fxT >= 1) { tm531.fxT = 0; spawnParticles(tm531.x, tm531.y, tm531.type === 'battle' ? '#ff5252' : tm531.type === 'wind' ? '#69f0ae' : tm531.type === 'suppress' ? '#b388ff' : '#ffd54f', 2); }
+      if (tm531.t <= 0) {
+        if (totemState.blastEnd) {   // —— v1.5.38 图腾回收 ——
+          for (const be538 of enemies) {
+            if (be538.dead || be538.isBoss) continue;
+            if (Math.hypot(be538.x + be538.size / 2 - tm531.x, be538.y + be538.size / 2 - tm531.y) <= totemRange()) {
+              be538.hp -= 1; be538.hitFlash = 4;
+              if (be538.hp <= 0) { be538.dead = true; onEnemyKilled(be538); }
+            }
+          }
+        }
+        totemState.totems.splice(it531, 1);
+      }
+    }
+    if (nanoState.bots > 0 && player && !player.dead) {   // —— v1.5.41 纳米更新 ——
+      if (!nanoState.frozen) nanoState.angle += dt * 1.5;
+      if (nanoState.cloudT > 0) nanoState.cloudT -= dt;
+      if (nanoState.stormT > 0) nanoState.stormT -= dt;
+      const positions541 = nanoBotPos();
+      nanoState.zapT -= dt;
+      if (nanoState.zapT <= 0 && positions541.length) {   // —— v1.5.44 攻击纳米 ——
+        nanoState.zapT = nanoState.stormT > 0 ? 1.5 : 3;
+        let best544 = null, bd544 = 2 * TILE;
+        for (const ze544 of enemies) {
+          if (ze544.dead || ze544.isBoss) continue;
+          const zd = Math.hypot(ze544.x + ze544.size / 2 - positions541[0].x, ze544.y + ze544.size / 2 - positions541[0].y);
+          if (zd <= bd544) { bd544 = zd; best544 = ze544; }
+        }
+        if (best544) {
+          best544.hp -= 1; best544.hitFlash = 4;
+          spawnParticles(best544.x + best544.size / 2, best544.y + best544.size / 2, '#64ffda', 4);
+          if (best544.hp <= 0) { best544.dead = true; onEnemyKilled(best544); }
+        }
+      }
+      for (let bi541 = 0; bi541 < positions541.length; bi541++) {
+        const bp541 = positions541[bi541];
+        if (nanoState.cds[bi541] > 0) nanoState.cds[bi541] -= dt;
+        if (nanoState.cds[bi541] <= 0 || nanoState.cloudT > 0 || nanoState.stormT > 0) {
+          for (const nb541 of bullets) {
+            if (nb541.dead || !nb541.owner || nb541.owner.isPlayer) continue;
+            if (Math.hypot(nb541.x - bp541.x, nb541.y - bp541.y) <= nanoState.range + (nanoMastered() ? 4 : 0)) {
+              nb541.dead = true;
+              for (const pe547 of enemies) {   // —— v1.5.47 纳米脉冲 ——
+                if (pe547.dead || pe547.isBoss) continue;
+                if (Math.hypot(pe547.x + pe547.size / 2 - bp541.x, pe547.y + pe547.size / 2 - bp541.y) <= TILE) {
+                  pe547.hp -= 1; pe547.hitFlash = 4;
+                  if (pe547.hp <= 0) { pe547.dead = true; onEnemyKilled(pe547); }
+                }
+              }
+              if (nanoState.cloudT <= 0 && nanoState.stormT <= 0) nanoState.cds[bi541] = Math.max(1, nanoState.cdMax - (nanoMastered() ? 1 : 0));
+              nanoState.intercepts++; nanoTotal++;
+              try { localStorage.setItem(LS_NANO, String(nanoTotal)); } catch (e541b) {}
+              spawnParticles(bp541.x, bp541.y, '#64ffda', 5);
+              break;
+            }
+          }
+        }
+      }
+    }
     for (let it31 = legionState.turrets.length - 1; it31 >= 0; it31--) {   // —— v1.4.31 炮塔更新 ——
       const tu31 = legionState.turrets[it31];
       tu31.t -= dt;
@@ -29743,7 +30085,7 @@ function dangerClass(lives) { return lives <= 1 ? 'danger' : ''; }
     g.fillStyle = _gl; roundRect(g, W2 / 2 - 140, H2 - 126, 280, 10, 5); g.fill();
     g.fillStyle = '#0a0e1a'; g.font = '800 15px "Segoe UI", sans-serif';
     g.fillText('生涯评级 ' + _grade, W2 / 2, H2 - 100);
-    g.fillText('DESIGNED BY QIAN · V1.4.50', W2 / 2, H2 - 78);
+    g.fillText('DESIGNED BY QIAN · V1.5.50', W2 / 2, H2 - 78);
     const d = new Date(S.date || Date.now());
     const ds = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     g.fillStyle = 'rgba(90, 106, 138, 0.7)';
@@ -32519,6 +32861,20 @@ function dangerClass(lives) { return lives <= 1 ? 'danger' : ''; }
       trialMasteredNow: () => trialMastered(),   // —— v1.4.48 钩子 ——
       trialWinTotalNow: () => trialWinTotal, setTrialWinsNow: (n) => { trialWinTotal = n; },   // —— v1.4.44 钩子 ——
       trialStateNow: () => trialState,   // —— v1.4.41 钩子 ——
+      geneStateNow: () => geneState, applyMutationNow: (e, k) => applyMutation(e, k), forceMutNow: (k) => { mutForce = k; }, geneShardTotalNow: () => geneShardTotal, geneSetShardsNow: (n) => { geneState.shards = n; },   // —— v1.5.1 基因钩子 ——
+      crystSetShardsNow: (n) => { crystState.shards = n; },   // —— v1.5.13 晶屑测试钩子 ——
+      crystMasteredNow: () => crystMastered(),   // —— v1.5.20 大师测试钩子 ——
+      mechMasteredNow: () => mechMastered(),   // —— v1.5.29 机甲大师钩子 ——
+      totemMasteredNow: () => totemMastered(),   // —— v1.5.40 图腾大师钩子 ——
+      totemRangeNow: () => totemRange(),   // —— v1.5.40 范围钩子 ——
+      nanoMasteredNow: () => nanoMastered(),   // —— v1.5.49 纳米大师钩子 ——
+      nanoStateNow: () => nanoState, nanoBotPosNow: () => nanoBotPos(), nanoFreezeNow: (v) => { nanoState.frozen = !!v; }, nanoTotalNow: () => nanoTotal, setNanoTotalNow: (n) => { nanoTotal = n; },   // —— v1.5.41 纳米钩子 ——
+      nanoTestBulletNow: (x, y) => { perfPoolSpawn(x, y, 4, 0, 0.001, { isPlayer: false, isBoss: false, type: 'normal' }, 0, false); return true; },   // —— v1.5.41 纳米测试弹 ——
+      totemStateNow: () => totemState, deployTotemNow: (tp, x, y) => deployTotem(tp, x, y), nearTotemNow: (tp) => nearTotem(tp), totemTotalNow: () => totemTotal, setTotemTotalNow: (n) => { totemTotal = n; },   // —— v1.5.31 图腾钩子 ——
+      mechStateNow: () => mechState, mechMorphNow: (f) => mechMorph(f), mechCdMulNow: () => mechCdMul(), mechSpdMulNow: () => mechSpdMul(), morphTotalNow: () => morphTotal, setMorphTotalNow: (n) => { morphTotal = n; },   // —— v1.5.21 机甲钩子 ——
+      crystStateNow: () => crystState, crystForceNow: (v) => { crystForce = !!v; }, crystHitForceNow: (v) => { crystHitForce = !!v; }, crystShardTotalNow: () => crystShardTotal, setCrystTotalNow: (n) => { crystShardTotal = n; },   // —— v1.5.11 晶体钩子 ——
+      geneMasteredNow: () => geneMastered(), setGeneTotalNow: (n) => { geneShardTotal = n; },   // —— v1.5.10 大师测试钩子 ——
+      spreadForceNow: (v) => { spreadForce = !!v; },   // —— v1.5.6 扩散测试钩子 ——
       legionKillTotalNow: () => legionKillTotal, legionMasteredNow: () => legionMastered(), legionCapNow: () => legionCap(), setLegionKillsNow: (n) => { legionKillTotal = n; },   // —— v1.4.40 钩子 ——
       legionStateNow: () => legionState, turretsNow: () => legionState.turrets,   // —— v1.4.31 钩子 ——
       curseUseTotalNow: () => curseUseTotal, curseMasteredNow: () => curseMastered(), curseCapNow: () => curseCap(), setCurseUseTotalNow: (n) => { curseUseTotal = n; },   // —— v1.4.30 钩子 ——

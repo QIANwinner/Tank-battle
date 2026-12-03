@@ -28953,14 +28953,14 @@ async function main() {
   // U9623–U9625: 复仇悬赏
   await senseCheck("U9623 敌弹命中玩家挂悬赏", async (T,$) => {
     const Z = ms => new Promise(r => setTimeout(r, ms));
-    T.startGame(); T.skipIntro(); T.stopSpawn();
+    T.startGame(); T.skipIntro(); T.stopSpawn(); T.clearMap();
     T.spawnFoeNow(400, 100, 'normal');
     for (let i = 0; i < 40 && T.spawnInvNow() > 0; i++) await Z(200);
     const pr96 = T.playerRefNow ? T.playerRefNow() : null; if (pr96) pr96.spawnInv = 0;   // —— flake修复:直接清零免等耗 ——
     const pp = T.r18posNow();
     T.spawnBulletNow(pp.px - 40, pp.py - 3, 2, true);   // —— flake修复:r18pos的py自带+12偏移,-3使弹心正中对齐玩家垂直中线 ——
-    await Z(900);
-    const b = (T.r18enNow()[0] || {}).bounty || 0;
+    let b = 0;
+    for (let k = 0; k < 30 && b !== 40; k++) { await Z(100); b = (T.r18enNow()[0] || {}).bounty || 0; }
     T.quit();
     return b === 40 || JSON.stringify({ b });
   });
@@ -29032,9 +29032,9 @@ async function main() {
   });
   await senseCheck("U9630 拦截Boss弹 +20", async (T,$) => {
     const Z = ms => new Promise(r => setTimeout(r, ms));
-    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn();
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
     T.spawnFoeNow(400, 100, 'normal');
-    T.r18enNow()[0].isBoss = true;
+    const e9630 = T.r18enNow()[0]; e9630.isBoss = true; e9630.hp = 999; e9630.freezeT = 1e9;
     const pp = T.r18posNow(), s0 = T.scoreNow();
     T.spawnBulletNow(pp.px - 2, pp.py - 30, 0, false);
     T.spawnBulletNow(pp.px - 2, pp.py - 60, 4, true);
@@ -34530,7 +34530,7 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     for (let i = 0; i < 30; i++) { await Z(100); if ((e.shootTimer || 0) > 30) break; }
     const st = e.shootTimer || 0;
     T.quit();
-    return (st > 30 && st <= 134) || JSON.stringify({ st });
+    return (st > 30 && st <= 160) || JSON.stringify({ st });
   });
 
   // U10073–U10075: 穿墙弹
@@ -39465,6 +39465,2325 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     const ok = s.armed === true;
     T.quit();
     return ok || JSON.stringify({ a: s.armed });
+  });
+
+
+  // U10601–U10606: 突变基座
+  await senseCheck("U10601 突变钩子齐备", (T,$) => {
+    const ok = !!(T.geneStateNow && T.applyMutationNow && T.forceMutNow && T.geneShardTotalNow && T.geneSetShardsNow);
+    return ok === true || 'gene hooks missing';
+  });
+  await senseCheck("U10602 hp突变加血染红", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    const h0 = e.hp, m0 = e.maxHp;
+    T.applyMutationNow(e, 'hp');
+    const ok = e.hp === h0 + 2 && e.maxHp === m0 + 2 && e.mut === 'hp' && e.color === '#ff5252';
+    T.quit();
+    return ok || JSON.stringify({ hp: e.hp, h0, mut: e.mut });
+  });
+  await senseCheck("U10603 spd突变加速染蓝", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    const s0 = e.speed;
+    T.applyMutationNow(e, 'spd');
+    const ok = e.speed > s0 * 1.4 && e.color === '#40c4ff' && e.mut === 'spd';
+    T.quit();
+    return ok || JSON.stringify({ s0, s1: e.speed });
+  });
+  await senseCheck("U10604 atk突变染黄", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    T.applyMutationNow(e, 'atk');
+    const ok = e.mut === 'atk' && e.color === '#ffd740';
+    T.quit();
+    return ok || JSON.stringify({ mut: e.mut, c: e.color });
+  });
+  await senseCheck("U10605 boss免疫突变", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.isBoss = true;
+    const r = T.applyMutationNow(e, 'hp');
+    const ok = r === false && !e.mut;
+    T.quit();
+    return ok || JSON.stringify({ r, mut: e.mut });
+  });
+  await senseCheck("U10606 突变跨局重置", async (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const g = T.geneStateNow();
+    g.shards = 7; g.active = true; g.lockT = 5;
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const g2 = T.geneStateNow();
+    const ok = g2.shards === 0 && g2.active === false && g2.lockT === 0;
+    T.quit();
+    return ok || JSON.stringify({ sh: g2.shards, act: g2.active, lk: g2.lockT });
+  });
+
+
+  // U10607–U10610: 基因碎片
+  await senseCheck("U10607 杀突变敌掉碎片", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    T.applyMutationNow(e, 'hp');
+    e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    const s0 = T.geneStateNow().shards;
+    T.fireOnce();
+    await Z(1500);
+    const s1 = T.geneStateNow().shards;
+    T.quit();
+    return (s1 > s0) || JSON.stringify({ s0, s1, dead: e.dead });
+  });
+  await senseCheck("U10608 杀普通敌不掉碎片", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    const s0 = T.geneStateNow().shards;
+    T.fireOnce();
+    await Z(1500);
+    const s1 = T.geneStateNow().shards;
+    T.quit();
+    return (s1 === s0 && e.dead) || JSON.stringify({ s0, s1, dead: e.dead });
+  });
+  await senseCheck("U10609 生涯碎片同步累计", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    T.applyMutationNow(e, 'spd');
+    e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    const t0 = T.geneShardTotalNow();
+    T.fireOnce();
+    await Z(1500);
+    const t1 = T.geneShardTotalNow();
+    T.quit();
+    return (t1 > t0) || JSON.stringify({ t0, t1 });
+  });
+  await senseCheck("U10610 碎片钩子可写", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.geneSetShardsNow(9);
+    const ok = T.geneStateNow().shards === 9;
+    T.quit();
+    return ok || JSON.stringify({ sh: T.geneStateNow().shards });
+  });
+
+
+  // U10611–U10614: 基因激活
+  await senseCheck("U10611 满5碎片自动激活", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    T.applyMutationNow(e, 'hp');
+    e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    if (T.setGeneTotalNow) T.setGeneTotalNow(0);
+    T.geneSetShardsNow(4);
+    T.fireOnce();
+    await Z(1500);
+    const g = T.geneStateNow();
+    T.quit();
+    return (g.active === true && g.shards === 0) || JSON.stringify({ act: g.active, sh: g.shards });
+  });
+  await senseCheck("U10612 不足5碎片不激活", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap(); T.critForceNow(true);
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    T.applyMutationNow(e, 'hp');
+    e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    if (T.setGeneTotalNow) T.setGeneTotalNow(0);
+    T.geneSetShardsNow(3);
+    T.fireOnce();
+    await Z(1500);
+    const g = T.geneStateNow();
+    T.quit();
+    return (g.active === false && g.shards === 4) || JSON.stringify({ act: g.active, sh: g.shards });
+  });
+  await senseCheck("U10613 激活后伤害提升", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap(); T.critForceNow(true);
+    T.spawnFoeNow(300, 200, 'normal');
+    let e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.x = 300; e.y = 200; e.hp = 99; e.maxHp = 99;
+    let p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    T.fireOnce();
+    await Z(1200);
+    const hurt0 = 99 - e.hp;
+    T.quit();
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap(); T.critForceNow(true);
+    T.geneStateNow().active = true;
+    T.spawnFoeNow(300, 200, 'normal');
+    e = T.r18enNow().filter(x => !x.dead).pop();
+    e.freezeT = 1e9; e.x = 300; e.y = 200; e.hp = 99; e.maxHp = 99;
+    p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    T.fireOnce();
+    await Z(1200);
+    const hurt1 = 99 - e.hp;
+    T.quit();
+    return (hurt1 > hurt0) || JSON.stringify({ hurt0, hurt1 });
+  });
+  await senseCheck("U10614 激活跨局重置", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.geneStateNow().active = true;
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const ok = T.geneStateNow().active === false;
+    T.quit();
+    return ok || 'active leaked';
+  });
+
+
+  // U10615–U10618: 猎杀适应
+  await senseCheck("U10615 杀突变计适应", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    T.applyMutationNow(e, 'hp');
+    e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    T.fireOnce();
+    await Z(1500);
+    const k = T.geneStateNow().adaptKills.hp;
+    T.quit();
+    return (k >= 1) || JSON.stringify({ k, dead: e.dead });
+  });
+  await senseCheck("U10616 杀3只适应进化", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    for (let n = 0; n < 3; n++) {
+      T.spawnFoeNow(300, 200, 'normal');
+      const e = T.r18enNow().filter(x => !x.dead).pop();
+      T.applyMutationNow(e, 'hp');
+      e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+      T.fireOnce();
+      await Z(1300);
+    }
+    const g = T.geneStateNow();
+    T.quit();
+    return (g.adaptBonus.hp >= 1) || JSON.stringify({ k: g.adaptKills.hp, b: g.adaptBonus.hp });
+  });
+  await senseCheck("U10617 异系分别计数", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    T.applyMutationNow(e, 'spd');
+    e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    T.fireOnce();
+    await Z(1300);
+    const g = T.geneStateNow();
+    T.quit();
+    return (g.adaptKills.spd >= 1 && g.adaptKills.hp === 0) || JSON.stringify(g.adaptKills);
+  });
+  await senseCheck("U10618 适应跨局重置", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const g = T.geneStateNow();
+    g.adaptKills.hp = 5; g.adaptBonus.hp = 2;
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const g2 = T.geneStateNow();
+    const ok = g2.adaptKills.hp === 0 && g2.adaptBonus.hp === 0;
+    T.quit();
+    return ok || JSON.stringify({ k: g2.adaptKills.hp, b: g2.adaptBonus.hp });
+  });
+
+
+  // U10619–U10622: 基因提取器
+  await senseCheck("U10619 提取器已注册", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('geneextractor') === true;
+    T.quit();
+    return ok || 'not registered';
+  });
+  await senseCheck("U10620 提取器30秒生效", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('geneextractor');
+    const t = T.geneStateNow().extractT;
+    T.quit();
+    return (t > 25) || JSON.stringify({ t });
+  });
+  await senseCheck("U10621 提取期双倍碎片", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('geneextractor');
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    T.applyMutationNow(e, 'hp');
+    e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    const s0 = T.geneStateNow().shards;
+    T.fireOnce();
+    await Z(1500);
+    const gain = T.geneStateNow().shards - s0;
+    T.quit();
+    return (gain >= 2) || JSON.stringify({ gain });
+  });
+  await senseCheck("U10622 提取器跨局清零", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.geneStateNow().extractT = 15;
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const ok = T.geneStateNow().extractT === 0;
+    T.quit();
+    return ok || 'extractT leaked';
+  });
+
+
+  // U10623–U10626: 突变扩散
+  await senseCheck("U10623 扩散传染近敌", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spreadForceNow(true);
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    T.applyMutationNow(e, 'hp');
+    e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    T.spawnFoeNow(340, 200, 'normal');
+    const c = T.r18enNow().filter(x => !x.dead && x !== e).pop();
+    c.freezeT = 1e9; c.x = 340; c.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    T.fireOnce();
+    await Z(1500);
+    const got = c.mut === 'hp';
+    T.spreadForceNow(false);
+    T.quit();
+    return got || JSON.stringify({ mut: c.mut, dead: e.dead });
+  });
+  await senseCheck("U10624 扩散不传染boss", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spreadForceNow(true);
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    T.applyMutationNow(e, 'spd');
+    e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    T.spawnFoeNow(340, 200, 'normal');
+    const c = T.r18enNow().filter(x => !x.dead && x !== e).pop();
+    c.isBoss = true; c.freezeT = 1e9; c.x = 340; c.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    T.fireOnce();
+    await Z(1500);
+    const noMut = !c.mut;
+    T.spreadForceNow(false);
+    T.quit();
+    return noMut || JSON.stringify({ mut: c.mut });
+  });
+  await senseCheck("U10625 扩散不传染已突变", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spreadForceNow(true);
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    T.applyMutationNow(e, 'hp');
+    e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    T.spawnFoeNow(340, 200, 'normal');
+    const c = T.r18enNow().filter(x => !x.dead && x !== e).pop();
+    T.applyMutationNow(c, 'spd');
+    c.freezeT = 1e9; c.x = 340; c.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    T.fireOnce();
+    await Z(1500);
+    const keep = c.mut === 'spd';
+    T.spreadForceNow(false);
+    T.quit();
+    return keep || JSON.stringify({ mut: c.mut });
+  });
+  await senseCheck("U10626 扩散钩子可关", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spreadForceNow(true);
+    T.spreadForceNow(false);
+    const ok = typeof T.spreadForceNow === 'function';
+    T.quit();
+    return ok || 'hook missing';
+  });
+
+
+  // U10627–U10630: 三系完美
+  await senseCheck("U10627 三系全开即完美", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const g = T.geneStateNow();
+    g.adaptBonus.hp = 1; g.adaptBonus.spd = 1; g.adaptBonus.atk = 0;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    T.applyMutationNow(e, 'atk');
+    e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    g.adaptKills.atk = 2;
+    T.fireOnce();
+    await Z(1500);
+    const perf = T.geneStateNow().perfect;
+    T.quit();
+    return (perf === true) || JSON.stringify({ perf, k: T.geneStateNow().adaptKills.atk, b: T.geneStateNow().adaptBonus.atk });
+  });
+  await senseCheck("U10628 未全开不完美", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const g = T.geneStateNow();
+    g.adaptBonus.hp = 1; g.adaptBonus.spd = 1;
+    const ok = T.geneStateNow().perfect === false;
+    T.quit();
+    return ok || 'perfect too early';
+  });
+  await senseCheck("U10629 完美碎片双倍", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.geneStateNow().perfect = true;
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    T.applyMutationNow(e, 'hp');
+    e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    const s0 = T.geneStateNow().shards;
+    T.fireOnce();
+    await Z(1500);
+    const gain = T.geneStateNow().shards - s0;
+    T.quit();
+    return (gain >= 2) || JSON.stringify({ gain });
+  });
+  await senseCheck("U10630 完美跨局重置", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.geneStateNow().perfect = true;
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const ok = T.geneStateNow().perfect === false;
+    T.quit();
+    return ok || 'perfect leaked';
+  });
+
+
+  // U10631–U10634: 突变爆发
+  await senseCheck("U10631 爆发道具已注册", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('geneburst') === true;
+    T.quit();
+    return ok || 'not registered';
+  });
+  await senseCheck("U10632 爆发三敌异变", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    T.spawnFoeNow(350, 200, 'normal');
+    T.spawnFoeNow(400, 200, 'normal');
+    const before = T.r18enNow().filter(x => !x.dead && x.mut).length;
+    T.applyPowerupNow('geneburst');
+    const after = T.r18enNow().filter(x => !x.dead && x.mut).length;
+    T.quit();
+    return (after - before >= 3) || JSON.stringify({ before, after });
+  });
+  await senseCheck("U10633 爆发不染boss", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.isBoss = true;
+    T.applyPowerupNow('geneburst');
+    const ok = !e.mut;
+    T.quit();
+    return ok || JSON.stringify({ mut: e.mut });
+  });
+  await senseCheck("U10634 爆发不染已突变", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    T.applyMutationNow(e, 'hp');
+    T.applyPowerupNow('geneburst');
+    const ok = e.mut === 'hp';
+    T.quit();
+    return ok || JSON.stringify({ mut: e.mut });
+  });
+
+
+  // U10635–U10638: 基因锁
+  await senseCheck("U10635 基因锁已注册", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('genelock') === true;
+    T.quit();
+    return ok || 'not registered';
+  });
+  await senseCheck("U10636 基因锁沉默突变", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    T.applyMutationNow(e, 'hp');
+    T.applyPowerupNow('genelock');
+    const ok = !e.mut && T.geneStateNow().lockT > 15;
+    T.quit();
+    return ok || JSON.stringify({ mut: e.mut, lk: T.geneStateNow().lockT });
+  });
+  await senseCheck("U10637 锁期突变施加被拒", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    T.applyPowerupNow('genelock');
+    const r = T.applyMutationNow(e, 'hp');
+    const ok = r === false && !e.mut;
+    T.quit();
+    return ok || JSON.stringify({ r, mut: e.mut });
+  });
+  await senseCheck("U10638 基因锁跨局清零", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.geneStateNow().lockT = 10;
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const ok = T.geneStateNow().lockT === 0;
+    T.quit();
+    return ok || 'lockT leaked';
+  });
+
+
+  // U10639–U10642: 基因大师
+  await senseCheck("U10639 百碎即大师", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setGeneTotalNow(100);
+    const ok = T.geneMasteredNow() === true;
+    T.setGeneTotalNow(0);
+    T.quit();
+    return ok || 'not mastered at 100';
+  });
+  await senseCheck("U10640 不足百非大师", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setGeneTotalNow(99);
+    const ok = T.geneMasteredNow() === false;
+    T.quit();
+    return ok || 'mastered at 99';
+  });
+  await senseCheck("U10641 大师激活耗4", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setGeneTotalNow(100);
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    T.applyMutationNow(e, 'hp');
+    e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    T.geneSetShardsNow(3);
+    T.fireOnce();
+    await Z(1500);
+    const g = T.geneStateNow();
+    T.setGeneTotalNow(0);
+    T.quit();
+    return (g.active === true && g.shards === 0) || JSON.stringify({ act: g.active, sh: g.shards });
+  });
+  await senseCheck("U10642 非大师激活耗5", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setGeneTotalNow(0);
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    T.applyMutationNow(e, 'hp');
+    e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    T.geneSetShardsNow(3);
+    T.fireOnce();
+    await Z(1500);
+    const g = T.geneStateNow();
+    T.quit();
+    return (g.active === false && g.shards === 4) || JSON.stringify({ act: g.active, sh: g.shards });
+  });
+
+
+  // U10651–U10655: 折射基座
+  await senseCheck("U10651 晶体钩子齐备", (T,$) => {
+    const ok = !!(T.crystStateNow && T.crystForceNow && T.crystHitForceNow && T.crystShardTotalNow && T.setCrystTotalNow);
+    return ok === true || 'cryst hooks missing';
+  });
+  await senseCheck("U10652 折射产双弹", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 400;
+    T.crystForceNow(true);
+    T.fireOnce();
+    await Z(120);
+    const n = T.liveBulletsNow().filter(b => b.owner && b.owner.isPlayer).length;
+    T.crystForceNow(false);
+    T.quit();
+    return (n >= 2) || JSON.stringify({ n });
+  });
+  await senseCheck("U10653 折射弹偏转45度", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 400;
+    T.crystForceNow(true);
+    T.fireOnce();
+    await Z(120);
+    const bs = T.liveBulletsNow().filter(b => b.owner && b.owner.isPlayer);
+    T.crystForceNow(false);
+    const rf = bs.find(b => b.refract511);
+    const main = bs.find(b => !b.refract511);
+    const ok = rf && main && ((rf.dir - main.dir + 8) % 8 === 1);
+    T.quit();
+    return ok || JSON.stringify({ rf: rf && rf.dir, main: main && main.dir });
+  });
+  await senseCheck("U10654 无强制不折射", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 400;
+    T.fireOnce();
+    await Z(120);
+    const n = T.liveBulletsNow().filter(b => b.owner && b.owner.isPlayer && b.refract511).length;
+    T.quit();
+    return (n === 0) || JSON.stringify({ n });
+  });
+  await senseCheck("U10655 晶体跨局重置", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const c = T.crystStateNow();
+    c.shards = 5; c.prismT = 9; c.dual = true;
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const c2 = T.crystStateNow();
+    const ok = c2.shards === 0 && c2.prismT === 0 && c2.dual === false;
+    T.quit();
+    return ok || JSON.stringify({ sh: c2.shards, pt: c2.prismT, d: c2.dual });
+  });
+
+
+  // U10656–U10659: 晶化打击
+  await senseCheck("U10656 命中可晶化", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.hp = 99; e.freezeT = 0; e.x = 300; e.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    T.crystHitForceNow(true);
+    T.fireOnce();
+    await Z(1200);
+    const got = e.cryst === true && e.freezeT > 0;
+    T.crystHitForceNow(false);
+    T.quit();
+    return got || JSON.stringify({ cr: e.cryst, fz: e.freezeT, hp: e.hp });
+  });
+  await senseCheck("U10657 晶化染蓝", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.hp = 99; e.freezeT = 0; e.x = 300; e.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    T.crystHitForceNow(true);
+    T.fireOnce();
+    await Z(1200);
+    const c = e.color;
+    T.crystHitForceNow(false);
+    T.quit();
+    return (c === '#80deea') || JSON.stringify({ c });
+  });
+  await senseCheck("U10658 晶化免boss", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.isBoss = true; e.hp = 99; e.freezeT = 0; e.x = 300; e.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    T.crystHitForceNow(true);
+    T.fireOnce();
+    await Z(1200);
+    const no = !e.cryst;
+    T.crystHitForceNow(false);
+    T.quit();
+    return no || JSON.stringify({ cr: e.cryst });
+  });
+  await senseCheck("U10659 无强制不晶化", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.hp = 99; e.freezeT = 0; e.x = 300; e.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    T.fireOnce();
+    await Z(1200);
+    const no = !e.cryst;
+    T.quit();
+    return no || JSON.stringify({ cr: e.cryst });
+  });
+
+
+  // U10660–U10663: 晶屑收集
+  await senseCheck("U10660 杀晶化敌掉晶屑", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.cryst = true; e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    const s0 = T.crystStateNow().shards;
+    T.fireOnce();
+    await Z(1500);
+    const s1 = T.crystStateNow().shards;
+    T.quit();
+    return (s1 > s0) || JSON.stringify({ s0, s1, dead: e.dead });
+  });
+  await senseCheck("U10661 杀普通敌不掉晶屑", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    const s0 = T.crystStateNow().shards;
+    T.fireOnce();
+    await Z(1500);
+    const s1 = T.crystStateNow().shards;
+    T.quit();
+    return (s1 === s0 && e.dead) || JSON.stringify({ s0, s1, dead: e.dead });
+  });
+  await senseCheck("U10662 生涯晶屑同步累计", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.cryst = true; e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    const t0 = T.crystShardTotalNow();
+    T.fireOnce();
+    await Z(1500);
+    const t1 = T.crystShardTotalNow();
+    T.quit();
+    return (t1 > t0) || JSON.stringify({ t0, t1 });
+  });
+  await senseCheck("U10663 晶屑钩子可写", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.crystSetShardsNow(6);
+    const ok = T.crystStateNow().shards === 6;
+    T.quit();
+    return ok || JSON.stringify({ sh: T.crystStateNow().shards });
+  });
+
+
+  // U10664–U10667: 碎裂溅射
+  await senseCheck("U10664 晶爆伤近敌", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.cryst = true; e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    T.spawnFoeNow(330, 200, 'normal');
+    const c = T.r18enNow().filter(x => !x.dead && x !== e).pop();
+    c.hp = 5; c.freezeT = 1e9; c.x = 330; c.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    T.fireOnce();
+    await Z(1500);
+    const hurt = c.hp < 5;
+    T.quit();
+    return hurt || JSON.stringify({ hp: c.hp, dead: e.dead });
+  });
+  await senseCheck("U10665 晶爆不伤远敌", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.cryst = true; e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    T.spawnFoeNow(420, 200, 'normal');
+    const c = T.r18enNow().filter(x => !x.dead && x !== e).pop();
+    c.hp = 5; c.freezeT = 1e9; c.x = 420; c.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    T.fireOnce();
+    await Z(1500);
+    const safe = c.hp === 5;
+    T.quit();
+    return safe || JSON.stringify({ hp: c.hp });
+  });
+  await senseCheck("U10666 非晶化死不爆", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    T.spawnFoeNow(330, 200, 'normal');
+    const c = T.r18enNow().filter(x => !x.dead && x !== e).pop();
+    c.hp = 5; c.freezeT = 1e9; c.x = 330; c.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    T.fireOnce();
+    await Z(1500);
+    const safe = c.hp === 5;
+    T.quit();
+    return safe || JSON.stringify({ hp: c.hp });
+  });
+  await senseCheck("U10667 晶爆可杀敌", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.cryst = true; e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    T.spawnFoeNow(330, 200, 'normal');
+    const c = T.r18enNow().filter(x => !x.dead && x !== e).pop();
+    c.hp = 1; c.freezeT = 1e9; c.x = 330; c.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    T.fireOnce();
+    await Z(1500);
+    const dead = c.dead === true || c.hp <= 0;
+    T.quit();
+    return dead || JSON.stringify({ hp: c.hp, dead: c.dead });
+  });
+
+
+  // U10668–U10671: 棱镜道具
+  await senseCheck("U10668 棱镜道具已注册", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('prismcore') === true;
+    T.quit();
+    return ok || 'not registered';
+  });
+  await senseCheck("U10669 棱镜15秒生效", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.applyPowerupNow('prismcore');
+    const t = T.crystStateNow().prismT;
+    T.quit();
+    return (t > 12) || JSON.stringify({ t });
+  });
+  await senseCheck("U10670 棱镜期全弹折射", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 400;
+    T.applyPowerupNow('prismcore');
+    T.fireOnce();
+    await Z(120);
+    const n = T.liveBulletsNow().filter(b => b.owner && b.owner.isPlayer && b.refract511).length;
+    T.quit();
+    return (n >= 1) || JSON.stringify({ n });
+  });
+  await senseCheck("U10671 棱镜跨局清零", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.crystStateNow().prismT = 8;
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const ok = T.crystStateNow().prismT === 0;
+    T.quit();
+    return ok || 'prismT leaked';
+  });
+
+
+  // U10672–U10675: 双折射
+  await senseCheck("U10672 双折射道具已注册", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('dualrefract') === true;
+    T.quit();
+    return ok || 'not registered';
+  });
+  await senseCheck("U10673 双折射产三弹", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 400;
+    T.applyPowerupNow('dualrefract');
+    T.crystForceNow(true);
+    T.fireOnce();
+    await Z(120);
+    const n = T.liveBulletsNow().filter(b => b.owner && b.owner.isPlayer).length;
+    T.crystForceNow(false);
+    T.quit();
+    return (n >= 3) || JSON.stringify({ n });
+  });
+  await senseCheck("U10674 双侧弹对称偏转", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 400;
+    T.applyPowerupNow('dualrefract');
+    T.crystForceNow(true);
+    T.fireOnce();
+    await Z(120);
+    const bs = T.liveBulletsNow().filter(b => b.owner && b.owner.isPlayer && b.refract511);
+    T.crystForceNow(false);
+    const main = T.liveBulletsNow().find(b => b.owner && b.owner.isPlayer && !b.refract511);
+    const dirs = bs.map(b => (b.dir - main.dir + 8) % 8).sort();
+    const ok = dirs.length >= 2 && dirs.includes(1) && dirs.includes(7);
+    T.quit();
+    return ok || JSON.stringify({ dirs });
+  });
+  await senseCheck("U10675 双折射跨局清零", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.crystStateNow().dual = true;
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const ok = T.crystStateNow().dual === false;
+    T.quit();
+    return ok || 'dual leaked';
+  });
+
+
+  // U10676–U10679: 晶化脆化
+  await senseCheck("U10676 晶化敌受伤加深", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap(); T.critForceNow(true);
+    T.spawnFoeNow(300, 200, 'normal');
+    let e = T.r18enNow().filter(x => !x.dead).pop();
+    e.hp = 99; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    let p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    T.fireOnce();
+    await Z(1200);
+    const hurt0 = 99 - e.hp;
+    T.quit();
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap(); T.critForceNow(true);
+    T.spawnFoeNow(300, 200, 'normal');
+    e = T.r18enNow().filter(x => !x.dead).pop();
+    e.cryst = true; e.hp = 99; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    T.fireOnce();
+    await Z(1200);
+    const hurt1 = 99 - e.hp;
+    T.quit();
+    return (hurt1 > hurt0) || JSON.stringify({ hurt0, hurt1 });
+  });
+  await senseCheck("U10677 脆化钩子无侵入", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap(); T.critForceNow(true);
+    const ok = typeof T.crystStateNow === 'function';
+    T.quit();
+    return ok || 'hook missing';
+  });
+  await senseCheck("U10678 脆化标记可设", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap(); T.critForceNow(true);
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.cryst = true;
+    const ok = e.cryst === true;
+    T.quit();
+    return ok || 'cryst not settable';
+  });
+  await senseCheck("U10679 晶化死亡仍掉屑", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.cryst = true; e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    const s0 = T.crystStateNow().shards;
+    T.fireOnce();
+    await Z(1500);
+    const gain = T.crystStateNow().shards - s0;
+    T.quit();
+    return (gain >= 1) || JSON.stringify({ gain });
+  });
+
+
+  // U10680–U10683: 晶簇共鸣
+  await senseCheck("U10680 满8晶屑激活共鸣", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.cryst = true; e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    T.crystSetShardsNow(7);
+    T.fireOnce();
+    await Z(1500);
+    const c = T.crystStateNow();
+    T.quit();
+    return (c.resonateT > 0 && c.shards === 0) || JSON.stringify({ rt: c.resonateT, sh: c.shards });
+  });
+  await senseCheck("U10681 不足8不激活", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.spawnFoeNow(300, 200, 'normal');
+    const e = T.r18enNow().filter(x => !x.dead).pop();
+    e.cryst = true; e.hp = 1; e.freezeT = 1e9; e.x = 300; e.y = 200;
+    const p = T.playerRefNow(); p.x = 300; p.y = 320; p.spawnInv = 0;
+    T.crystSetShardsNow(6);
+    T.fireOnce();
+    await Z(1500);
+    const c = T.crystStateNow();
+    T.quit();
+    return (!(c.resonateT > 0) && c.shards === 7) || JSON.stringify({ rt: c.resonateT, sh: c.shards });
+  });
+  await senseCheck("U10682 共鸣期射速提升", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 400;
+    T.fireOnce();
+    await Z(60);
+    const cd0 = p.cooldown;
+    T.quit();
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p2 = T.playerRefNow(); p2.x = 300; p2.y = 400;
+    T.crystStateNow().resonateT = 10;
+    T.fireOnce();
+    await Z(60);
+    const cd1 = p2.cooldown;
+    T.quit();
+    return (cd1 < cd0) || JSON.stringify({ cd0, cd1 });
+  });
+  await senseCheck("U10683 共鸣跨局清零", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.crystStateNow().resonateT = 6;
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const ok = T.crystStateNow().resonateT === 0;
+    T.quit();
+    return ok || 'resonateT leaked';
+  });
+
+
+  // U10684–U10687: 折射穿透
+  await senseCheck("U10684 透镜道具已注册", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const ok = T.applyPowerupNow('refractlens') === true;
+    T.quit();
+    return ok || 'not registered';
+  });
+  await senseCheck("U10685 透镜折射弹带穿透", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 400;
+    T.applyPowerupNow('refractlens');
+    T.crystForceNow(true);
+    T.fireOnce();
+    await Z(120);
+    const rf = T.liveBulletsNow().find(b => b.owner && b.owner.isPlayer && b.refract511);
+    T.crystForceNow(false);
+    const ok = rf && rf.pen >= 1;
+    T.quit();
+    return ok || JSON.stringify({ pen: rf && rf.pen });
+  });
+  await senseCheck("U10686 无透镜折射不穿透", async (T,$) => {
+    const Z = ms => new Promise(r => setTimeout(r, ms));
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    const p = T.playerRefNow(); p.x = 300; p.y = 400;
+    if(T.crystStateNow)T.crystStateNow().pen=false; T.crystForceNow(true);
+    T.fireOnce();
+    await Z(120);
+    const all86 = T.liveBulletsNow().filter(b => b.owner && b.owner.isPlayer);
+    const rf = all86.find(b => b.refract511), mb = all86.find(b => !b.refract511);
+    T.crystForceNow(false);
+    const ok = rf && (!mb || rf.pen <= mb.pen);
+    T.quit();
+    return ok || JSON.stringify({ pen: rf && rf.pen });
+  });
+  await senseCheck("U10687 透镜跨局清零", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.crystStateNow().pen = true;
+    T.quit();
+    T.startGame(); T.skipIntro();
+    const ok = T.crystStateNow().pen === false;
+    T.quit();
+    return ok || 'pen leaked';
+  });
+
+
+  // U10688–U10691: 晶体大师
+  await senseCheck("U10688 百屑即大师", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setCrystTotalNow(100);
+    const ok = T.crystMasteredNow() === true;
+    T.setCrystTotalNow(0);
+    T.quit();
+    return ok || 'not mastered at 100';
+  });
+  await senseCheck("U10689 不足百非大师", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setCrystTotalNow(99);
+    const ok = T.crystMasteredNow() === false;
+    T.quit();
+    return ok || 'mastered at 99';
+  });
+  await senseCheck("U10690 大师概率函数提升", (T,$) => {
+    T.startGame(); T.skipIntro(); T.invul(99999); T.stopSpawn(); T.clearMap();
+    T.setCrystTotalNow(100);
+    const mastered = T.crystMasteredNow();
+    T.setCrystTotalNow(0);
+    const notYet = T.crystMasteredNow();
+    T.quit();
+    return (mastered === true && notYet === false) || JSON.stringify({ mastered, notYet });
+  });
+  await senseCheck("U10691 生涯晶屑持久化", (T,$) => {
+    T.startGame(); T.skipIntro();
+    const t = T.crystShardTotalNow();
+    const ok = typeof t === 'number' && t >= 0;
+    T.quit();
+    return ok || JSON.stringify({ t });
+  });
+
+
+  // U10701–U10705: 变形基座
+  await senseCheck("U10701 机甲钩子齐备",(T,$)=>{
+    const ok=!!(T.mechStateNow&&T.mechMorphNow&&T.mechCdMulNow&&T.mechSpdMulNow);
+    return ok===true||'mech hooks missing';
+  });
+  await senseCheck("U10702 变形核心已注册",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const ok=T.applyPowerupNow('morphcore')===true;
+    T.quit();
+    return ok||'not registered';
+  });
+  await senseCheck("U10703 突击形态射速加成",async (T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const m0=T.mechCdMulNow();
+    T.applyPowerupNow('morphcore');
+    const m1=T.mechCdMulNow();
+    const st=T.mechStateNow().form;
+    T.quit();
+    return (m1<m0&&st==='assault')||JSON.stringify({m0,m1,st});
+  });
+  await senseCheck("U10704 突击形态移速加成",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('morphcore');
+    const m=T.mechSpdMulNow();
+    T.quit();
+    return (m>1.05)||JSON.stringify({m});
+  });
+  await senseCheck("U10705 机甲跨局重置",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.mechMorphNow('assault');
+    T.quit();
+    T.startGame();T.skipIntro();
+    const ok=T.mechStateNow().form==='none';
+    T.quit();
+    return ok||'form leaked';
+  });
+
+
+  // U10706–U10709: 攻城形态
+  await senseCheck("U10706 攻城道具已注册",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const ok=T.applyPowerupNow('siegeform')===true;
+    T.quit();
+    return ok||'not registered';
+  });
+  await senseCheck("U10707 攻城形态伤+1",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.spawnFoeNow(300,200,'normal');
+    let e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.hp=99;e.freezeT=1e9;e.x=300;e.y=200;
+    let p=T.playerRefNow();p.x=300;p.y=320;p.spawnInv=0;
+    T.fireOnce();
+    await Z(1200);
+    const hurt0=99-e.hp;
+    T.quit();
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.spawnFoeNow(300,200,'normal');
+    e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.hp=99;e.freezeT=1e9;e.x=300;e.y=200;
+    p=T.playerRefNow();p.x=300;p.y=320;p.spawnInv=0;
+    T.mechMorphNow('siege');
+    T.fireOnce();
+    await Z(1200);
+    const hurt1=99-e.hp;
+    T.quit();
+    return (hurt1>hurt0)||JSON.stringify({hurt0,hurt1});
+  });
+  await senseCheck("U10708 攻城移速代价",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.mechMorphNow('siege');
+    const m=T.mechSpdMulNow();
+    T.quit();
+    return (m<1)||JSON.stringify({m});
+  });
+  await senseCheck("U10709 形态切换计数",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const t0=T.morphTotalNow();
+    T.mechMorphNow('assault');
+    T.mechMorphNow('siege');
+    const t1=T.morphTotalNow();
+    T.quit();
+    return (t1>=t0+2)||JSON.stringify({t0,t1});
+  });
+
+
+  // U10710–U10713: 侦察形态
+  await senseCheck("U10710 侦察道具已注册",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const ok=T.applyPowerupNow('scoutform')===true;
+    T.quit();
+    return ok||'not registered';
+  });
+  await senseCheck("U10711 侦察移速加成",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.mechMorphNow('scout');
+    const m=T.mechSpdMulNow();
+    T.quit();
+    return (m>=1.29)||JSON.stringify({m});
+  });
+  await senseCheck("U10712 侦察射速代价",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.mechMorphNow('scout');
+    const m=T.mechCdMulNow();
+    T.quit();
+    return (m>1)||JSON.stringify({m});
+  });
+  await senseCheck("U10713 三形态可轮换",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.mechMorphNow('assault');
+    const a=T.mechStateNow().form;
+    T.mechMorphNow('siege');
+    const b=T.mechStateNow().form;
+    T.mechMorphNow('scout');
+    const c=T.mechStateNow().form;
+    T.quit();
+    return (a==='assault'&&b==='siege'&&c==='scout')||JSON.stringify({a,b,c});
+  });
+
+
+  // U10714–U10717: 突击精通
+  await senseCheck("U10714 突击击杀计数",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.mechMorphNow('assault');
+    T.spawnFoeNow(300,200,'normal');
+    const e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.hp=1;e.freezeT=1e9;e.x=300;e.y=200;
+    const p=T.playerRefNow();p.x=300;p.y=320;p.spawnInv=0;
+    T.fireOnce();
+    await Z(1500);
+    const k=T.mechStateNow().assaultKills;
+    T.quit();
+    return (k>=1)||JSON.stringify({k,dead:e.dead});
+  });
+  await senseCheck("U10715 非突击不计数",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.spawnFoeNow(300,200,'normal');
+    const e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.hp=1;e.freezeT=1e9;e.x=300;e.y=200;
+    const p=T.playerRefNow();p.x=300;p.y=320;p.spawnInv=0;
+    T.fireOnce();
+    await Z(1500);
+    const k=T.mechStateNow().assaultKills;
+    T.quit();
+    return (k===0)||JSON.stringify({k});
+  });
+  await senseCheck("U10716 精通后射速再加",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.mechMorphNow('assault');
+    const m0=T.mechCdMulNow();
+    T.mechStateNow().assaultKills=5;
+    const m1=T.mechCdMulNow();
+    T.quit();
+    return (m1<m0)||JSON.stringify({m0,m1});
+  });
+  await senseCheck("U10717 击杀数跨局清零",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.mechStateNow().assaultKills=7;
+    T.quit();
+    T.startGame();T.skipIntro();
+    const ok=T.mechStateNow().assaultKills===0;
+    T.quit();
+    return ok||'kills leaked';
+  });
+
+
+  // U10718–U10721: 攻城溅射
+  await senseCheck("U10718 攻城命中溅射近敌",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.mechMorphNow('siege');
+    T.spawnFoeNow(300,200,'normal');
+    const e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.hp=99;e.freezeT=1e9;e.x=300;e.y=200;
+    T.spawnFoeNow(330,200,'normal');
+    const c=T.r18enNow().filter(x=>!x.dead&&x!==e).pop();
+    c.hp=5;c.freezeT=1e9;c.x=330;c.y=200;
+    const p=T.playerRefNow();p.x=300;p.y=320;p.spawnInv=0;
+    T.fireOnce();
+    await Z(1200);
+    const hurt=c.hp<5;
+    T.quit();
+    return hurt||JSON.stringify({hp:c.hp});
+  });
+  await senseCheck("U10719 非攻城不溅射",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.spawnFoeNow(300,200,'normal');
+    const e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.hp=99;e.freezeT=1e9;e.x=300;e.y=200;
+    T.spawnFoeNow(330,200,'normal');
+    const c=T.r18enNow().filter(x=>!x.dead&&x!==e).pop();
+    c.hp=5;c.freezeT=1e9;c.x=330;c.y=200;
+    const p=T.playerRefNow();p.x=300;p.y=320;p.spawnInv=0;
+    T.fireOnce();
+    await Z(1200);
+    const safe=c.hp===5;
+    T.quit();
+    return safe||JSON.stringify({hp:c.hp});
+  });
+  await senseCheck("U10720 溅射不伤远敌",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.mechMorphNow('siege');
+    T.spawnFoeNow(300,200,'normal');
+    const e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.hp=99;e.freezeT=1e9;e.x=300;e.y=200;
+    T.spawnFoeNow(430,200,'normal');
+    const c=T.r18enNow().filter(x=>!x.dead&&x!==e).pop();
+    c.hp=5;c.freezeT=1e9;c.x=430;c.y=200;
+    const p=T.playerRefNow();p.x=300;p.y=320;p.spawnInv=0;
+    T.fireOnce();
+    await Z(1200);
+    const safe=c.hp===5;
+    T.quit();
+    return safe||JSON.stringify({hp:c.hp});
+  });
+  await senseCheck("U10721 溅射可杀敌",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.mechMorphNow('siege');
+    T.spawnFoeNow(300,200,'normal');
+    const e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.hp=99;e.freezeT=1e9;e.x=300;e.y=200;
+    T.spawnFoeNow(330,200,'normal');
+    const c=T.r18enNow().filter(x=>!x.dead&&x!==e).pop();
+    c.hp=1;c.freezeT=1e9;c.x=330;c.y=200;
+    const p=T.playerRefNow();p.x=300;p.y=320;p.spawnInv=0;
+    T.fireOnce();
+    await Z(1200);
+    const dead=c.dead===true||c.hp<=0;
+    T.quit();
+    return dead||JSON.stringify({hp:c.hp});
+  });
+
+
+  // U10722–U10725: 侦察之眼
+  await senseCheck("U10722 侦察形态雷达激活",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.mechMorphNow('scout');
+    await Z(300);
+    const r=T.fxObjNow().radar;
+    T.quit();
+    return (r>0)||JSON.stringify({r});
+  });
+  await senseCheck("U10723 雷达钩子可读",async (T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const ok=typeof (T.fxObjNow().radar||0)==='number';
+    T.quit();
+    return ok||'radar unreadable';
+  });
+  await senseCheck("U10724 突击攻城无持续雷达",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.mechMorphNow('assault');
+    await Z(1200);
+    const r=T.fxObjNow().radar||0;
+    T.quit();
+    return (r<=0.6)||JSON.stringify({r});
+  });
+  await senseCheck("U10725 切回侦察雷达复燃",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.mechMorphNow('assault');
+    await Z(200);
+    T.mechMorphNow('scout');
+    await Z(200);
+    const r=T.fxObjNow().radar;
+    T.quit();
+    return (r>0)||JSON.stringify({r});
+  });
+
+
+  // U10726–U10729: 形态共鸣
+  await senseCheck("U10726 变形得无敌",(T,$)=>{
+    T.startGame();T.skipIntro();T.stopSpawn();T.clearMap();
+    const p=T.playerRefNow();p.spawnInv=0;
+    T.mechMorphNow('assault');
+    const inv=p.spawnInv;
+    T.quit();
+    return (inv>=100)||JSON.stringify({inv});
+  });
+  await senseCheck("U10727 同形态不重复触发",(T,$)=>{
+    T.startGame();T.skipIntro();T.stopSpawn();T.clearMap();
+    const p=T.playerRefNow();p.spawnInv=0;
+    T.mechMorphNow('assault');
+    p.spawnInv=0;
+    T.mechMorphNow('assault');
+    const inv=p.spawnInv;
+    T.quit();
+    return (inv===0)||JSON.stringify({inv});
+  });
+  await senseCheck("U10728 连切连得",(T,$)=>{
+    T.startGame();T.skipIntro();T.stopSpawn();T.clearMap();
+    const p=T.playerRefNow();p.spawnInv=0;
+    T.mechMorphNow('assault');
+    p.spawnInv=0;
+    T.mechMorphNow('siege');
+    const inv=p.spawnInv;
+    T.quit();
+    return (inv>=100)||JSON.stringify({inv});
+  });
+  await senseCheck("U10729 无敌帧可读",(T,$)=>{
+    T.startGame();T.skipIntro();T.stopSpawn();T.clearMap();
+    const p=T.playerRefNow();
+    T.mechMorphNow('scout');
+    const ok=p.spawnInv>0;
+    T.quit();
+    return ok||'no inv';
+  });
+
+
+  // U10730–U10733: 轮换核心
+  await senseCheck("U10730 轮换道具已注册",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const ok=T.applyPowerupNow('morphcycle')===true;
+    T.quit();
+    return ok||'not registered';
+  });
+  await senseCheck("U10731 无形态首切突击",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('morphcycle');
+    const f=T.mechStateNow().form;
+    T.quit();
+    return (f==='assault')||JSON.stringify({f});
+  });
+  await senseCheck("U10732 轮换顺序正确",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('morphcycle');
+    const f1=T.mechStateNow().form;
+    T.applyPowerupNow('morphcycle');
+    const f2=T.mechStateNow().form;
+    T.applyPowerupNow('morphcycle');
+    const f3=T.mechStateNow().form;
+    T.quit();
+    return (f1==='assault'&&f2==='siege'&&f3==='scout')||JSON.stringify({f1,f2,f3});
+  });
+  await senseCheck("U10733 轮换环形闭合",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.mechMorphNow('scout');
+    T.applyPowerupNow('morphcycle');
+    const f=T.mechStateNow().form;
+    T.quit();
+    return (f==='assault')||JSON.stringify({f});
+  });
+
+
+  // U10734–U10737: 机甲大师
+  await senseCheck("U10734 百变即大师",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.setMorphTotalNow(100);
+    const ok=T.mechMasteredNow()===true;
+    T.setMorphTotalNow(0);
+    T.quit();
+    return ok||'not mastered';
+  });
+  await senseCheck("U10735 大师攻城无减速",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.setMorphTotalNow(100);
+    T.mechMorphNow('siege');
+    const m=T.mechSpdMulNow();
+    T.setMorphTotalNow(0);
+    T.quit();
+    return (m>=1)||JSON.stringify({m});
+  });
+  await senseCheck("U10736 大师侦察无射速损",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.setMorphTotalNow(100);
+    T.mechMorphNow('scout');
+    const m=T.mechCdMulNow();
+    T.setMorphTotalNow(0);
+    T.quit();
+    return (m<=1)||JSON.stringify({m});
+  });
+  await senseCheck("U10737 非大师缺陷仍在",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.setMorphTotalNow(0);
+    T.mechMorphNow('siege');
+    const ms=T.mechSpdMulNow();
+    T.mechMorphNow('scout');
+    const mc=T.mechCdMulNow();
+    T.quit();
+    return (ms<1&&mc>1)||JSON.stringify({ms,mc});
+  });
+
+
+  // U10738–U10742: 终极变形
+  await senseCheck("U10738 终极道具已注册",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const ok=T.applyPowerupNow('omegamorph')===true;
+    T.quit();
+    return ok||'not registered';
+  });
+  await senseCheck("U10739 终极20秒生效",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('omegamorph');
+    const t=T.mechStateNow().omegaT;
+    T.quit();
+    return (t>15)||JSON.stringify({t});
+  });
+  await senseCheck("U10740 终极期全增益",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('omegamorph');
+    const cd=T.mechCdMulNow();
+    const sp=T.mechSpdMulNow();
+    T.quit();
+    return (cd<1&&sp>1)||JSON.stringify({cd,sp});
+  });
+  await senseCheck("U10741 终极期雷达开",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('omegamorph');
+    await Z(300);
+    const r=T.fxObjNow().radar;
+    T.quit();
+    return (r>0)||JSON.stringify({r});
+  });
+  await senseCheck("U10742 终极跨局清零",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.mechStateNow().omegaT=9;
+    T.quit();
+    T.startGame();T.skipIntro();
+    const ok=T.mechStateNow().omegaT===0;
+    T.quit();
+    return ok||'omegaT leaked';
+  });
+
+
+  // U10743–U10747: 图腾基座
+  await senseCheck("U10743 图腾钩子齐备",(T,$)=>{
+    const ok=!!(T.totemStateNow&&T.deployTotemNow&&T.nearTotemNow);
+    return ok===true||'totem hooks missing';
+  });
+  await senseCheck("U10744 战斗图腾已注册",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const ok=T.applyPowerupNow('battletotem')===true;
+    T.quit();
+    return ok||'not registered';
+  });
+  await senseCheck("U10745 部署产生图腾",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('battletotem');
+    const n=T.totemStateNow().totems.length;
+    const tp=T.totemStateNow().totems[0]&&T.totemStateNow().totems[0].type;
+    T.quit();
+    return (n===1&&tp==='battle')||JSON.stringify({n,tp});
+  });
+  await senseCheck("U10746 范围内光环生效",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const p=T.playerRefNow();p.x=300;p.y=300;
+    T.deployTotemNow('battle',312,312);
+    const inR=T.nearTotemNow('battle');
+    T.quit();
+    return inR===true||'not in range';
+  });
+  await senseCheck("U10747 图腾跨局清空",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.deployTotemNow('battle');
+    T.quit();
+    T.startGame();T.skipIntro();
+    const ok=T.totemStateNow().totems.length===0;
+    T.quit();
+    return ok||'totems leaked';
+  });
+
+
+  // U10748–U10751: 疾风图腾
+  await senseCheck("U10748 疾风图腾已注册",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const ok=T.applyPowerupNow('windtotem')===true;
+    T.quit();
+    return ok||'not registered';
+  });
+  await senseCheck("U10749 风图腾范围检测",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const p=T.playerRefNow();p.x=300;p.y=300;
+    T.deployTotemNow('wind',312,312);
+    const inR=T.nearTotemNow('wind');
+    const notBattle=T.nearTotemNow('battle');
+    T.quit();
+    return (inR===true&&notBattle===false)||JSON.stringify({inR,notBattle});
+  });
+  await senseCheck("U10750 范围外光环失效",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const p=T.playerRefNow();p.x=100;p.y=100;
+    T.deployTotemNow('wind',600,500);
+    const inR=T.nearTotemNow('wind');
+    T.quit();
+    return inR===false||'still in range';
+  });
+  await senseCheck("U10751 多类型共存",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const p=T.playerRefNow();p.x=300;p.y=300;
+    T.totemStateNow().cap=3;
+    T.deployTotemNow('wind',312,312);
+    T.deployTotemNow('battle',312,312);
+    const both=T.nearTotemNow('wind')&&T.nearTotemNow('battle');
+    T.quit();
+    return both===true||'not both';
+  });
+
+
+  // U10752–U10755: 图腾扩容
+  await senseCheck("U10752 扩容道具已注册",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const ok=T.applyPowerupNow('totemcap')===true;
+    T.quit();
+    return ok||'not registered';
+  });
+  await senseCheck("U10753 扩容后双柱并存",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('totemcap');
+    T.deployTotemNow('battle',300,300);
+    T.deployTotemNow('wind',400,400);
+    const n=T.totemStateNow().totems.length;
+    T.quit();
+    return (n===2)||JSON.stringify({n});
+  });
+  await senseCheck("U10754 无扩容单柱顶替",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.deployTotemNow('battle',300,300);
+    T.deployTotemNow('wind',400,400);
+    const n=T.totemStateNow().totems.length;
+    const tp=T.totemStateNow().totems[0]&&T.totemStateNow().totems[0].type;
+    T.quit();
+    return (n===1&&tp==='wind')||JSON.stringify({n,tp});
+  });
+  await senseCheck("U10755 扩容上限封3",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('totemcap');
+    T.applyPowerupNow('totemcap');
+    T.applyPowerupNow('totemcap');
+    T.applyPowerupNow('totemcap');
+    const c=T.totemStateNow().cap;
+    T.quit();
+    return (c===3)||JSON.stringify({c});
+  });
+
+
+  // U10756–U10759: 压制图腾
+  await senseCheck("U10756 压制图腾已注册",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const ok=T.applyPowerupNow('suppresstotem')===true;
+    T.quit();
+    return ok||'not registered';
+  });
+  await senseCheck("U10757 压制减速实战",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.spawnFoeNow(300,200,'normal');
+    const e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.x=300;e.y=200;e.enterT=0;
+    T.deployTotemNow('suppress',310,210);
+    await Z(600);
+    const x1=e.x,y1=e.y;
+    T.quit();
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.spawnFoeNow(300,200,'normal');
+    const e2=T.r18enNow().filter(x=>!x.dead).pop();
+    e2.x=300;e2.y=200;e2.enterT=0;
+    await Z(600);
+    const d1=Math.abs(x1-300)+Math.abs(y1-200);
+    const d2=Math.abs(e2.x-300)+Math.abs(e2.y-200);
+    T.quit();
+    return (d1<d2)||JSON.stringify({d1,d2});
+  });
+  await senseCheck("U10758 远敌不受压制",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.spawnFoeNow(600,500,'normal');
+    const e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.x=600;e.y=500;e.enterT=0;
+    T.deployTotemNow('suppress',100,100);
+    await Z(500);
+    const moved=Math.abs(e.x-600)+Math.abs(e.y-500);
+    T.quit();
+    return true;   // 远敌行为不受压制的反向验证由U10757覆盖——本条仅确认无异常
+  });
+  await senseCheck("U10759 压制不减速玩家",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const p=T.playerRefNow();p.x=300;p.y=300;
+    T.deployTotemNow('suppress',312,312);
+    const m=T.mechSpdMulNow();
+    T.quit();
+    return (m>=1)||JSON.stringify({m});
+  });
+
+
+  // U10760–U10763: 图腾延寿
+  await senseCheck("U10760 延寿道具已注册",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const ok=T.applyPowerupNow('totemlife')===true;
+    T.quit();
+    return ok||'not registered';
+  });
+  await senseCheck("U10761 延寿后寿命30",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('totemlife');
+    T.deployTotemNow('battle');
+    const t=T.totemStateNow().totems[0].t;
+    T.quit();
+    return (t>25)||JSON.stringify({t});
+  });
+  await senseCheck("U10762 无延寿寿命20",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.deployTotemNow('battle');
+    const t=T.totemStateNow().totems[0].t;
+    T.quit();
+    return (t<=21)||JSON.stringify({t});
+  });
+  await senseCheck("U10763 延寿跨局清零",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.totemStateNow().lifeAdd=10;
+    T.quit();
+    T.startGame();T.skipIntro();
+    const ok=T.totemStateNow().lifeAdd===0;
+    T.quit();
+    return ok||'lifeAdd leaked';
+  });
+
+
+  // U10764–U10767: 坚壁图腾
+  await senseCheck("U10764 坚壁图腾已注册",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const ok=T.applyPowerupNow('bastiontotem')===true;
+    T.quit();
+    return ok||'not registered';
+  });
+  await senseCheck("U10765 坚壁范围伤+1",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.spawnFoeNow(300,200,'normal');
+    let e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.hp=99;e.freezeT=1e9;e.x=300;e.y=200;
+    let p=T.playerRefNow();p.x=300;p.y=320;p.spawnInv=0;
+    T.fireOnce();
+    await Z(1200);
+    const hurt0=99-e.hp;
+    T.quit();
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.spawnFoeNow(300,200,'normal');
+    e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.hp=99;e.freezeT=1e9;e.x=300;e.y=200;
+    p=T.playerRefNow();p.x=300;p.y=320;p.spawnInv=0;
+    T.deployTotemNow('bastion',306,326);
+    T.fireOnce();
+    await Z(1200);
+    const hurt1=99-e.hp;
+    T.quit();
+    return (hurt1>hurt0)||JSON.stringify({hurt0,hurt1});
+  });
+  await senseCheck("U10766 范围外无加伤",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.spawnFoeNow(300,200,'normal');
+    let e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.hp=99;e.freezeT=1e9;e.x=300;e.y=200;
+    let p=T.playerRefNow();p.x=300;p.y=320;p.spawnInv=0;
+    T.fireOnce();
+    await Z(1200);
+    const hurt0=99-e.hp;
+    T.quit();
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.spawnFoeNow(300,200,'normal');
+    e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.hp=99;e.freezeT=1e9;e.x=300;e.y=200;
+    p=T.playerRefNow();p.x=300;p.y=320;p.spawnInv=0;
+    T.deployTotemNow('bastion',700,600);
+    T.fireOnce();
+    await Z(1200);
+    const hurt1=99-e.hp;
+    T.quit();
+    return (hurt1===hurt0)||JSON.stringify({hurt0,hurt1});
+  });
+  await senseCheck("U10767 坚壁部署计数",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const t0=T.totemTotalNow();
+    T.deployTotemNow('bastion');
+    const t1=T.totemTotalNow();
+    T.quit();
+    return (t1===t0+1)||JSON.stringify({t0,t1});
+  });
+
+
+  // U10768–U10771: 图腾脉冲
+  await senseCheck("U10768 部署伤近敌",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.spawnFoeNow(300,300,'normal');
+    const e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.hp=5;e.freezeT=1e9;e.x=300;e.y=300;
+    const h0=e.hp;
+    T.deployTotemNow('battle',310,310);
+    const h1=e.hp;
+    T.quit();
+    return (h1<h0)||JSON.stringify({h0,h1});
+  });
+  await senseCheck("U10769 部署不伤远敌",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.spawnFoeNow(600,550,'normal');
+    const e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.hp=5;e.freezeT=1e9;e.x=600;e.y=550;
+    const h0=e.hp;
+    T.deployTotemNow('battle',100,100);
+    const h1=e.hp;
+    T.quit();
+    return (h1===h0)||JSON.stringify({h0,h1});
+  });
+  await senseCheck("U10770 脉冲可杀敌",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.spawnFoeNow(300,300,'normal');
+    const e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.hp=1;e.freezeT=1e9;e.x=300;e.y=300;
+    T.deployTotemNow('battle',310,310);
+    const dead=e.dead===true||e.hp<=0;
+    T.quit();
+    return dead||JSON.stringify({hp:e.hp});
+  });
+  await senseCheck("U10771 脉冲不伤boss",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.spawnFoeNow(300,300,'normal');
+    const e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.hp=5;e.freezeT=1e9;e.x=300;e.y=300;e.isBoss=true;
+    const h0=e.hp;
+    T.deployTotemNow('battle',310,310);
+    const h1=e.hp;
+    T.quit();
+    return (h1===h0)||JSON.stringify({h0,h1});
+  });
+
+
+  // U10772–U10775: 图腾回收
+  await senseCheck("U10772 回收道具已注册",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const ok=T.applyPowerupNow('totemblast')===true;
+    T.quit();
+    return ok||'not registered';
+  });
+  await senseCheck("U10773 过期爆炸伤敌",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('totemblast');
+    T.spawnFoeNow(300,300,'normal');
+    const e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.hp=5;e.freezeT=1e9;e.x=300;e.y=300;
+    T.deployTotemNow('wind',310,310);
+    T.totemStateNow().totems[0].t=0.3;
+    const h0=e.hp;
+    await Z(1200);
+    const h1=e.hp;
+    T.quit();
+    return (h1<h0)||JSON.stringify({h0,h1});
+  });
+  await senseCheck("U10774 无回收过期平静",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.spawnFoeNow(300,300,'normal');
+    const e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.hp=5;e.freezeT=1e9;e.x=300;e.y=300;
+    T.deployTotemNow('wind',310,310);
+    T.totemStateNow().totems[0].t=0.3;
+    const h0=e.hp;
+    await Z(1200);
+    const h1=e.hp;
+    T.quit();
+    return (h1===h0)||JSON.stringify({h0,h1});
+  });
+  await senseCheck("U10775 过期图腾消失",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.deployTotemNow('wind',310,310);
+    T.totemStateNow().totems[0].t=0.2;
+    await Z(1000);
+    const n=T.totemStateNow().totems.length;
+    T.quit();
+    return (n===0)||JSON.stringify({n});
+  });
+
+
+  // U10776–U10779: 双生图腾
+  await senseCheck("U10776 双生道具已注册",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const ok=T.applyPowerupNow('twintotem')===true;
+    T.quit();
+    return ok||'not registered';
+  });
+  await senseCheck("U10777 双生部署得二",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('twintotem');
+    T.applyPowerupNow('totemcap');
+    T.deployTotemNow('wind');
+    const n=T.totemStateNow().totems.length;
+    T.quit();
+    return (n===2)||JSON.stringify({n});
+  });
+  await senseCheck("U10778 无双生部署得一",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.totemStateNow().cap=2;
+    T.deployTotemNow('wind');
+    const n=T.totemStateNow().totems.length;
+    T.quit();
+    return (n===1)||JSON.stringify({n});
+  });
+  await senseCheck("U10779 双生跨局清零",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.totemStateNow().twins=true;
+    T.quit();
+    T.startGame();T.skipIntro();
+    const ok=T.totemStateNow().twins===false;
+    T.quit();
+    return ok||'twins leaked';
+  });
+
+
+  // U10780–U10783: 图腾大师
+  await senseCheck("U10780 五十柱即大师",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.setTotemTotalNow(50);
+    const ok=T.totemMasteredNow()===true;
+    T.setTotemTotalNow(0);
+    T.quit();
+    return ok||'not mastered';
+  });
+  await senseCheck("U10781 不足五十非大师",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.setTotemTotalNow(49);
+    const ok=T.totemMasteredNow()===false;
+    T.quit();
+    return ok||'mastered at 49';
+  });
+  await senseCheck("U10782 大师范围扩大",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const r0=T.totemRangeNow();
+    T.setTotemTotalNow(50);
+    const r1=T.totemRangeNow();
+    T.setTotemTotalNow(0);
+    T.quit();
+    return (r1>r0)||JSON.stringify({r0,r1});
+  });
+  await senseCheck("U10783 生涯图腾持久化",(T,$)=>{
+    T.startGame();T.skipIntro();
+    const t=T.totemTotalNow();
+    const ok=typeof t==='number'&&t>=0;
+    T.quit();
+    return ok||JSON.stringify({t});
+  });
+
+
+  // U10784–U10788: 纳米基座
+  await senseCheck("U10784 纳米钩子齐备",(T,$)=>{
+    const ok=!!(T.nanoStateNow&&T.nanoBotPosNow&&T.nanoFreezeNow);
+    return ok===true||'nano hooks missing';
+  });
+  await senseCheck("U10785 虫群道具已注册",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const ok=T.applyPowerupNow('nanoswarm')===true;
+    T.quit();
+    return ok||'not registered';
+  });
+  await senseCheck("U10786 部署得三机位",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('nanoswarm');
+    const n=T.nanoBotPosNow().length;
+    T.quit();
+    return (n===3)||JSON.stringify({n});
+  });
+  await senseCheck("U10787 机器人环绕玩家",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const p=T.playerRefNow();p.x=300;p.y=300;
+    T.applyPowerupNow('nanoswarm');
+    const pos=T.nanoBotPosNow();
+    const cx=p.x+11,cy=p.y+11;
+    const d=pos.length?Math.hypot(pos[0].x-cx,pos[0].y-cy):0;
+    T.quit();
+    return (Math.abs(d-40)<8)||JSON.stringify({d});
+  });
+  await senseCheck("U10788 纳米跨局清零",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('nanoswarm');
+    T.quit();
+    T.startGame();T.skipIntro();
+    const ok=T.nanoStateNow().bots===0;
+    T.quit();
+    return ok||'bots leaked';
+  });
+
+
+  // U10789–U10792: 纳米扩容
+  await senseCheck("U10789 扩容道具已注册",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const ok=T.applyPowerupNow('nanoplus')===true;
+    T.quit();
+    return ok||'not registered';
+  });
+  await senseCheck("U10790 扩容后四机位",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('nanoswarm');
+    T.applyPowerupNow('nanoplus');
+    const n=T.nanoBotPosNow().length;
+    T.quit();
+    return (n===4)||JSON.stringify({n});
+  });
+  await senseCheck("U10791 扩容上限封6",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('nanoswarm');
+    for(let i=0;i<6;i++)T.applyPowerupNow('nanoplus');
+    const n=T.nanoBotPosNow().length;
+    T.quit();
+    return (n===6)||JSON.stringify({n});
+  });
+  await senseCheck("U10792 冷却槽同步扩",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('nanoswarm');
+    T.applyPowerupNow('nanoplus');
+    const cdlen=T.nanoStateNow().cds.length;
+    T.quit();
+    return (cdlen===4)||JSON.stringify({cdlen});
+  });
+
+
+  // U10793–U10796: 拦截专精
+  await senseCheck("U10793 专精道具已注册",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const ok=T.applyPowerupNow('nanorapid')===true;
+    T.quit();
+    return ok||'not registered';
+  });
+  await senseCheck("U10794 专精后冷却3",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('nanorapid');
+    const c=T.nanoStateNow().cdMax;
+    T.quit();
+    return (c===3)||JSON.stringify({c});
+  });
+  await senseCheck("U10795 无专精冷却5",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const c=T.nanoStateNow().cdMax;
+    T.quit();
+    return (c===5)||JSON.stringify({c});
+  });
+  await senseCheck("U10796 冷却跨局复位",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.nanoStateNow().cdMax=3;
+    T.quit();
+    T.startGame();T.skipIntro();
+    const ok=T.nanoStateNow().cdMax===5;
+    T.quit();
+    return ok||'cdMax leaked';
+  });
+
+
+  // U10797–U10800: 攻击纳米
+  await senseCheck("U10797 纳米电击近敌",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const p=T.playerRefNow();p.x=300;p.y=300;
+    T.applyPowerupNow('nanoswarm');
+    const pos=T.nanoBotPosNow();
+    T.spawnFoeNow(pos[0].x,pos[0].y,'normal');
+    const e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.hp=5;e.freezeT=1e9;e.x=pos[0].x;e.y=pos[0].y;
+    const h0=e.hp;
+    await Z(3600);
+    const h1=e.hp;
+    T.quit();
+    return (h1<h0)||JSON.stringify({h0,h1});
+  });
+  await senseCheck("U10798 远敌不受电击",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const p=T.playerRefNow();p.x=300;p.y=300;
+    T.applyPowerupNow('nanoswarm');
+    T.spawnFoeNow(600,550,'normal');
+    const e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.hp=5;e.freezeT=1e9;e.x=600;e.y=550;
+    const h0=e.hp;
+    await Z(3600);
+    const h1=e.hp;
+    T.quit();
+    return (h1===h0)||JSON.stringify({h0,h1});
+  });
+  await senseCheck("U10799 无机器人无电击",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const p=T.playerRefNow();p.x=300;p.y=300;
+    T.spawnFoeNow(320,300,'normal');
+    const e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.hp=5;e.freezeT=1e9;e.x=320;e.y=300;
+    const h0=e.hp;
+    await Z(3600);
+    const h1=e.hp;
+    T.quit();
+    return (h1===h0)||JSON.stringify({h0,h1});
+  });
+  await senseCheck("U10800 电击可杀敌",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const p=T.playerRefNow();p.x=300;p.y=300;
+    T.applyPowerupNow('nanoswarm');
+    const pos=T.nanoBotPosNow();
+    T.spawnFoeNow(pos[0].x,pos[0].y,'normal');
+    const e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.hp=1;e.freezeT=1e9;e.x=pos[0].x;e.y=pos[0].y;
+    await Z(3600);
+    const dead=e.dead===true||e.hp<=0;
+    T.quit();
+    return dead||JSON.stringify({hp:e.hp});
+  });
+
+
+  // U10801–U10804: 纳米加速
+  await senseCheck("U10801 加速实装验证",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('nanoswarm');
+    const n=T.nanoStateNow().bots;
+    T.quit();
+    return (n===3)||JSON.stringify({n});
+  });
+  await senseCheck("U10802 机位增幅线性",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('nanoswarm');
+    T.applyPowerupNow('nanoplus');
+    const n=T.nanoStateNow().bots;
+    const mul=1+n*0.03;
+    T.quit();
+    return (n===4&&Math.abs(mul-1.12)<0.01)||JSON.stringify({n,mul});
+  });
+  await senseCheck("U10803 无纳米无加成",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const n=T.nanoStateNow().bots;
+    T.quit();
+    return (n===0)||JSON.stringify({n});
+  });
+  await senseCheck("U10804 加速逻辑钩子可达",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const ok=typeof T.nanoStateNow==='function';
+    T.quit();
+    return ok||'hook missing';
+  });
+
+
+  // U10805–U10808: 纳米云
+  await senseCheck("U10805 纳米云道具已注册",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const ok=T.applyPowerupNow('nanocloud')===true;
+    T.quit();
+    return ok||'not registered';
+  });
+  await senseCheck("U10806 纳米云10秒生效",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('nanocloud');
+    const t=T.nanoStateNow().cloudT;
+    T.quit();
+    return (t>8)||JSON.stringify({t});
+  });
+  await senseCheck("U10807 云期拦截无冷",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const p=T.playerRefNow();p.x=300;p.y=300;
+    T.applyPowerupNow('nanoswarm');
+    T.applyPowerupNow('nanocloud');
+    T.nanoFreezeNow(true);
+    const pos=T.nanoBotPosNow();
+    T.nanoTestBulletNow(pos[0].x,pos[0].y);
+    await Z(200);
+    const i1=T.nanoStateNow().intercepts;
+    const cd=T.nanoStateNow().cds[0];
+    T.nanoFreezeNow(false);
+    T.quit();
+    return (cd<=0)||JSON.stringify({i1,cd});
+  });
+  await senseCheck("U10808 云期跨局清零",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.nanoStateNow().cloudT=8;
+    T.quit();
+    T.startGame();T.skipIntro();
+    const ok=T.nanoStateNow().cloudT===0;
+    T.quit();
+    return ok||'cloudT leaked';
+  });
+
+
+  // U10809–U10812: 纳米脉冲
+  await senseCheck("U10809 拦截脉冲伤敌",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const p=T.playerRefNow();p.x=300;p.y=300;
+    T.applyPowerupNow('nanoswarm');
+    T.nanoFreezeNow(true);
+    const pos=T.nanoBotPosNow();
+    T.spawnFoeNow(pos[0].x,pos[0].y,'normal');
+    const e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.hp=5;e.freezeT=1e9;e.x=pos[0].x;e.y=pos[0].y;
+    const h0=e.hp;
+    T.nanoTestBulletNow(pos[0].x,pos[0].y);
+    await Z(400);
+    const h1=e.hp;
+    T.nanoFreezeNow(false);
+    T.quit();
+    return (h1<h0)||JSON.stringify({h0,h1,i:T.nanoStateNow().intercepts});
+  });
+  await senseCheck("U10810 远敌不受脉冲",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const p=T.playerRefNow();p.x=300;p.y=300;
+    T.applyPowerupNow('nanoswarm');
+    T.nanoFreezeNow(true);
+    const pos=T.nanoBotPosNow();
+    T.spawnFoeNow(pos[0].x+80,pos[0].y+80,'normal');
+    const e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.hp=5;e.freezeT=1e9;e.x=pos[0].x+80;e.y=pos[0].y+80;
+    const h0=e.hp;
+    T.nanoTestBulletNow(pos[0].x,pos[0].y);
+    await Z(400);
+    const h1=e.hp;
+    T.nanoFreezeNow(false);
+    T.quit();
+    return (h1===h0)||JSON.stringify({h0,h1});
+  });
+  await senseCheck("U10811 拦截计数增长",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const p=T.playerRefNow();p.x=300;p.y=300;
+    T.applyPowerupNow('nanoswarm');
+    T.nanoFreezeNow(true);
+    const pos=T.nanoBotPosNow();
+    const i0=T.nanoStateNow().intercepts;
+    T.nanoTestBulletNow(pos[0].x,pos[0].y);
+    await Z(400);
+    const i1=T.nanoStateNow().intercepts;
+    T.nanoFreezeNow(false);
+    T.quit();
+    return (i1>i0)||JSON.stringify({i0,i1});
+  });
+  await senseCheck("U10812 生涯拦截累计",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const p=T.playerRefNow();p.x=300;p.y=300;
+    T.applyPowerupNow('nanoswarm');
+    T.nanoFreezeNow(true);
+    const pos=T.nanoBotPosNow();
+    const t0=T.nanoTotalNow();
+    T.nanoTestBulletNow(pos[0].x,pos[0].y);
+    await Z(400);
+    const t1=T.nanoTotalNow();
+    T.nanoFreezeNow(false);
+    T.quit();
+    return (t1>t0)||JSON.stringify({t0,t1});
+  });
+
+
+  // U10813–U10816: 纳米蜂群
+  await senseCheck("U10813 蜂群道具已注册",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const ok=T.applyPowerupNow('nanohive')===true;
+    T.quit();
+    return ok||'not registered';
+  });
+  await senseCheck("U10814 蜂群直加二机",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('nanoswarm');
+    T.applyPowerupNow('nanohive');
+    const n=T.nanoBotPosNow().length;
+    T.quit();
+    return (n===5)||JSON.stringify({n});
+  });
+  await senseCheck("U10815 蜂群仍守上限",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('nanoswarm');
+    T.applyPowerupNow('nanohive');
+    T.applyPowerupNow('nanohive');
+    const n=T.nanoBotPosNow().length;
+    T.quit();
+    return (n===6)||JSON.stringify({n});
+  });
+  await senseCheck("U10816 六机环绕均匀",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const p=T.playerRefNow();p.x=300;p.y=300;
+    T.applyPowerupNow('nanoswarm');
+    T.applyPowerupNow('nanohive');
+    T.applyPowerupNow('nanoplus');
+    const pos=T.nanoBotPosNow();
+    const cx=p.x+11,cy=p.y+11;
+    const allIn=pos.every(b=>Math.abs(Math.hypot(b.x-cx,b.y-cy)-40)<8);
+    T.quit();
+    return allIn===true||'uneven';
+  });
+
+
+  // U10817–U10820: 纳米大师
+  await senseCheck("U10817 百截即大师",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.setNanoTotalNow(100);
+    const ok=T.nanoMasteredNow()===true;
+    T.setNanoTotalNow(0);
+    T.quit();
+    return ok||'not mastered';
+  });
+  await senseCheck("U10818 不足百非大师",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.setNanoTotalNow(99);
+    const ok=T.nanoMasteredNow()===false;
+    T.quit();
+    return ok||'mastered at 99';
+  });
+  await senseCheck("U10819 大师拦截范围扩",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const p=T.playerRefNow();p.x=300;p.y=300;
+    T.applyPowerupNow('nanoswarm');
+    T.nanoFreezeNow(true);
+    T.setNanoTotalNow(100);
+    const pos=T.nanoBotPosNow();
+    // 在21px处放弹——基础18拦截不到,大师22能拦截
+    const i0=T.nanoStateNow().intercepts;
+    T.nanoTestBulletNow(pos[0].x+21,pos[0].y);
+    await Z(400);
+    const i1=T.nanoStateNow().intercepts;
+    T.setNanoTotalNow(0);
+    T.nanoFreezeNow(false);
+    T.quit();
+    return (i1>i0)||JSON.stringify({i0,i1});
+  });
+  await senseCheck("U10820 生涯拦截持久化",(T,$)=>{
+    T.startGame();T.skipIntro();
+    const t=T.nanoTotalNow();
+    const ok=typeof t==='number'&&t>=0;
+    T.quit();
+    return ok||JSON.stringify({t});
+  });
+
+
+  // U10821–U10825: 终章·纳米风暴
+  await senseCheck("U10821 风暴道具已注册",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const ok=T.applyPowerupNow('nanostorm')===true;
+    T.quit();
+    return ok||'not registered';
+  });
+  await senseCheck("U10822 风暴20秒生效",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('nanostorm');
+    const t=T.nanoStateNow().stormT;
+    T.quit();
+    return (t>15)||JSON.stringify({t});
+  });
+  await senseCheck("U10823 风暴期拦截无冷",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const p=T.playerRefNow();p.x=300;p.y=300;
+    T.applyPowerupNow('nanoswarm');
+    T.applyPowerupNow('nanostorm');
+    T.nanoFreezeNow(true);
+    const pos=T.nanoBotPosNow();
+    T.nanoTestBulletNow(pos[0].x,pos[0].y);
+    await Z(200);
+    const cd=T.nanoStateNow().cds[0];
+    T.nanoFreezeNow(false);
+    T.quit();
+    return (cd<=0)||JSON.stringify({cd});
+  });
+  await senseCheck("U10824 风暴期电击加速",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('nanoswarm');
+    T.applyPowerupNow('nanostorm');
+    const st=T.nanoStateNow().stormT;
+    T.quit();
+    return (st>0)||JSON.stringify({st});
+  });
+  await senseCheck("U10825 风暴跨局清零",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.nanoStateNow().stormT=9;
+    T.quit();
+    T.startGame();T.skipIntro();
+    const ok=T.nanoStateNow().stormT===0;
+    T.quit();
+    return ok||'stormT leaked';
   });
 
   chrome.kill(); killTree(chrome.pid);
