@@ -41191,6 +41191,52 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return (t1===t0+1)||JSON.stringify({t0,t1});
   });
 
+
+  // U10768–U10771: 图腾脉冲
+  await senseCheck("U10768 部署伤近敌",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.spawnFoeNow(300,300,'normal');
+    const e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.hp=5;e.freezeT=1e9;e.x=300;e.y=300;
+    const h0=e.hp;
+    T.deployTotemNow('battle',310,310);
+    const h1=e.hp;
+    T.quit();
+    return (h1<h0)||JSON.stringify({h0,h1});
+  });
+  await senseCheck("U10769 部署不伤远敌",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.spawnFoeNow(600,550,'normal');
+    const e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.hp=5;e.freezeT=1e9;e.x=600;e.y=550;
+    const h0=e.hp;
+    T.deployTotemNow('battle',100,100);
+    const h1=e.hp;
+    T.quit();
+    return (h1===h0)||JSON.stringify({h0,h1});
+  });
+  await senseCheck("U10770 脉冲可杀敌",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.spawnFoeNow(300,300,'normal');
+    const e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.hp=1;e.freezeT=1e9;e.x=300;e.y=300;
+    T.deployTotemNow('battle',310,310);
+    const dead=e.dead===true||e.hp<=0;
+    T.quit();
+    return dead||JSON.stringify({hp:e.hp});
+  });
+  await senseCheck("U10771 脉冲不伤boss",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.spawnFoeNow(300,300,'normal');
+    const e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.hp=5;e.freezeT=1e9;e.x=300;e.y=300;e.isBoss=true;
+    const h0=e.hp;
+    T.deployTotemNow('battle',310,310);
+    const h1=e.hp;
+    T.quit();
+    return (h1===h0)||JSON.stringify({h0,h1});
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
