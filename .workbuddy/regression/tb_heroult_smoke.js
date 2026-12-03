@@ -41095,6 +41095,39 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return (m>=1)||JSON.stringify({m});
   });
 
+
+  // U10760–U10763: 图腾延寿
+  await senseCheck("U10760 延寿道具已注册",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const ok=T.applyPowerupNow('totemlife')===true;
+    T.quit();
+    return ok||'not registered';
+  });
+  await senseCheck("U10761 延寿后寿命30",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('totemlife');
+    T.deployTotemNow('battle');
+    const t=T.totemStateNow().totems[0].t;
+    T.quit();
+    return (t>25)||JSON.stringify({t});
+  });
+  await senseCheck("U10762 无延寿寿命20",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.deployTotemNow('battle');
+    const t=T.totemStateNow().totems[0].t;
+    T.quit();
+    return (t<=21)||JSON.stringify({t});
+  });
+  await senseCheck("U10763 延寿跨局清零",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.totemStateNow().lifeAdd=10;
+    T.quit();
+    T.startGame();T.skipIntro();
+    const ok=T.totemStateNow().lifeAdd===0;
+    T.quit();
+    return ok||'lifeAdd leaked';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
