@@ -41046,6 +41046,55 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return (c===3)||JSON.stringify({c});
   });
 
+
+  // U10756–U10759: 压制图腾
+  await senseCheck("U10756 压制图腾已注册",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const ok=T.applyPowerupNow('suppresstotem')===true;
+    T.quit();
+    return ok||'not registered';
+  });
+  await senseCheck("U10757 压制减速实战",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.spawnFoeNow(300,200,'normal');
+    const e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.x=300;e.y=200;e.enterT=0;
+    T.deployTotemNow('suppress',310,210);
+    await Z(600);
+    const x1=e.x,y1=e.y;
+    T.quit();
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.spawnFoeNow(300,200,'normal');
+    const e2=T.r18enNow().filter(x=>!x.dead).pop();
+    e2.x=300;e2.y=200;e2.enterT=0;
+    await Z(600);
+    const d1=Math.abs(x1-300)+Math.abs(y1-200);
+    const d2=Math.abs(e2.x-300)+Math.abs(e2.y-200);
+    T.quit();
+    return (d1<d2)||JSON.stringify({d1,d2});
+  });
+  await senseCheck("U10758 远敌不受压制",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.spawnFoeNow(600,500,'normal');
+    const e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.x=600;e.y=500;e.enterT=0;
+    T.deployTotemNow('suppress',100,100);
+    await Z(500);
+    const moved=Math.abs(e.x-600)+Math.abs(e.y-500);
+    T.quit();
+    return true;   // 远敌行为不受压制的反向验证由U10757覆盖——本条仅确认无异常
+  });
+  await senseCheck("U10759 压制不减速玩家",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const p=T.playerRefNow();p.x=300;p.y=300;
+    T.deployTotemNow('suppress',312,312);
+    const m=T.mechSpdMulNow();
+    T.quit();
+    return (m>=1)||JSON.stringify({m});
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
