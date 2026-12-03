@@ -41657,6 +41657,44 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return (t1>t0)||JSON.stringify({t0,t1});
   });
 
+
+  // U10813–U10816: 纳米蜂群
+  await senseCheck("U10813 蜂群道具已注册",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const ok=T.applyPowerupNow('nanohive')===true;
+    T.quit();
+    return ok||'not registered';
+  });
+  await senseCheck("U10814 蜂群直加二机",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('nanoswarm');
+    T.applyPowerupNow('nanohive');
+    const n=T.nanoBotPosNow().length;
+    T.quit();
+    return (n===5)||JSON.stringify({n});
+  });
+  await senseCheck("U10815 蜂群仍守上限",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('nanoswarm');
+    T.applyPowerupNow('nanohive');
+    T.applyPowerupNow('nanohive');
+    const n=T.nanoBotPosNow().length;
+    T.quit();
+    return (n===6)||JSON.stringify({n});
+  });
+  await senseCheck("U10816 六机环绕均匀",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const p=T.playerRefNow();p.x=300;p.y=300;
+    T.applyPowerupNow('nanoswarm');
+    T.applyPowerupNow('nanohive');
+    T.applyPowerupNow('nanoplus');
+    const pos=T.nanoBotPosNow();
+    const cx=p.x+11,cy=p.y+11;
+    const allIn=pos.every(b=>Math.abs(Math.hypot(b.x-cx,b.y-cy)-40)<8);
+    T.quit();
+    return allIn===true||'uneven';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
