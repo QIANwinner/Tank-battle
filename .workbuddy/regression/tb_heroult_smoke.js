@@ -41285,6 +41285,41 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return (n===0)||JSON.stringify({n});
   });
 
+
+  // U10776–U10779: 双生图腾
+  await senseCheck("U10776 双生道具已注册",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const ok=T.applyPowerupNow('twintotem')===true;
+    T.quit();
+    return ok||'not registered';
+  });
+  await senseCheck("U10777 双生部署得二",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('twintotem');
+    T.applyPowerupNow('totemcap');
+    T.deployTotemNow('wind');
+    const n=T.totemStateNow().totems.length;
+    T.quit();
+    return (n===2)||JSON.stringify({n});
+  });
+  await senseCheck("U10778 无双生部署得一",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.totemStateNow().cap=2;
+    T.deployTotemNow('wind');
+    const n=T.totemStateNow().totems.length;
+    T.quit();
+    return (n===1)||JSON.stringify({n});
+  });
+  await senseCheck("U10779 双生跨局清零",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.totemStateNow().twins=true;
+    T.quit();
+    T.startGame();T.skipIntro();
+    const ok=T.totemStateNow().twins===false;
+    T.quit();
+    return ok||'twins leaked';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
