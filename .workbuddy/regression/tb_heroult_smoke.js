@@ -41128,6 +41128,69 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok||'lifeAdd leaked';
   });
 
+
+  // U10764–U10767: 坚壁图腾
+  await senseCheck("U10764 坚壁图腾已注册",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const ok=T.applyPowerupNow('bastiontotem')===true;
+    T.quit();
+    return ok||'not registered';
+  });
+  await senseCheck("U10765 坚壁范围伤+1",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.spawnFoeNow(300,200,'normal');
+    let e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.hp=99;e.freezeT=1e9;e.x=300;e.y=200;
+    let p=T.playerRefNow();p.x=300;p.y=320;p.spawnInv=0;
+    T.fireOnce();
+    await Z(1200);
+    const hurt0=99-e.hp;
+    T.quit();
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.spawnFoeNow(300,200,'normal');
+    e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.hp=99;e.freezeT=1e9;e.x=300;e.y=200;
+    p=T.playerRefNow();p.x=300;p.y=320;p.spawnInv=0;
+    T.deployTotemNow('bastion',306,326);
+    T.fireOnce();
+    await Z(1200);
+    const hurt1=99-e.hp;
+    T.quit();
+    return (hurt1>hurt0)||JSON.stringify({hurt0,hurt1});
+  });
+  await senseCheck("U10766 范围外无加伤",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.spawnFoeNow(300,200,'normal');
+    let e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.hp=99;e.freezeT=1e9;e.x=300;e.y=200;
+    let p=T.playerRefNow();p.x=300;p.y=320;p.spawnInv=0;
+    T.fireOnce();
+    await Z(1200);
+    const hurt0=99-e.hp;
+    T.quit();
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.spawnFoeNow(300,200,'normal');
+    e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.hp=99;e.freezeT=1e9;e.x=300;e.y=200;
+    p=T.playerRefNow();p.x=300;p.y=320;p.spawnInv=0;
+    T.deployTotemNow('bastion',700,600);
+    T.fireOnce();
+    await Z(1200);
+    const hurt1=99-e.hp;
+    T.quit();
+    return (hurt1===hurt0)||JSON.stringify({hurt0,hurt1});
+  });
+  await senseCheck("U10767 坚壁部署计数",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const t0=T.totemTotalNow();
+    T.deployTotemNow('bastion');
+    const t1=T.totemTotalNow();
+    T.quit();
+    return (t1===t0+1)||JSON.stringify({t0,t1});
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
