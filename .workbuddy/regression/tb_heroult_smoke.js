@@ -41547,6 +41547,47 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok||'hook missing';
   });
 
+
+  // U10805–U10808: 纳米云
+  await senseCheck("U10805 纳米云道具已注册",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const ok=T.applyPowerupNow('nanocloud')===true;
+    T.quit();
+    return ok||'not registered';
+  });
+  await senseCheck("U10806 纳米云10秒生效",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('nanocloud');
+    const t=T.nanoStateNow().cloudT;
+    T.quit();
+    return (t>8)||JSON.stringify({t});
+  });
+  await senseCheck("U10807 云期拦截无冷",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const p=T.playerRefNow();p.x=300;p.y=300;
+    T.applyPowerupNow('nanoswarm');
+    T.applyPowerupNow('nanocloud');
+    T.nanoFreezeNow(true);
+    const pos=T.nanoBotPosNow();
+    T.nanoTestBulletNow(pos[0].x,pos[0].y);
+    await Z(200);
+    const i1=T.nanoStateNow().intercepts;
+    const cd=T.nanoStateNow().cds[0];
+    T.nanoFreezeNow(false);
+    T.quit();
+    return (cd<=0)||JSON.stringify({i1,cd});
+  });
+  await senseCheck("U10808 云期跨局清零",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.nanoStateNow().cloudT=8;
+    T.quit();
+    T.startGame();T.skipIntro();
+    const ok=T.nanoStateNow().cloudT===0;
+    T.quit();
+    return ok||'cloudT leaked';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
