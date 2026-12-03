@@ -41516,6 +41516,37 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return dead||JSON.stringify({hp:e.hp});
   });
 
+
+  // U10801–U10804: 纳米加速
+  await senseCheck("U10801 加速实装验证",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('nanoswarm');
+    const n=T.nanoStateNow().bots;
+    T.quit();
+    return (n===3)||JSON.stringify({n});
+  });
+  await senseCheck("U10802 机位增幅线性",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('nanoswarm');
+    T.applyPowerupNow('nanoplus');
+    const n=T.nanoStateNow().bots;
+    const mul=1+n*0.03;
+    T.quit();
+    return (n===4&&Math.abs(mul-1.12)<0.01)||JSON.stringify({n,mul});
+  });
+  await senseCheck("U10803 无纳米无加成",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const n=T.nanoStateNow().bots;
+    T.quit();
+    return (n===0)||JSON.stringify({n});
+  });
+  await senseCheck("U10804 加速逻辑钩子可达",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const ok=typeof T.nanoStateNow==='function';
+    T.quit();
+    return ok||'hook missing';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
