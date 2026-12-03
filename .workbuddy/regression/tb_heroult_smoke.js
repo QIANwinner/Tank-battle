@@ -41354,6 +41354,45 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok||JSON.stringify({t});
   });
 
+
+  // U10784–U10788: 纳米基座
+  await senseCheck("U10784 纳米钩子齐备",(T,$)=>{
+    const ok=!!(T.nanoStateNow&&T.nanoBotPosNow&&T.nanoFreezeNow);
+    return ok===true||'nano hooks missing';
+  });
+  await senseCheck("U10785 虫群道具已注册",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const ok=T.applyPowerupNow('nanoswarm')===true;
+    T.quit();
+    return ok||'not registered';
+  });
+  await senseCheck("U10786 部署得三机位",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('nanoswarm');
+    const n=T.nanoBotPosNow().length;
+    T.quit();
+    return (n===3)||JSON.stringify({n});
+  });
+  await senseCheck("U10787 机器人环绕玩家",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const p=T.playerRefNow();p.x=300;p.y=300;
+    T.applyPowerupNow('nanoswarm');
+    const pos=T.nanoBotPosNow();
+    const cx=p.x+11,cy=p.y+11;
+    const d=pos.length?Math.hypot(pos[0].x-cx,pos[0].y-cy):0;
+    T.quit();
+    return (Math.abs(d-40)<8)||JSON.stringify({d});
+  });
+  await senseCheck("U10788 纳米跨局清零",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('nanoswarm');
+    T.quit();
+    T.startGame();T.skipIntro();
+    const ok=T.nanoStateNow().bots===0;
+    T.quit();
+    return ok||'bots leaked';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
