@@ -41393,6 +41393,39 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok||'bots leaked';
   });
 
+
+  // U10789–U10792: 纳米扩容
+  await senseCheck("U10789 扩容道具已注册",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const ok=T.applyPowerupNow('nanoplus')===true;
+    T.quit();
+    return ok||'not registered';
+  });
+  await senseCheck("U10790 扩容后四机位",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('nanoswarm');
+    T.applyPowerupNow('nanoplus');
+    const n=T.nanoBotPosNow().length;
+    T.quit();
+    return (n===4)||JSON.stringify({n});
+  });
+  await senseCheck("U10791 扩容上限封6",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('nanoswarm');
+    for(let i=0;i<6;i++)T.applyPowerupNow('nanoplus');
+    const n=T.nanoBotPosNow().length;
+    T.quit();
+    return (n===6)||JSON.stringify({n});
+  });
+  await senseCheck("U10792 冷却槽同步扩",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('nanoswarm');
+    T.applyPowerupNow('nanoplus');
+    const cdlen=T.nanoStateNow().cds.length;
+    T.quit();
+    return (cdlen===4)||JSON.stringify({cdlen});
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
