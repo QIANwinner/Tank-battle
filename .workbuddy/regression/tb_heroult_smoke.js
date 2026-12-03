@@ -41588,6 +41588,75 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok||'cloudT leaked';
   });
 
+
+  // U10809–U10812: 纳米脉冲
+  await senseCheck("U10809 拦截脉冲伤敌",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const p=T.playerRefNow();p.x=300;p.y=300;
+    T.applyPowerupNow('nanoswarm');
+    T.nanoFreezeNow(true);
+    const pos=T.nanoBotPosNow();
+    T.spawnFoeNow(pos[0].x,pos[0].y,'normal');
+    const e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.hp=5;e.freezeT=1e9;e.x=pos[0].x;e.y=pos[0].y;
+    const h0=e.hp;
+    T.nanoTestBulletNow(pos[0].x,pos[0].y);
+    await Z(400);
+    const h1=e.hp;
+    T.nanoFreezeNow(false);
+    T.quit();
+    return (h1<h0)||JSON.stringify({h0,h1,i:T.nanoStateNow().intercepts});
+  });
+  await senseCheck("U10810 远敌不受脉冲",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const p=T.playerRefNow();p.x=300;p.y=300;
+    T.applyPowerupNow('nanoswarm');
+    T.nanoFreezeNow(true);
+    const pos=T.nanoBotPosNow();
+    T.spawnFoeNow(pos[0].x+80,pos[0].y+80,'normal');
+    const e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.hp=5;e.freezeT=1e9;e.x=pos[0].x+80;e.y=pos[0].y+80;
+    const h0=e.hp;
+    T.nanoTestBulletNow(pos[0].x,pos[0].y);
+    await Z(400);
+    const h1=e.hp;
+    T.nanoFreezeNow(false);
+    T.quit();
+    return (h1===h0)||JSON.stringify({h0,h1});
+  });
+  await senseCheck("U10811 拦截计数增长",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const p=T.playerRefNow();p.x=300;p.y=300;
+    T.applyPowerupNow('nanoswarm');
+    T.nanoFreezeNow(true);
+    const pos=T.nanoBotPosNow();
+    const i0=T.nanoStateNow().intercepts;
+    T.nanoTestBulletNow(pos[0].x,pos[0].y);
+    await Z(400);
+    const i1=T.nanoStateNow().intercepts;
+    T.nanoFreezeNow(false);
+    T.quit();
+    return (i1>i0)||JSON.stringify({i0,i1});
+  });
+  await senseCheck("U10812 生涯拦截累计",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const p=T.playerRefNow();p.x=300;p.y=300;
+    T.applyPowerupNow('nanoswarm');
+    T.nanoFreezeNow(true);
+    const pos=T.nanoBotPosNow();
+    const t0=T.nanoTotalNow();
+    T.nanoTestBulletNow(pos[0].x,pos[0].y);
+    await Z(400);
+    const t1=T.nanoTotalNow();
+    T.nanoFreezeNow(false);
+    T.quit();
+    return (t1>t0)||JSON.stringify({t0,t1});
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
