@@ -41457,6 +41457,65 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok||'cdMax leaked';
   });
 
+
+  // U10797–U10800: 攻击纳米
+  await senseCheck("U10797 纳米电击近敌",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const p=T.playerRefNow();p.x=300;p.y=300;
+    T.applyPowerupNow('nanoswarm');
+    const pos=T.nanoBotPosNow();
+    T.spawnFoeNow(pos[0].x,pos[0].y,'normal');
+    const e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.hp=5;e.freezeT=1e9;e.x=pos[0].x;e.y=pos[0].y;
+    const h0=e.hp;
+    await Z(3600);
+    const h1=e.hp;
+    T.quit();
+    return (h1<h0)||JSON.stringify({h0,h1});
+  });
+  await senseCheck("U10798 远敌不受电击",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const p=T.playerRefNow();p.x=300;p.y=300;
+    T.applyPowerupNow('nanoswarm');
+    T.spawnFoeNow(600,550,'normal');
+    const e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.hp=5;e.freezeT=1e9;e.x=600;e.y=550;
+    const h0=e.hp;
+    await Z(3600);
+    const h1=e.hp;
+    T.quit();
+    return (h1===h0)||JSON.stringify({h0,h1});
+  });
+  await senseCheck("U10799 无机器人无电击",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const p=T.playerRefNow();p.x=300;p.y=300;
+    T.spawnFoeNow(320,300,'normal');
+    const e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.hp=5;e.freezeT=1e9;e.x=320;e.y=300;
+    const h0=e.hp;
+    await Z(3600);
+    const h1=e.hp;
+    T.quit();
+    return (h1===h0)||JSON.stringify({h0,h1});
+  });
+  await senseCheck("U10800 电击可杀敌",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const p=T.playerRefNow();p.x=300;p.y=300;
+    T.applyPowerupNow('nanoswarm');
+    const pos=T.nanoBotPosNow();
+    T.spawnFoeNow(pos[0].x,pos[0].y,'normal');
+    const e=T.r18enNow().filter(x=>!x.dead).pop();
+    e.hp=1;e.freezeT=1e9;e.x=pos[0].x;e.y=pos[0].y;
+    await Z(3600);
+    const dead=e.dead===true||e.hp<=0;
+    T.quit();
+    return dead||JSON.stringify({hp:e.hp});
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
