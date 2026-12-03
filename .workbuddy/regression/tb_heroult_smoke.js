@@ -41009,6 +41009,43 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return both===true||'not both';
   });
 
+
+  // U10752–U10755: 图腾扩容
+  await senseCheck("U10752 扩容道具已注册",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const ok=T.applyPowerupNow('totemcap')===true;
+    T.quit();
+    return ok||'not registered';
+  });
+  await senseCheck("U10753 扩容后双柱并存",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('totemcap');
+    T.deployTotemNow('battle',300,300);
+    T.deployTotemNow('wind',400,400);
+    const n=T.totemStateNow().totems.length;
+    T.quit();
+    return (n===2)||JSON.stringify({n});
+  });
+  await senseCheck("U10754 无扩容单柱顶替",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.deployTotemNow('battle',300,300);
+    T.deployTotemNow('wind',400,400);
+    const n=T.totemStateNow().totems.length;
+    const tp=T.totemStateNow().totems[0]&&T.totemStateNow().totems[0].type;
+    T.quit();
+    return (n===1&&tp==='wind')||JSON.stringify({n,tp});
+  });
+  await senseCheck("U10755 扩容上限封3",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('totemcap');
+    T.applyPowerupNow('totemcap');
+    T.applyPowerupNow('totemcap');
+    T.applyPowerupNow('totemcap');
+    const c=T.totemStateNow().cap;
+    T.quit();
+    return (c===3)||JSON.stringify({c});
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
