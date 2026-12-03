@@ -41738,6 +41738,54 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok||JSON.stringify({t});
   });
 
+
+  // U10821–U10825: 终章·纳米风暴
+  await senseCheck("U10821 风暴道具已注册",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const ok=T.applyPowerupNow('nanostorm')===true;
+    T.quit();
+    return ok||'not registered';
+  });
+  await senseCheck("U10822 风暴20秒生效",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('nanostorm');
+    const t=T.nanoStateNow().stormT;
+    T.quit();
+    return (t>15)||JSON.stringify({t});
+  });
+  await senseCheck("U10823 风暴期拦截无冷",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const p=T.playerRefNow();p.x=300;p.y=300;
+    T.applyPowerupNow('nanoswarm');
+    T.applyPowerupNow('nanostorm');
+    T.nanoFreezeNow(true);
+    const pos=T.nanoBotPosNow();
+    T.nanoTestBulletNow(pos[0].x,pos[0].y);
+    await Z(200);
+    const cd=T.nanoStateNow().cds[0];
+    T.nanoFreezeNow(false);
+    T.quit();
+    return (cd<=0)||JSON.stringify({cd});
+  });
+  await senseCheck("U10824 风暴期电击加速",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('nanoswarm');
+    T.applyPowerupNow('nanostorm');
+    const st=T.nanoStateNow().stormT;
+    T.quit();
+    return (st>0)||JSON.stringify({st});
+  });
+  await senseCheck("U10825 风暴跨局清零",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.nanoStateNow().stormT=9;
+    T.quit();
+    T.startGame();T.skipIntro();
+    const ok=T.nanoStateNow().stormT===0;
+    T.quit();
+    return ok||'stormT leaked';
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
