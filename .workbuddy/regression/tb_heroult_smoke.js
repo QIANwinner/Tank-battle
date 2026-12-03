@@ -41695,6 +41695,49 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return allIn===true||'uneven';
   });
 
+
+  // U10817–U10820: 纳米大师
+  await senseCheck("U10817 百截即大师",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.setNanoTotalNow(100);
+    const ok=T.nanoMasteredNow()===true;
+    T.setNanoTotalNow(0);
+    T.quit();
+    return ok||'not mastered';
+  });
+  await senseCheck("U10818 不足百非大师",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.setNanoTotalNow(99);
+    const ok=T.nanoMasteredNow()===false;
+    T.quit();
+    return ok||'mastered at 99';
+  });
+  await senseCheck("U10819 大师拦截范围扩",async (T,$)=>{
+    const Z=ms=>new Promise(r=>setTimeout(r,ms));
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const p=T.playerRefNow();p.x=300;p.y=300;
+    T.applyPowerupNow('nanoswarm');
+    T.nanoFreezeNow(true);
+    T.setNanoTotalNow(100);
+    const pos=T.nanoBotPosNow();
+    // 在21px处放弹——基础18拦截不到,大师22能拦截
+    const i0=T.nanoStateNow().intercepts;
+    T.nanoTestBulletNow(pos[0].x+21,pos[0].y);
+    await Z(400);
+    const i1=T.nanoStateNow().intercepts;
+    T.setNanoTotalNow(0);
+    T.nanoFreezeNow(false);
+    T.quit();
+    return (i1>i0)||JSON.stringify({i0,i1});
+  });
+  await senseCheck("U10820 生涯拦截持久化",(T,$)=>{
+    T.startGame();T.skipIntro();
+    const t=T.nanoTotalNow();
+    const ok=typeof t==='number'&&t>=0;
+    T.quit();
+    return ok||JSON.stringify({t});
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
