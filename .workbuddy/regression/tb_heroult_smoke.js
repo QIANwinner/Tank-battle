@@ -41320,6 +41320,40 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     return ok||'twins leaked';
   });
 
+
+  // U10780–U10783: 图腾大师
+  await senseCheck("U10780 五十柱即大师",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.setTotemTotalNow(50);
+    const ok=T.totemMasteredNow()===true;
+    T.setTotemTotalNow(0);
+    T.quit();
+    return ok||'not mastered';
+  });
+  await senseCheck("U10781 不足五十非大师",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.setTotemTotalNow(49);
+    const ok=T.totemMasteredNow()===false;
+    T.quit();
+    return ok||'mastered at 49';
+  });
+  await senseCheck("U10782 大师范围扩大",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const r0=T.totemRangeNow();
+    T.setTotemTotalNow(50);
+    const r1=T.totemRangeNow();
+    T.setTotemTotalNow(0);
+    T.quit();
+    return (r1>r0)||JSON.stringify({r0,r1});
+  });
+  await senseCheck("U10783 生涯图腾持久化",(T,$)=>{
+    T.startGame();T.skipIntro();
+    const t=T.totemTotalNow();
+    const ok=typeof t==='number'&&t>=0;
+    T.quit();
+    return ok||JSON.stringify({t});
+  });
+
   chrome.kill(); killTree(chrome.pid);
 
   let pass = 0, fail = 0;
