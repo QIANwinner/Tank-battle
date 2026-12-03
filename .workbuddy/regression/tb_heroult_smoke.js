@@ -28953,14 +28953,14 @@ async function main() {
   // U9623–U9625: 复仇悬赏
   await senseCheck("U9623 敌弹命中玩家挂悬赏", async (T,$) => {
     const Z = ms => new Promise(r => setTimeout(r, ms));
-    T.startGame(); T.skipIntro(); T.stopSpawn();
+    T.startGame(); T.skipIntro(); T.stopSpawn(); T.clearMap();
     T.spawnFoeNow(400, 100, 'normal');
     for (let i = 0; i < 40 && T.spawnInvNow() > 0; i++) await Z(200);
     const pr96 = T.playerRefNow ? T.playerRefNow() : null; if (pr96) pr96.spawnInv = 0;   // —— flake修复:直接清零免等耗 ——
     const pp = T.r18posNow();
     T.spawnBulletNow(pp.px - 40, pp.py - 3, 2, true);   // —— flake修复:r18pos的py自带+12偏移,-3使弹心正中对齐玩家垂直中线 ——
-    await Z(900);
-    const b = (T.r18enNow()[0] || {}).bounty || 0;
+    let b = 0;
+    for (let k = 0; k < 30 && b !== 40; k++) { await Z(100); b = (T.r18enNow()[0] || {}).bounty || 0; }
     T.quit();
     return b === 40 || JSON.stringify({ b });
   });
@@ -41424,6 +41424,37 @@ await senseCheck("U9841 干扰下射速减半", async (T,$) => {
     const cdlen=T.nanoStateNow().cds.length;
     T.quit();
     return (cdlen===4)||JSON.stringify({cdlen});
+  });
+
+
+  // U10793–U10796: 拦截专精
+  await senseCheck("U10793 专精道具已注册",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const ok=T.applyPowerupNow('nanorapid')===true;
+    T.quit();
+    return ok||'not registered';
+  });
+  await senseCheck("U10794 专精后冷却3",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.applyPowerupNow('nanorapid');
+    const c=T.nanoStateNow().cdMax;
+    T.quit();
+    return (c===3)||JSON.stringify({c});
+  });
+  await senseCheck("U10795 无专精冷却5",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    const c=T.nanoStateNow().cdMax;
+    T.quit();
+    return (c===5)||JSON.stringify({c});
+  });
+  await senseCheck("U10796 冷却跨局复位",(T,$)=>{
+    T.startGame();T.skipIntro();T.invul(99999);T.stopSpawn();T.clearMap();
+    T.nanoStateNow().cdMax=3;
+    T.quit();
+    T.startGame();T.skipIntro();
+    const ok=T.nanoStateNow().cdMax===5;
+    T.quit();
+    return ok||'cdMax leaked';
   });
 
   chrome.kill(); killTree(chrome.pid);
